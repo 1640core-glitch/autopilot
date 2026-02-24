@@ -54,33 +54,146 @@ function saveMessages(messages: Message[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
 }
 
-function parseRequest(text: string): {
+interface ParseResult {
+  action: 'create' | 'clarify' | 'pm';
   title: string;
   body: string;
   agentType: AgentType;
-} {
-  const trimmed = text.trim();
+  clarifyMessage: string;
+}
 
-  let agentType: AgentType = 'dev';
-  const lower = trimmed.toLowerCase();
-  if (/調査|分析|確認|チェック|investigate|analyze/.test(lower)) {
-    agentType = 'analyst';
-  } else if (/設計|アーキテクチャ|design|architect/.test(lower)) {
-    agentType = 'architect';
-  } else if (/リサーチ|調べ|research|search/.test(lower)) {
-    agentType = 'research';
-  } else if (/レビュー|review/.test(lower)) {
-    agentType = 'review';
-  } else if (/分割|管理|タスク|plan|split|manage/.test(lower)) {
-    agentType = 'pm';
+const CHIP_PREFIXES: { prefix: string; action: string }[] = [
+  { prefix: 'バグを直して:', action: 'バグ修正' },
+  { prefix: 'リファクタリングして:', action: 'リファクタリング' },
+  { prefix: '新機能を追加して:', action: '機能追加' },
+  { prefix: '調査して:', action: '調査' },
+  { prefix: 'コードレビューして:', action: 'コードレビュー' },
+  { prefix: 'ドキュメントを整理して:', action: 'ドキュメント整理' },
+];
+
+function detectAgentType(text: string): AgentType {
+  const lower = text.toLowerCase();
+  const rules: [RegExp, AgentType][] = [
+    [/レビュー|review|コードレビュー|pr確認|プルリク/, 'review'],
+    [/設計|アーキテクチャ|design|architect|構成|ER図|シーケンス図/, 'architect'],
+    [/分割|管理|タスク分|plan|split|manage|統括|オーケスト|見積/, 'pm'],
+    [/分析|検証|診断|evaluate|assess|メトリクス|パフォーマンス測定/, 'analyst'],
+    [/リサーチ|調べ|research|search|調査|確認して|チェック|investigate/, 'research'],
+  ];
+  for (const [pattern, type] of rules) {
+    if (pattern.test(lower)) return type;
+  }
+  return 'dev';
+}
+
+function isAmbiguous(text: string): boolean {
+  if (text.length < 10) return true;
+  const hasAction = /して|する|追加|修正|削除|変更|作成|実装|調査|確認|リファクタ|fix|add|remove|create|implement|update|check|refactor|investigate|改善|対応|移行|設計|分析|レビュー|直して|調べ|整理|エラー|バグ|不具合|できない|動かない|壊れ/i.test(text);
+  return !hasAction;
+}
+
+function isLargeRequest(text: string): boolean {
+  const numberedItems = text.match(/(?:^|\n)\s*\d+[\.)]/g);
+  if (numberedItems && numberedItems.length >= 3) return true;
+  const actionVerbs = text.match(/(?:して|する|追加し|修正し|削除し|変更し|作成し|実装し)/g);
+  if (actionVerbs && actionVerbs.length >= 4) return true;
+  if (text.split('\n').filter(l => l.trim()).length > 15) return true;
+  return false;
+}
+
+function generateTitle(text: string): string {
+  let work = text.trim().split('\n')[0].trim();
+
+  let chipAction = '';
+  for (const { prefix, action } of CHIP_PREFIXES) {
+    if (work.startsWith(prefix)) {
+      chipAction = action;
+      work = work.slice(prefix.length).trim();
+      break;
+    }
   }
 
-  const firstLine = trimmed.split('\n')[0];
-  const title = firstLine.length > 80 ? firstLine.slice(0, 77) + '...' : firstLine;
+  work = work.replace(/(?:してください|してほしい|して欲しい|してくれ|したい|お願いします|お願い)$/, '');
+  work = work.replace(/して$/, '');
 
-  const body = `ユーザーリクエスト:\n${trimmed}\n\nゴール:\n上記リクエストを実現すること。完了したら結果をコメントで報告すること。`;
+  const verbToNoun: Record<string, string> = {
+    '直': '修正', '修正': '修正', '追加': '追加', '実装': '実装',
+    '変更': '変更', '削除': '削除', '作成': '作成', '調査': '調査',
+    '確認': '確認', '改善': '改善', '整理': '整理',
+    'リファクタリング': 'リファクタリング', 'リファクタ': 'リファクタリング',
+  };
+  const verbKeys = Object.keys(verbToNoun).join('|');
+  work = work.replace(new RegExp(`を(${verbKeys})$`), (_, v: string) => `の${verbToNoun[v]}`);
 
-  return { title, body, agentType };
+  if (chipAction && !work.includes(chipAction)) {
+    work = work ? `${work}の${chipAction}` : chipAction;
+  }
+
+  if (work.length > 80) work = work.slice(0, 77) + '...';
+  return work || text.trim().slice(0, 80);
+}
+
+function buildBody(text: string, agentType: AgentType): string {
+  const trimmed = text.trim();
+  const sections: string[] = [];
+
+  sections.push(`ゴール:\n${trimmed}`);
+
+  const filePattern = /[A-Za-z0-9_./\\-]+\.(?:tsx?|jsx?|py|rs|go|cs|php|css|html|vue|svelte|json|ya?ml|toml|sql|sh)/g;
+  const fileMatches = trimmed.match(filePattern);
+  const dirPattern = /(?:src|lib|app|pages|components|utils|api|services|hooks|store|types|modules|config)[/\\][A-Za-z0-9_./\\-]*/g;
+  const dirMatches = trimmed.match(dirPattern);
+  const targets = [...new Set([...(fileMatches || []), ...(dirMatches || [])])];
+  if (targets.length > 0) {
+    sections.push(`対象:\n${targets.map(t => `- ${t}`).join('\n')}`);
+  }
+
+  const constraints = ['完了したら結果をコメントで報告すること'];
+  if (agentType === 'pm') {
+    constraints.unshift('1タスク1イシューで分割すること');
+  }
+  sections.push(`制約:\n${constraints.map(c => `- ${c}`).join('\n')}`);
+
+  return sections.join('\n\n');
+}
+
+function buildClarifyMessage(text: string): string {
+  if (text.length < 10) {
+    return 'リクエストをもう少し具体的に教えてください。\n\n以下の情報があると適切なイシューを作成できます:\n- **何をしたいか**（修正、追加、調査など）\n- **対象**（ファイル名、機能名など）';
+  }
+  return `「${text}」について確認させてください。\n\n具体的にどのような作業が必要ですか？\n- **対象のファイルや機能**\n- **期待する動作や変更内容**\n\nを教えていただければイシューを作成します。`;
+}
+
+function parseRequest(text: string, followUpContext?: string): ParseResult {
+  const combined = followUpContext ? `${followUpContext}\n${text}` : text;
+  const primaryText = text.trim();
+  const trimmed = combined.trim();
+
+  if (!followUpContext && isAmbiguous(primaryText)) {
+    return {
+      action: 'clarify',
+      title: '',
+      body: '',
+      agentType: 'dev',
+      clarifyMessage: buildClarifyMessage(primaryText),
+    };
+  }
+
+  if (isLargeRequest(trimmed)) {
+    const title = `[PM] ${generateTitle(primaryText)}`;
+    const body = buildBody(trimmed, 'pm')
+      + '\n\nこのリクエストは複数タスクを含むため、PMイシューとして作成されました。サブタスクに分割して実行してください。';
+    return { action: 'pm', title, body, agentType: 'pm', clarifyMessage: '' };
+  }
+
+  const agentType = detectAgentType(trimmed);
+  return {
+    action: 'create',
+    title: generateTitle(primaryText),
+    body: buildBody(trimmed, agentType),
+    agentType,
+    clarifyMessage: '',
+  };
 }
 
 function statusLabel(status: IssueStatus): string {
@@ -116,6 +229,7 @@ export function ChatPage() {
   const [activityOpen, setActivityOpen] = useState(true);
 
   const trackedIssues = useRef<Map<string, IssueStatus>>(new Map());
+  const pendingRequest = useRef<string | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -186,7 +300,22 @@ export function ChatPage() {
     setSending(true);
 
     try {
-      const { title, body, agentType } = parseRequest(text);
+      const followUp = pendingRequest.current;
+      const result = parseRequest(text, followUp || undefined);
+      pendingRequest.current = null;
+
+      if (result.action === 'clarify') {
+        pendingRequest.current = text;
+        const assistantMsg: Message = {
+          id: nextId.current++,
+          role: 'assistant',
+          content: result.clarifyMessage,
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+        return;
+      }
+
+      const { title, body, agentType } = result;
 
       const issueId = await createIssue({
         title,
@@ -198,10 +327,13 @@ export function ChatPage() {
 
       trackedIssues.current.set(issueId, 'pending');
 
+      const pmNote = result.action === 'pm'
+        ? '\n\n複数タスクを検出したため **PMイシュー** として作成しました。サブタスクに自動分割されます。'
+        : '';
       const assistantMsg: Message = {
         id: nextId.current++,
         role: 'assistant',
-        content: `イシュー **#${issueId}** を作成しました！\n\n- **タイトル**: ${title}\n- **タイプ**: ${AGENT_TYPE_ICONS[agentType]} ${agentType}\n- **ステータス**: pending\n\nワーカーが自動で取得して実行します。ステータスが変わるとここに通知されます。`,
+        content: `イシュー **#${issueId}** を作成しました！\n\n- **タイトル**: ${title}\n- **タイプ**: ${AGENT_TYPE_ICONS[agentType]} ${agentType}\n- **ステータス**: pending${pmNote}\n\nワーカーが自動で取得して実行します。ステータスが変わるとここに通知されます。`,
         issueId,
         statusType: 'created',
       };
@@ -209,8 +341,8 @@ export function ChatPage() {
       addToast(`Issue #${issueId} created`, 'success');
       loadIssues({ isBackground: true });
 
-      const result = await fetchIssues({ limit: 8, offset: 0 });
-      setRecentIssues(result.issues);
+      const freshIssues = await fetchIssues({ limit: 8, offset: 0 });
+      setRecentIssues(freshIssues.issues);
     } catch (e) {
       const errorMsg: Message = {
         id: nextId.current++,
