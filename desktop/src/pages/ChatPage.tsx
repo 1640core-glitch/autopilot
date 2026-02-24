@@ -3,6 +3,8 @@ import { useAppStore } from '../store/app.ts';
 import { useIssueStore } from '../store/issues.ts';
 import { useToastStore } from '../store/toast.ts';
 import { createIssue, fetchIssues, fetchIssue } from '../api/issues.ts';
+import { sendMessage, buildMessages } from '../api/claude.ts';
+import { useSettingsStore } from '../store/settings.ts';
 import type { Issue, AgentType, IssueStatus } from '../types/issue.ts';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { formatRelative } from '../utils/date.ts';
@@ -300,49 +302,98 @@ export function ChatPage() {
     setSending(true);
 
     try {
-      const followUp = pendingRequest.current;
-      const result = parseRequest(text, followUp || undefined);
-      pendingRequest.current = null;
+      const anthropicApiKey = useSettingsStore.getState().anthropicApiKey;
 
-      if (result.action === 'clarify') {
-        pendingRequest.current = text;
+      if (anthropicApiKey) {
+        const chatHistory = [...messages.filter((m) => m.role === 'user' || m.role === 'assistant'), userMsg]
+          .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+
+        const claudeMessages = buildMessages(chatHistory);
+        const result = await sendMessage(anthropicApiKey, claudeMessages);
+
+        if (result.toolUse && result.toolUse.name === 'create_issue') {
+          const { title, body, agent_type } = result.toolUse.input;
+          const agentType = (agent_type as AgentType) || 'dev';
+
+          const issueId = await createIssue({
+            title,
+            body,
+            workingDir,
+            agentType,
+            status: 'pending',
+          });
+
+          trackedIssues.current.set(issueId, 'pending');
+
+          const responseText = result.text
+            ? `${result.text}\n\n`
+            : '';
+          const assistantMsg: Message = {
+            id: nextId.current++,
+            role: 'assistant',
+            content: `${responseText}イシュー **#${issueId}** を作成しました！\n\n- **タイトル**: ${title}\n- **タイプ**: ${AGENT_TYPE_ICONS[agentType]} ${agentType}\n- **ステータス**: pending\n\nワーカーが自動で取得して実行します。ステータスが変わるとここに通知されます。`,
+            issueId,
+            statusType: 'created',
+          };
+          setMessages((prev) => [...prev, assistantMsg]);
+          addToast(`Issue #${issueId} created`, 'success');
+          loadIssues({ isBackground: true });
+
+          const freshIssues = await fetchIssues({ limit: 8, offset: 0 });
+          setRecentIssues(freshIssues.issues);
+        } else {
+          const assistantMsg: Message = {
+            id: nextId.current++,
+            role: 'assistant',
+            content: result.text,
+          };
+          setMessages((prev) => [...prev, assistantMsg]);
+        }
+      } else {
+        const followUp = pendingRequest.current;
+        const result = parseRequest(text, followUp || undefined);
+        pendingRequest.current = null;
+
+        if (result.action === 'clarify') {
+          pendingRequest.current = text;
+          const assistantMsg: Message = {
+            id: nextId.current++,
+            role: 'assistant',
+            content: result.clarifyMessage,
+          };
+          setMessages((prev) => [...prev, assistantMsg]);
+          return;
+        }
+
+        const { title, body, agentType } = result;
+
+        const issueId = await createIssue({
+          title,
+          body,
+          workingDir,
+          agentType,
+          status: 'pending',
+        });
+
+        trackedIssues.current.set(issueId, 'pending');
+
+        const pmNote = result.action === 'pm'
+          ? '\n\n複数タスクを検出したため **PMイシュー** として作成しました。サブタスクに自動分割されます。'
+          : '';
         const assistantMsg: Message = {
           id: nextId.current++,
           role: 'assistant',
-          content: result.clarifyMessage,
+          content: `イシュー **#${issueId}** を作成しました！\n\n- **タイトル**: ${title}\n- **タイプ**: ${AGENT_TYPE_ICONS[agentType]} ${agentType}\n- **ステータス**: pending${pmNote}\n\nワーカーが自動で取得して実行します。ステータスが変わるとここに通知されます。`,
+          issueId,
+          statusType: 'created',
         };
         setMessages((prev) => [...prev, assistantMsg]);
-        return;
+        addToast(`Issue #${issueId} created`, 'success');
+        loadIssues({ isBackground: true });
+
+        const freshIssues = await fetchIssues({ limit: 8, offset: 0 });
+        setRecentIssues(freshIssues.issues);
       }
-
-      const { title, body, agentType } = result;
-
-      const issueId = await createIssue({
-        title,
-        body,
-        workingDir,
-        agentType,
-        status: 'pending',
-      });
-
-      trackedIssues.current.set(issueId, 'pending');
-
-      const pmNote = result.action === 'pm'
-        ? '\n\n複数タスクを検出したため **PMイシュー** として作成しました。サブタスクに自動分割されます。'
-        : '';
-      const assistantMsg: Message = {
-        id: nextId.current++,
-        role: 'assistant',
-        content: `イシュー **#${issueId}** を作成しました！\n\n- **タイトル**: ${title}\n- **タイプ**: ${AGENT_TYPE_ICONS[agentType]} ${agentType}\n- **ステータス**: pending${pmNote}\n\nワーカーが自動で取得して実行します。ステータスが変わるとここに通知されます。`,
-        issueId,
-        statusType: 'created',
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
-      addToast(`Issue #${issueId} created`, 'success');
-      loadIssues({ isBackground: true });
-
-      const freshIssues = await fetchIssues({ limit: 8, offset: 0 });
-      setRecentIssues(freshIssues.issues);
     } catch (e) {
       const errorMsg: Message = {
         id: nextId.current++,
@@ -355,7 +406,7 @@ export function ChatPage() {
       setSending(false);
       setTimeout(() => inputRef.current?.focus(), 100);
     }
-  }, [input, sending, workingDir, addToast, loadIssues]);
+  }, [input, sending, workingDir, addToast, loadIssues, messages]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {

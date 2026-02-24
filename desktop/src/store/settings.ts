@@ -6,6 +6,7 @@ interface SettingsState {
   workerPath: string;
   apiUser: string;
   apiPass: string;
+  anthropicApiKey: string;
   theme: 'dark' | 'light' | 'gradient';
   autoRefresh: boolean;
   refreshInterval: number;
@@ -13,6 +14,7 @@ interface SettingsState {
   setWorkerPath: (path: string) => void;
   setApiUser: (user: string) => void;
   setApiPass: (pass: string) => void;
+  setAnthropicApiKey: (key: string) => void;
   setTheme: (theme: 'dark' | 'light' | 'gradient') => void;
   toggleTheme: () => void;
   setAutoRefresh: (enabled: boolean) => void;
@@ -26,6 +28,7 @@ export const useSettingsStore = create<SettingsState>()(
       workerPath: '',
       apiUser: 'test',
       apiPass: '9bdkRzYEo9VTeCWpmyZN5kZA',
+      anthropicApiKey: '',
       theme: 'dark',
       autoRefresh: true,
       refreshInterval: 15,
@@ -33,6 +36,7 @@ export const useSettingsStore = create<SettingsState>()(
       setWorkerPath: (workerPath) => set({ workerPath }),
       setApiUser: (apiUser) => set({ apiUser }),
       setApiPass: (apiPass) => set({ apiPass }),
+      setAnthropicApiKey: (anthropicApiKey) => set({ anthropicApiKey }),
       setTheme: (theme) => {
         document.documentElement.classList.remove('dark', 'gradient');
         if (theme === 'dark') document.documentElement.classList.add('dark');
