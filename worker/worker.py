@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+import asyncio
+import base64
+import importlib.util
+import json
+import os
+import sys
+import traceback
+from datetime import datetime
+from enum import Enum
+from pathlib import Path
+from typing import Optional, Dict, Any
+
+import requests
+from dotenv import load_dotenv
+
+import claude_agent_sdk._internal.message_parser as _mp
+_original_parse = _mp.parse_message
+def _tolerant_parse(data):
+    try:
+        return _original_parse(data)
+    except _mp.MessageParseError as e:
+        if "Unknown message type" in str(e):
+            return None
+        raise
+_mp.parse_message = _tolerant_parse
+
+load_dotenv(Path(__file__).parent / ".env")
+
+AGENTS_DIR = Path(os.environ.get("AGENTS_DIR", "")) if os.environ.get("AGENTS_DIR") else Path(__file__).parent / "agents"
+DB_API_URL = os.environ["ISSUES_API_URL"]
+DB_API_USER = os.environ["ISSUES_API_USER"]
+DB_API_PASS = os.environ["ISSUES_API_PASS"]
+POLLING_INTERVAL_SECONDS = 30
+
+
+def load_agent_module(agent_type: str):
+    agent_path = AGENTS_DIR / f"{agent_type}.py"
+    if not agent_path.exists():
+        raise FileNotFoundError(f"Agent module not found: {agent_path}")
+
+    spec = importlib.util.spec_from_file_location(agent_type, agent_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Failed to load agent module: {agent_path}")
+
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _execute_db_query(sql: str) -> Dict[str, Any]:
+    try:
+        credentials = base64.b64encode(f"{DB_API_USER}:{DB_API_PASS}".encode()).decode()
+        response = requests.post(
+            DB_API_URL,
+            headers={
+                "Authorization": f"Basic {credentials}",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            data=f"sql={requests.utils.quote(sql)}",
+            timeout=30,
+        )
+        return response.json()
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+class WorkerState(Enum):
+    POLLING = "POLLING"
+    TRY_ACQUIRE = "TRY_ACQUIRE"
+    WORKING = "WORKING"
+    SUBMIT = "SUBMIT"
+
+
+class AutonomousWorker:
+    def __init__(self):
+        self.state = WorkerState.POLLING
+        self.current_issue: Optional[Dict[str, Any]] = None
+
+    def reset_memory(self):
+        self.current_issue = None
+
+    def _get_timestamp(self) -> str:
+        return datetime.now().strftime("%H:%M:%S")
+
+    def log_transition(self, from_state: WorkerState, to_state: WorkerState, message: str = ""):
+        issue_info = f"(Issue #{self.current_issue['id']})" if self.current_issue else ""
+        timestamp = self._get_timestamp()
+        print(f"[{timestamp}] {from_state.value} → {to_state.value} {issue_info} {message}")
+        self.state = to_state
+
+    def log(self, message: str):
+        timestamp = self._get_timestamp()
+        label = self.state.value
+        print(f"[{timestamp}][{label}] {message}")
+
+    async def run_once(self):
+        try:
+            if self.state == WorkerState.POLLING:
+                await self.polling()
+            elif self.state == WorkerState.TRY_ACQUIRE:
+                await self.try_acquire()
+            elif self.state == WorkerState.WORKING:
+                await self.working()
+            elif self.state == WorkerState.SUBMIT:
+                await self.submit()
+        except Exception as e:
+            self.log(f"Error: {e}")
+            traceback.print_exc()
+            self.reset_memory()
+            self.state = WorkerState.POLLING
+
+    async def polling(self):
+        sql = """
+            SELECT i.id, i.title, i.body, i.working_dir, i.agent_type
+            FROM issues i
+            WHERE i.status = 'pending'
+              AND i.agent_type <> 'reflection'
+            ORDER BY i.id
+            LIMIT 1
+        """.replace('\n', ' ').strip()
+
+        result = _execute_db_query(sql)
+        if not result.get('success') or not result.get('data'):
+            return
+
+        issue = result['data'][0]
+        self.current_issue = issue
+        self.log_transition(WorkerState.POLLING, WorkerState.TRY_ACQUIRE, f"Found Issue #{issue['id']}")
+
+    async def try_acquire(self):
+        issue_id = self.current_issue['id']
+
+        sql = f"UPDATE issues SET status = 'assigned' WHERE id = {issue_id} AND status = 'pending'"
+        result = _execute_db_query(sql)
+
+        if not result.get('success'):
+            self.log(f"DB Error: {result.get('error', 'Unknown error')}")
+            self.reset_memory()
+            self.log_transition(WorkerState.TRY_ACQUIRE, WorkerState.POLLING, "(DB Error)")
+            return
+
+        affected = result.get('affected', 0)
+
+        if affected == 1:
+            self.log_transition(WorkerState.TRY_ACQUIRE, WorkerState.WORKING, f"(affected={affected})")
+        else:
+            self.log_transition(WorkerState.TRY_ACQUIRE, WorkerState.POLLING, f"(affected={affected})")
+            self.reset_memory()
+
+    async def working(self):
+        issue_id = self.current_issue['id']
+        title = self.current_issue['title']
+        working_dir = self.current_issue['working_dir']
+
+        self.log(f"Title: {title}")
+        self.log(f"Working Dir: {working_dir}")
+
+        try:
+            await self.invoke_worker(issue_id, working_dir)
+            self.log_transition(WorkerState.WORKING, WorkerState.SUBMIT)
+
+        except Exception as e:
+            self.log(f"Worker Error: {e}")
+            traceback.print_exc()
+            self._post_error_comment(issue_id, e)
+            await self.update_status_to_review(issue_id)
+            self.reset_memory()
+            self.log_transition(WorkerState.WORKING, WorkerState.POLLING, "(Error)")
+
+    def _post_error_comment(self, issue_id: int, exception: Exception) -> None:
+        try:
+            error_type = type(exception).__name__
+            error_message = str(exception)
+            tb_lines = traceback.format_exc().strip().split('\n')
+            stack_summary = '\n'.join(tb_lines[-10:]) if len(tb_lines) > 10 else '\n'.join(tb_lines)
+
+            comment_body = f"""⚠️ ワーカーエラー
+
+**エラー種別:** {error_type}
+**エラーメッセージ:** {error_message}
+
+**スタックトレース（要約）:**
+```
+{stack_summary}
+```"""
+
+            escaped_body = comment_body.replace("'", "''")
+            sql = f"INSERT INTO issue_comments (issue_id, body) VALUES ({issue_id}, '{escaped_body}')"
+            result = _execute_db_query(sql)
+
+            if result.get('success'):
+                self.log(f"Error comment posted to Issue #{issue_id}")
+            else:
+                self.log(f"Failed to post error comment: {result.get('error', 'Unknown error')}")
+
+        except Exception as comment_error:
+            self.log(f"Failed to post error comment (ignored): {comment_error}")
+
+    async def invoke_worker(self, issue_id: int, working_dir: str) -> None:
+        agent_type = self.current_issue.get('agent_type', 'dev')
+
+        module = load_agent_module(agent_type)
+        agent = module.Agent
+
+        self.log(f"Invoking {agent.NAME}...")
+
+        body = self.current_issue.get('body', '')
+        worker_prompt = self._build_worker_prompt(issue_id, working_dir, agent.PROMPT, agent, body)
+
+        from claude_agent_sdk import ClaudeSDKClient, ClaudeAgentOptions, HookMatcher, create_sdk_mcp_server
+
+        agent_options = agent.create_options(working_dir)
+        hook_func = agent_options.get("hooks", {}).get("pre_tool_use")
+
+        mcp_server_config = agent.get_mcp_servers()
+        mcp_servers = {}
+        allowed = [
+            'Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep', 'WebSearch', 'WebFetch',
+        ]
+
+        for server_name, server_config in mcp_server_config.items():
+            server_type = server_config.get("type")
+            if server_type in ("http", "sse", "stdio"):
+                tool_names = server_config.pop("allowed_tools", [])
+                mcp_servers[server_name] = server_config
+                safe_name = server_name.replace("-", "_")
+                for tool_name in tool_names:
+                    allowed.append(f"mcp__{safe_name}__{tool_name}")
+            else:
+                tools = server_config.get("tools", [])
+                mcp_servers[server_name] = create_sdk_mcp_server(
+                    name=server_name,
+                    version="1.0.0",
+                    tools=tools
+                )
+                for tool_func in tools:
+                    tool_name = getattr(tool_func, 'name', None)
+                    if tool_name:
+                        allowed.append(f"mcp__{server_name}__{tool_name}")
+
+        hooks = {}
+        if hook_func:
+            hooks = {
+                'PreToolUse': [
+                    HookMatcher(matcher='Bash', hooks=[hook_func]),
+                ],
+            }
+
+        options = ClaudeAgentOptions(
+            allowed_tools=allowed,
+            disallowed_tools=['TodoWrite', 'Task'],
+            permission_mode='bypassPermissions',
+            cwd=working_dir,
+            mcp_servers=mcp_servers,
+            hooks=hooks,
+            max_buffer_size=10_000_000,
+            extra_args={"no-session-persistence": None},
+        )
+
+        async with ClaudeSDKClient(options=options) as client:
+            await client.query(worker_prompt)
+
+            async for message in client.receive_response():
+                if message is None:
+                    continue
+                await self._process_worker_message(message)
+
+    async def _process_worker_message(self, message) -> None:
+        from claude_agent_sdk import AssistantMessage, TextBlock, ToolUseBlock
+
+        if isinstance(message, AssistantMessage):
+            for block in message.content:
+                if isinstance(block, TextBlock):
+                    for line in block.text.split('\n'):
+                        self.log(f"  {line}")
+                elif isinstance(block, ToolUseBlock):
+                    log_msg = self._format_tool_log(block.name, block.input)
+                    self.log(log_msg)
+
+    def _format_tool_log(self, tool_name: str, tool_input: Dict[str, Any]) -> str:
+        def truncate(value: str, max_len: int = 100) -> str:
+            if len(value) > max_len:
+                return value[:max_len] + "..."
+            return value
+
+        dispatch_table = {
+            "Bash": lambda: f'''  [Tool: Bash] command="{truncate(tool_input.get("command", ""))}"''',
+            "Read": lambda: f'''  [Tool: Read] file_path="{truncate(tool_input.get("file_path", ""))}"''',
+            "Write": lambda: f'''  [Tool: Write] file_path="{truncate(tool_input.get("file_path", ""))}"''',
+            "Edit": lambda: f'''  [Tool: Edit] file_path="{truncate(tool_input.get("file_path", ""))}"''',
+            "Grep": lambda: f'''  [Tool: Grep] pattern="{truncate(tool_input.get("pattern", ""))}"''',
+            "Glob": lambda: f'''  [Tool: Glob] pattern="{truncate(tool_input.get("pattern", ""))}"''',
+            "mcp__db__get_issue": lambda: f'''  [Tool: db.get_issue] issue_id={tool_input.get("issue_id", "")}''',
+            "mcp__db__get_issue_comments": lambda: f'''  [Tool: db.get_issue_comments] issue_id={tool_input.get("issue_id", "")}''',
+            "mcp__db__post_comment": lambda: f'''  [Tool: db.post_comment] issue_id={tool_input.get("issue_id", "")}''',
+            "mcp__ast_grep__ast_grep_search": lambda: f'''  [Tool: ast_grep.search] pattern="{truncate(tool_input.get("pattern", ""), 50)}"''',
+            "mcp__ast_grep__ast_grep_rewrite": lambda: f'''  [Tool: ast_grep.rewrite] pattern="{truncate(tool_input.get("pattern", ""), 40)}"''',
+            "mcp__pm__create_issue": lambda: f'''  [Tool: pm.create_issue] title="{truncate(tool_input.get("title", ""), 50)}"''',
+            "mcp__pm__activate_issue": lambda: f'''  [Tool: pm.activate_issue] issue_id={tool_input.get("issue_id", "")}''',
+            "mcp__pm__approve_issue": lambda: f'''  [Tool: pm.approve_issue] issue_id={tool_input.get("issue_id", "")}''',
+            "mcp__pm__reject_issue": lambda: f'''  [Tool: pm.reject_issue] issue_id={tool_input.get("issue_id", "")}''',
+        }
+
+        formatter = dispatch_table.get(tool_name)
+        if formatter:
+            return formatter()
+
+        param_count = len(tool_input) if isinstance(tool_input, dict) else 0
+        return f'''  [Tool: {tool_name}] (params: {param_count})'''
+
+    def _build_worker_prompt(self, issue_id: int, working_dir: str, agent_prompt: str, agent, body: str) -> str:
+        comments_text = ""
+        sql = f"SELECT body FROM issue_comments WHERE issue_id = {int(issue_id)} ORDER BY id"
+        result = _execute_db_query(sql)
+        if result.get('success') and result.get('data'):
+            for i, row in enumerate(result['data'], 1):
+                comments_text += f"\n--- コメント #{i} ---\n{row['body']}\n"
+
+        comments_section = comments_text if comments_text else "\nなし\n"
+
+        return f"""{agent_prompt}
+
+=== DB操作用カスタムツール ===
+
+mcp__db__post_comment: Issue にコメントを投稿
+  入力: issue_id (int), body (string)
+  出力: {{success, comment_id}}
+
+=== 出力ルール ===
+トークン使用量の節約を常に意識すること。
+作業中の実況・独り言は一切禁止。ツール呼び出しと最終報告コメントのみ出力せよ。
+「確認します」「次に〜します」「わかりました」等の中間発言は全てトークンの無駄。
+
+=== 絶対禁止 ===
+- git push
+- スコープ外ファイルの編集
+- DB による status 変更（UPDATE issues SET status = ...）※ worker.py が担当
+
+=== 報告方法 ===
+作業完了後、mcp__db__post_comment ツールを使ってコメントを投稿してください。
+※ status の変更は worker.py が行うため、AI は実行しないこと
+
+=== 以下、今回の作業内容 ===
+
+あなたは{agent.NAME}です。
+{agent.ISSUE_TYPE} #{issue_id} を処理してください。
+
+作業ディレクトリ: {working_dir}
+
+--- イシュー内容 ---
+{body}
+
+--- コメント履歴 ---
+{comments_section}
+
+=== 作業開始 ===
+イシュー内容とコメント履歴は上記に記載済みです。内容を確認して作業を開始してください。
+"""
+
+    async def submit(self):
+        issue_id = self.current_issue['id']
+        if self._check_has_unfinished_children(issue_id):
+            self._update_status_to_suspended(issue_id)
+        else:
+            await self.update_status_to_review(issue_id)
+            await self._notify_parent_if_ready(issue_id)
+        self.log_transition(WorkerState.SUBMIT, WorkerState.POLLING)
+        self.reset_memory()
+
+    def _check_has_unfinished_children(self, issue_id: int) -> bool:
+        sql = f"SELECT 1 FROM issues WHERE parent_id = {issue_id} AND status <> 'closed' LIMIT 1"
+        result = _execute_db_query(sql)
+        return bool(result.get('success') and result.get('data'))
+
+    def _update_status_to_suspended(self, issue_id: int):
+        update_sql = f"UPDATE issues SET status = 'suspended' WHERE id = {issue_id} AND status = 'assigned'"
+        result = _execute_db_query(update_sql)
+        if not result.get('success'):
+            self.log(f"Status update to suspended failed: {result.get('error')}")
+        else:
+            self.log(f"Issue #{issue_id} moved to suspended")
+
+    async def update_status_to_review(self, issue_id: int):
+        update_sql = f"UPDATE issues SET status = 'review' WHERE id = {issue_id} AND status = 'assigned'"
+        result = _execute_db_query(update_sql)
+
+        if not result.get('success'):
+            self.log(f"Status update failed: {result.get('error')}")
+        else:
+            self.log(f"Issue #{issue_id} moved to review")
+
+    async def _notify_parent_if_ready(self, issue_id: int):
+        parent_sql = f"SELECT parent_id FROM issues WHERE id = {issue_id}"
+        parent_result = _execute_db_query(parent_sql)
+        if not parent_result.get('success') or not parent_result.get('data'):
+            return
+
+        parent_id = parent_result['data'][0].get('parent_id')
+        if not parent_id:
+            return
+
+        siblings_sql = (
+            f"SELECT 1 FROM issues "
+            f"WHERE parent_id = {parent_id} "
+            f"AND status NOT IN ('review','closed','backlog') "
+            f"AND id <> {issue_id} "
+            f"LIMIT 1"
+        )
+        siblings_result = _execute_db_query(siblings_sql)
+        if not siblings_result.get('success'):
+            return
+
+        if siblings_result.get('data'):
+            return
+
+        wake_sql = f"UPDATE issues SET status = 'pending' WHERE id = {parent_id} AND status = 'suspended'"
+        wake_result = _execute_db_query(wake_sql)
+
+        if wake_result.get('success') and wake_result.get('affected', 0) == 1:
+            self.log(f"Parent Issue #{parent_id} woken up (all children ready)")
+        else:
+            self.log(f"Parent Issue #{parent_id} not woken (status mismatch or already pending)")
+
+
+async def main():
+    worker = AutonomousWorker()
+    print("=== Autonomous Worker Started ===")
+
+    prev_state = None
+    while True:
+        await worker.run_once()
+
+        if worker.state == WorkerState.POLLING:
+            if prev_state == WorkerState.SUBMIT:
+                pass  # 処理完了直後は即ポーリング
+            else:
+                await asyncio.sleep(POLLING_INTERVAL_SECONDS)
+        prev_state = worker.state
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("\n=== Worker Stopped ===")
+        sys.exit(0)
