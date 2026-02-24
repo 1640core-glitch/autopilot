@@ -91,24 +91,6 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* Anthropic API */}
-      <section>
-        <h2 className="text-sm font-semibold text-(--color-text-primary) mb-4">Anthropic API</h2>
-        <div>
-          <label className="text-[12px] font-medium text-(--color-text-tertiary) uppercase tracking-wider">API Key</label>
-          <input
-            type="password"
-            value={settings.anthropicApiKey}
-            onChange={(e) => settings.setAnthropicApiKey(e.target.value)}
-            placeholder="sk-ant-..."
-            className="mt-1 w-full px-3 py-2 rounded-md text-[14px] bg-(--color-surface) border border-(--color-border) text-(--color-text-primary) placeholder-(--color-text-tertiary) outline-none focus:border-(--color-accent) font-mono"
-          />
-          <p className="mt-1 text-[12px] text-(--color-text-tertiary)">
-            Claude APIを使った会話型イシュー作成に必要です。未設定時は従来の自動解析が使われます。
-          </p>
-        </div>
-      </section>
-
       {/* Theme */}
       <section>
         <h2 className="text-sm font-semibold text-(--color-text-primary) mb-4">Appearance</h2>

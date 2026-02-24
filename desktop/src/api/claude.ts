@@ -1,36 +1,6 @@
-import { fetch } from '@tauri-apps/plugin-http';
+import { invoke } from '@tauri-apps/api/core';
 
-interface ClaudeMessage {
-  role: 'user' | 'assistant';
-  content: string | ClaudeContentBlock[];
-}
-
-interface ClaudeTextBlock {
-  type: 'text';
-  text: string;
-}
-
-interface ClaudeToolUseBlock {
-  type: 'tool_use';
-  id: string;
-  name: string;
-  input: Record<string, unknown>;
-}
-
-interface ClaudeToolResultBlock {
-  type: 'tool_result';
-  tool_use_id: string;
-  content: string;
-}
-
-type ClaudeContentBlock = ClaudeTextBlock | ClaudeToolUseBlock | ClaudeToolResultBlock;
-
-interface ClaudeResponse {
-  content: ClaudeContentBlock[];
-  stop_reason: 'end_turn' | 'tool_use' | 'max_tokens' | 'stop_sequence';
-}
-
-interface CreateIssueTool {
+interface CreateIssueInfo {
   title: string;
   body: string;
   agent_type?: string;
@@ -38,94 +8,63 @@ interface CreateIssueTool {
 
 export interface ClaudeResult {
   text: string;
-  toolUse?: {
-    id: string;
-    name: string;
-    input: CreateIssueTool;
-  };
+  issueCreate?: CreateIssueInfo;
 }
 
 const SYSTEM_PROMPT = `あなたはHellasイシュー管理システムの窓口担当です。
 ユーザーのリクエストを会話しながら整理してください。
-イシューを作成する際はcreate_issueツールを使ってください。
+イシューを作成する場合は、応答の最後に以下の形式で1行出力してください:
+ISSUE_CREATE: {"title": "タイトル", "body": "本文", "agent_type": "dev"}
 タイトルはユーザーの言葉をそのまま使わず適切に要約すること。
 bodyにはゴール、対象、制約を構造化して記載すること。
 1タスク1イシュー、複合動詞禁止のルールに従うこと。
-大きなリクエストはPMイシューとして作成すること。
+大きなリクエストはPMイシューとして作成すること(agent_type: "pm")。
+agent_typeは dev, pm, analyst, architect, research, review のいずれか。
+通常の会話はそのままテキストで応答すること。
 日本語で応答すること。`;
 
-const CREATE_ISSUE_TOOL = {
-  name: 'create_issue',
-  description: 'Hellasにイシューを作成する。ユーザーのリクエストを整理し、適切なタイトルとbodyを生成して作成する。',
-  input_schema: {
-    type: 'object' as const,
-    properties: {
-      title: {
-        type: 'string',
-        description: 'イシューのタイトル。ユーザーの言葉をそのまま使わず、適切に要約したもの。',
-      },
-      body: {
-        type: 'string',
-        description: 'イシューのbody。ゴール、対象、制約を構造化して記載。',
-      },
-      agent_type: {
-        type: 'string',
-        enum: ['dev', 'pm', 'analyst', 'architect', 'research', 'review'],
-        description: 'イシューの担当エージェントタイプ。',
-      },
-    },
-    required: ['title', 'body'],
-  },
-};
+function parseResponse(response: string): ClaudeResult {
+  const lines = response.split('\n');
+  const textLines: string[] = [];
+  let issueCreate: CreateIssueInfo | undefined;
 
-export async function sendMessage(
-  apiKey: string,
-  messages: ClaudeMessage[]
-): Promise<ClaudeResult> {
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1024,
-      system: SYSTEM_PROMPT,
-      tools: [CREATE_ISSUE_TOOL],
-      messages,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(`Claude API error (${response.status}): ${errorBody}`);
-  }
-
-  const data = (await response.json()) as ClaudeResponse;
-
-  let text = '';
-  let toolUse: ClaudeResult['toolUse'] = undefined;
-
-  for (const block of data.content) {
-    if (block.type === 'text') {
-      text += block.text;
-    } else if (block.type === 'tool_use') {
-      toolUse = {
-        id: block.id,
-        name: block.name,
-        input: block.input as CreateIssueTool,
-      };
+  for (const line of lines) {
+    const match = line.match(/^ISSUE_CREATE:\s*(.+)$/);
+    if (match) {
+      try {
+        issueCreate = JSON.parse(match[1]) as CreateIssueInfo;
+      } catch {
+        textLines.push(line);
+      }
+    } else {
+      textLines.push(line);
     }
   }
 
-  return { text, toolUse };
+  return {
+    text: textLines.join('\n').trim(),
+    issueCreate,
+  };
+}
+
+export async function sendMessage(
+  messages: { role: 'user' | 'assistant'; content: string }[]
+): Promise<ClaudeResult> {
+  const formatted = messages
+    .map((m) => `${m.role === 'user' ? 'ユーザー' : 'アシスタント'}: ${m.content}`)
+    .join('\n');
+
+  const response = await invoke<string>('claude_chat', {
+    message: formatted,
+    systemPrompt: SYSTEM_PROMPT,
+  });
+
+  return parseResponse(response);
 }
 
 export function buildMessages(
   chatHistory: { role: 'user' | 'assistant'; content: string }[]
-): ClaudeMessage[] {
+): { role: 'user' | 'assistant'; content: string }[] {
   return chatHistory.map((msg) => ({
     role: msg.role,
     content: msg.content,
