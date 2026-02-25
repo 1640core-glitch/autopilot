@@ -7,6 +7,7 @@ const NAV_ITEMS: { id: Page; label: string; icon: string; shortcut: string }[] =
   { id: 'issues', label: 'Issues', icon: '\u25CB', shortcut: 'I' },
   { id: 'board', label: 'Board', icon: '\u2630', shortcut: 'B' },
   { id: 'tree', label: 'Tree', icon: '\u2442', shortcut: 'T' },
+  { id: 'workers', label: 'Workers', icon: '⚡', shortcut: 'W' },
   { id: 'settings', label: 'Settings', icon: '\u2699', shortcut: ',' },
 ];
 

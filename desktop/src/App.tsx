@@ -10,6 +10,7 @@ import { IssueListPage } from './pages/IssueListPage.tsx';
 import { IssueDetailPage } from './pages/IssueDetailPage.tsx';
 import { BoardPage } from './pages/BoardPage.tsx';
 import { TreePage } from './pages/TreePage.tsx';
+import { WorkerStatusPage } from './pages/WorkerStatusPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { useAppStore } from './store/app.ts';
 import { useIssueStore } from './store/issues.ts';
@@ -34,6 +35,8 @@ function PageContent() {
       return <BoardPage />;
     case 'tree':
       return <TreePage />;
+    case 'workers':
+      return <WorkerStatusPage />;
     case 'settings':
       return <SettingsPage />;
     default:
@@ -95,6 +98,7 @@ export function App() {
         case 'i': setActivePage('issues'); break;
         case 'b': setActivePage('board'); break;
         case 't': setActivePage('tree'); break;
+        case 'w': setActivePage('workers'); break;
         case ',': setActivePage('settings'); break;
         case 'c': setShowIssueForm(true); break;
         case 'r': loadIssues({ isBackground: true }); break;

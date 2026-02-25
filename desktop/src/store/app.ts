@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { IssueStatus } from '../types/issue.ts';
 
-export type Page = 'dashboard' | 'issues' | 'board' | 'tree' | 'chat' | 'settings';
+export type Page = 'dashboard' | 'issues' | 'board' | 'tree' | 'chat' | 'workers' | 'settings';
 
 interface AppState {
   activePage: Page;

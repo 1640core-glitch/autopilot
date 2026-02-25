@@ -70,6 +70,32 @@ export async function fetchIssues(params?: FetchIssuesParams): Promise<FetchIssu
   return { issues, total };
 }
 
+export async function fetchIssuesByAgentTypes(
+  agentTypes: string[],
+  statuses?: IssueStatus[]
+): Promise<Issue[]> {
+  const columns = 'id, title, body, status, working_dir, agent_type, parent_id, created_at, updated_at';
+  const conditions: string[] = [];
+
+  const agentList = agentTypes.map(a => `'${escapeString(a)}'`).join(', ');
+  conditions.push(`agent_type IN (${agentList})`);
+
+  if (statuses && statuses.length > 0) {
+    const statusList = statuses.map(s => `'${escapeString(s)}'`).join(', ');
+    conditions.push(`status IN (${statusList})`);
+  }
+
+  const whereClause = `WHERE ${conditions.join(' AND ')}`;
+
+  const result = await executeQuery<Record<string, string>[]>(
+    `SELECT ${columns} FROM issues ${whereClause} ORDER BY updated_at DESC`
+  );
+  if (!result.success || !result.data) {
+    throw new Error('Failed to fetch issues by agent types');
+  }
+  return result.data.map(mapDbIssue);
+}
+
 export async function fetchIssue(id: string): Promise<Issue | null> {
   const result = await executeQuery<Record<string, string>[]>(
     `SELECT * FROM issues WHERE id = ${id}`
