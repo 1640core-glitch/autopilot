@@ -8,6 +8,7 @@ const PAGE_TITLES: Record<string, string> = {
   board: 'Board',
   tree: 'Tree',
   settings: 'Settings',
+  workers: 'Workers',
 };
 
 export function TopBar() {
