@@ -44,31 +44,49 @@ async fn get_worker_logs(state: State<'_, AppState>, limit: usize) -> Result<Vec
 
 #[tauri::command]
 async fn claude_chat(message: String, system_prompt: String) -> Result<String, String> {
-    use tokio::io::AsyncWriteExt;
+    let api_key = std::env::var("ANTHROPIC_API_KEY")
+        .map_err(|_| "ANTHROPIC_API_KEY environment variable is not set".to_string())?;
 
-    let mut child = tokio::process::Command::new("claude")
-        .args(["--print", "--system-prompt", &system_prompt])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("Failed to start claude: {}", e))?;
+    let body = serde_json::json!({
+        "model": "claude-sonnet-4-20250514",
+        "max_tokens": 4096,
+        "system": system_prompt,
+        "messages": [
+            {
+                "role": "user",
+                "content": message
+            }
+        ]
+    });
 
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(message.as_bytes()).await
-            .map_err(|e| format!("Failed to write to stdin: {}", e))?;
+    let client = reqwest::Client::new();
+    let response = client
+        .post("https://api.anthropic.com/v1/messages")
+        .header("x-api-key", &api_key)
+        .header("anthropic-version", "2023-06-01")
+        .header("content-type", "application/json")
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("HTTP request failed: {}", e))?;
+
+    let status = response.status();
+    let resp_text = response
+        .text()
+        .await
+        .map_err(|e| format!("Failed to read response body: {}", e))?;
+
+    if !status.is_success() {
+        return Err(format!("Anthropic API error ({}): {}", status, resp_text));
     }
 
-    let output = child.wait_with_output().await
-        .map_err(|e| format!("Failed to get output: {}", e))?;
+    let resp: serde_json::Value = serde_json::from_str(&resp_text)
+        .map_err(|e| format!("Failed to parse response JSON: {}", e))?;
 
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("claude command failed: {}", stderr));
-    }
-
-    String::from_utf8(output.stdout)
-        .map_err(|e| format!("Invalid UTF-8 output: {}", e))
+    resp["content"][0]["text"]
+        .as_str()
+        .map(|s| s.to_string())
+        .ok_or_else(|| format!("Unexpected response structure: {}", resp_text))
 }
 
 #[tauri::command]
