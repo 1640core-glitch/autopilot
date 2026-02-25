@@ -1,5 +1,6 @@
 use serde::Serialize;
 use std::collections::VecDeque;
+use std::path::Path;
 use tokio::process::{Child, Command};
 
 const MAX_LOG_LINES: usize = 1000;
@@ -44,15 +45,30 @@ impl WorkerManager {
             return Err("Worker is already running".into());
         }
 
-        let python_cmd = if cfg!(target_os = "windows") { "python" } else { "python3" };
-        let child = Command::new(python_cmd)
-            .arg(&worker_path)
-            .env("ISSUES_API_URL", &api_url)
-            .env("ISSUES_API_USER", &api_user)
-            .env("ISSUES_API_PASS", &api_pass)
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()?;
+        let worker_dir = Path::new(&worker_path)
+            .parent()
+            .ok_or("Cannot resolve parent directory of worker_path")?;
+
+        let child = if cfg!(target_os = "windows") {
+            let venv_python = worker_dir.join("venv").join("Scripts").join("python.exe");
+            Command::new(venv_python)
+                .arg(&worker_path)
+                .env("ISSUES_API_URL", &api_url)
+                .env("ISSUES_API_USER", &api_user)
+                .env("ISSUES_API_PASS", &api_pass)
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped())
+                .spawn()?
+        } else {
+            let worker_sh = worker_dir.join("worker.sh");
+            Command::new(worker_sh)
+                .env("ISSUES_API_URL", &api_url)
+                .env("ISSUES_API_USER", &api_user)
+                .env("ISSUES_API_PASS", &api_pass)
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped())
+                .spawn()?
+        };
 
         let pid = child.id();
         self.process = Some(child);
