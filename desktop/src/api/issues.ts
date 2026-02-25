@@ -34,7 +34,7 @@ export async function fetchIssues(params?: FetchIssuesParams): Promise<FetchIssu
   const conditions: string[] = [];
 
   if (params?.search) {
-    conditions.push(`(title LIKE '%${escapeString(params.search)}%' OR body LIKE '%${escapeString(params.search)}%' OR CAST(id AS CHAR) LIKE '%${escapeString(params.search)}%')`);
+    conditions.push(`(title LIKE '%${escapeString(params.search)}%' OR body LIKE '%${escapeString(params.search)}%' OR CAST(id AS TEXT) LIKE '%${escapeString(params.search)}%')`);
   }
 
   if (params?.statuses && params.statuses.length > 0) {
