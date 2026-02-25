@@ -39,24 +39,23 @@ async fn get_worker_status(state: State<'_, AppState>) -> Result<WorkerStatus, S
 #[tauri::command]
 async fn get_worker_logs(state: State<'_, AppState>, limit: usize) -> Result<Vec<String>, String> {
     let manager = state.worker_manager.lock().await;
-    Ok(manager.get_logs(limit))
+    Ok(manager.get_logs(limit).await)
 }
 
 #[tauri::command]
-async fn claude_chat(message: String, system_prompt: String) -> Result<String, String> {
-    let api_key = std::env::var("ANTHROPIC_API_KEY")
-        .map_err(|_| "ANTHROPIC_API_KEY environment variable is not set".to_string())?;
+async fn claude_chat(messages: String, system_prompt: String, api_key: String) -> Result<String, String> {
+    if api_key.is_empty() {
+        return Err("Anthropic API Key が設定されていません。Settings で設定してください。".to_string());
+    }
+
+    let parsed_messages: serde_json::Value = serde_json::from_str(&messages)
+        .map_err(|e| format!("Failed to parse messages JSON: {}", e))?;
 
     let body = serde_json::json!({
         "model": "claude-sonnet-4-20250514",
         "max_tokens": 4096,
         "system": system_prompt,
-        "messages": [
-            {
-                "role": "user",
-                "content": message
-            }
-        ]
+        "messages": parsed_messages
     });
 
     let client = reqwest::Client::new();
