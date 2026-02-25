@@ -24,7 +24,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; connect-src 'self' https://api.anthropic.com https://*.dddev.dev; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {
