@@ -33,7 +33,7 @@ async fn stop_worker(state: State<'_, AppState>) -> Result<(), String> {
 #[tauri::command]
 async fn get_worker_status(state: State<'_, AppState>) -> Result<WorkerStatus, String> {
     let manager = state.worker_manager.lock().await;
-    Ok(manager.status())
+    Ok(manager.status().await)
 }
 
 #[tauri::command]

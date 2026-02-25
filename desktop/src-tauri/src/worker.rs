@@ -19,24 +19,24 @@ pub struct WorkerStatus {
 }
 
 pub struct WorkerManager {
-    process: Option<Child>,
-    status: WorkerStatus,
+    process: Arc<Mutex<Option<Child>>>,
+    status: Arc<Mutex<WorkerStatus>>,
     logs: Arc<Mutex<VecDeque<String>>>,
-    reader_handles: Vec<JoinHandle<()>>,
+    task_handles: Vec<JoinHandle<()>>,
 }
 
 impl WorkerManager {
     pub fn new() -> Self {
         Self {
-            process: None,
-            status: WorkerStatus {
+            process: Arc::new(Mutex::new(None)),
+            status: Arc::new(Mutex::new(WorkerStatus {
                 running: false,
                 pid: None,
                 started_at: None,
                 issues_processed: 0,
-            },
+            })),
             logs: Arc::new(Mutex::new(VecDeque::with_capacity(MAX_LOG_LINES))),
-            reader_handles: Vec::new(),
+            task_handles: Vec::new(),
         }
     }
 
@@ -47,8 +47,11 @@ impl WorkerManager {
         api_user: String,
         api_pass: String,
     ) -> Result<String, Box<dyn std::error::Error>> {
-        if self.status.running {
-            return Err("Worker is already running".into());
+        {
+            let status = self.status.lock().await;
+            if status.running {
+                return Err("Worker is already running".into());
+            }
         }
 
         let worker_dir = Path::new(&worker_path)
@@ -66,8 +69,14 @@ impl WorkerManager {
                 .stderr(std::process::Stdio::piped())
                 .spawn()?
         } else {
-            let worker_sh = worker_dir.join("worker.sh");
-            Command::new(worker_sh)
+            let venv_python = worker_dir.join("venv").join("bin").join("python");
+            let python_cmd = if venv_python.exists() {
+                venv_python.to_path_buf()
+            } else {
+                std::path::PathBuf::from("python3")
+            };
+            Command::new(python_cmd)
+                .arg(&worker_path)
                 .env("ISSUES_API_URL", &api_url)
                 .env("ISSUES_API_USER", &api_user)
                 .env("ISSUES_API_PASS", &api_pass)
@@ -81,11 +90,17 @@ impl WorkerManager {
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
 
-        self.process = Some(child);
-        self.status.running = true;
-        self.status.pid = pid;
-        self.status.started_at = Some(chrono_now());
-        self.status.issues_processed = 0;
+        {
+            let mut proc = self.process.lock().await;
+            *proc = Some(child);
+        }
+        {
+            let mut status = self.status.lock().await;
+            status.running = true;
+            status.pid = pid;
+            status.started_at = Some(chrono_now());
+            status.issues_processed = 0;
+        }
 
         add_log_entry(&self.logs, format!("Worker started (PID: {:?})", pid)).await;
 
@@ -98,7 +113,7 @@ impl WorkerManager {
                     add_log_entry(&logs, format!("[stdout] {}", line)).await;
                 }
             });
-            self.reader_handles.push(handle);
+            self.task_handles.push(handle);
         }
 
         if let Some(stderr) = stderr {
@@ -110,28 +125,73 @@ impl WorkerManager {
                     add_log_entry(&logs, format!("[stderr] {}", line)).await;
                 }
             });
-            self.reader_handles.push(handle);
+            self.task_handles.push(handle);
         }
+
+        let process_clone = Arc::clone(&self.process);
+        let status_clone = Arc::clone(&self.status);
+        let logs_clone = Arc::clone(&self.logs);
+        let monitor_handle = tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                let mut proc = process_clone.lock().await;
+                if let Some(ref mut child) = *proc {
+                    match child.try_wait() {
+                        Ok(Some(exit_status)) => {
+                            let exit_msg = format!("Worker process exited with {}", exit_status);
+                            add_log_entry(&logs_clone, exit_msg).await;
+                            *proc = None;
+                            drop(proc);
+                            let mut status = status_clone.lock().await;
+                            status.running = false;
+                            status.pid = None;
+                            break;
+                        }
+                        Ok(None) => {}
+                        Err(e) => {
+                            let exit_msg = format!("Worker process wait error: {}", e);
+                            add_log_entry(&logs_clone, exit_msg).await;
+                            *proc = None;
+                            drop(proc);
+                            let mut status = status_clone.lock().await;
+                            status.running = false;
+                            status.pid = None;
+                            break;
+                        }
+                    }
+                } else {
+                    break;
+                }
+            }
+        });
+        self.task_handles.push(monitor_handle);
 
         Ok(format!("Worker started with PID {:?}", pid))
     }
 
     pub async fn stop(&mut self) -> Result<(), Box<dyn std::error::Error>> {
-        for handle in self.reader_handles.drain(..) {
+        {
+            let mut proc = self.process.lock().await;
+            if let Some(ref mut child) = *proc {
+                child.kill().await?;
+                let _ = child.wait().await;
+            }
+            *proc = None;
+        }
+        for handle in self.task_handles.drain(..) {
             handle.abort();
         }
-        if let Some(ref mut child) = self.process {
-            child.kill().await?;
-            add_log_entry(&self.logs, "Worker stopped".to_string()).await;
+        {
+            let mut status = self.status.lock().await;
+            status.running = false;
+            status.pid = None;
         }
-        self.process = None;
-        self.status.running = false;
-        self.status.pid = None;
+        add_log_entry(&self.logs, "Worker stopped".to_string()).await;
         Ok(())
     }
 
-    pub fn status(&self) -> WorkerStatus {
-        self.status.clone()
+    pub async fn status(&self) -> WorkerStatus {
+        self.status.lock().await.clone()
     }
 
     pub async fn get_logs(&self, limit: usize) -> Vec<String> {
