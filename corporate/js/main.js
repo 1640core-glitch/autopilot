@@ -47,6 +47,13 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   drawBackground();
 
+  var heroAnims = document.querySelectorAll('.hero-anim');
+  heroAnims.forEach(function(el, i) {
+    setTimeout(function() {
+      el.classList.add('visible');
+    }, 400 + i * 200);
+  });
+
   var reveals = document.querySelectorAll('.reveal');
   var observer = new IntersectionObserver(function(entries) {
     entries.forEach(function(entry, i) {
