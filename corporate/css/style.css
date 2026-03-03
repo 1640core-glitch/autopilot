@@ -1,0 +1,445 @@
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --black: #111111;
+  --dark: #1a1a1a;
+  --gray: #2a2a2a;
+  --light-gray: #888;
+  --white: #f0f0f0;
+  --accent: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: 'Noto Sans JP', sans-serif;
+  line-height: 1.8;
+  overflow-x: hidden;
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+/* ─── Canvas Background ─── */
+#bg-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ─── Navigation ─── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 1.5rem 3rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  backdrop-filter: blur(20px);
+  background: rgba(17, 17, 17, 0.8);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  transition: all 0.3s;
+}
+
+nav.scrolled {
+  padding: 1rem 3rem;
+}
+
+.logo {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+}
+
+.logo span {
+  font-weight: 300;
+  opacity: 0.6;
+}
+
+.nav-links {
+  display: flex;
+  gap: 2.5rem;
+  list-style: none;
+}
+
+.nav-links a {
+  font-family: 'Montserrat', sans-serif;
+  color: var(--light-gray);
+  text-decoration: none;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color 0.3s;
+}
+
+.nav-links a:hover { color: var(--accent); }
+
+/* ─── Hero ─── */
+.hero {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 0 8vw;
+}
+
+.hero-content {
+  max-width: 800px;
+}
+
+.hero-webgl {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#webgl-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-label {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--light-gray);
+  margin-bottom: 2rem;
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-bottom: 2rem;
+}
+
+.hero-sub {
+  font-size: 1rem;
+  color: var(--light-gray);
+  max-width: 540px;
+  line-height: 2.2;
+  font-weight: 300;
+}
+
+.scroll-indicator {
+  position: absolute;
+  bottom: 3rem;
+  left: 8vw;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--light-gray);
+  text-transform: uppercase;
+}
+
+.scroll-line {
+  width: 60px;
+  height: 1px;
+  background: var(--light-gray);
+  position: relative;
+  overflow: hidden;
+}
+
+.scroll-line::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: var(--accent);
+  animation: scrollLine 2s ease-in-out infinite;
+}
+
+@keyframes scrollLine {
+  0% { left: -100%; }
+  50% { left: 0; }
+  100% { left: 100%; }
+}
+
+/* ─── Sections ─── */
+section {
+  position: relative;
+  z-index: 1;
+  padding: 10rem 8vw;
+}
+
+.section-label {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--light-gray);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.section-label::before {
+  content: '';
+  display: block;
+  width: 30px;
+  height: 1px;
+  background: var(--light-gray);
+}
+
+.section-title {
+  font-size: clamp(1.8rem, 3.5vw, 3rem);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  margin-bottom: 3rem;
+  line-height: 1.4;
+}
+
+.section-title em {
+  font-style: normal;
+  font-weight: 300;
+  opacity: 0.5;
+}
+
+/* ─── Philosophy ─── */
+.philosophy {
+  background: var(--dark);
+  border-top: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.philosophy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3rem;
+  margin-top: 4rem;
+}
+
+.philosophy-item {
+  padding: 2.5rem;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 2px;
+  transition: border-color 0.3s;
+}
+
+.philosophy-item:hover {
+  border-color: rgba(255,255,255,0.2);
+}
+
+.philosophy-item h3 {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+  font-weight: 500;
+}
+
+.philosophy-item p {
+  color: var(--light-gray);
+  font-size: 0.95rem;
+  line-height: 2;
+  font-weight: 300;
+}
+
+/* ─── Product ─── */
+.product-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6rem;
+  align-items: center;
+}
+
+.product-visual {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-visual .ring {
+  position: absolute;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 50%;
+  animation: ringPulse 4s ease-in-out infinite;
+}
+
+.product-visual .ring:nth-child(1) { width: 60%; height: 60%; animation-delay: 0s; }
+.product-visual .ring:nth-child(2) { width: 80%; height: 80%; animation-delay: 1.3s; }
+.product-visual .ring:nth-child(3) { width: 100%; height: 100%; animation-delay: 2.6s; }
+
+@keyframes ringPulse {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.02); }
+}
+
+.product-name {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  position: relative;
+  z-index: 1;
+}
+
+.product-tagline {
+  font-size: 0.85rem;
+  color: var(--light-gray);
+  letter-spacing: 0.05em;
+  margin-top: 0.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.product-desc {
+  color: var(--light-gray);
+  font-size: 1rem;
+  line-height: 2.2;
+  font-weight: 300;
+}
+
+.product-desc strong {
+  color: var(--white);
+  font-weight: 500;
+}
+
+.product-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-top: 8rem;
+}
+
+.feature-card {
+  padding: 2.5rem 2rem;
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 2px;
+  transition: all 0.4s;
+}
+
+.feature-card:hover {
+  border-color: rgba(255,255,255,0.15);
+  transform: translateY(-4px);
+}
+
+.feature-num {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.7rem;
+  color: var(--light-gray);
+  letter-spacing: 0.2em;
+  margin-bottom: 1.5rem;
+}
+
+.feature-card h4 {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.feature-card p {
+  color: var(--light-gray);
+  font-size: 0.85rem;
+  line-height: 1.9;
+  font-weight: 300;
+}
+
+/* ─── Company Info ─── */
+.company-table {
+  margin-top: 3rem;
+  max-width: 700px;
+}
+
+.company-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  font-size: 0.95rem;
+}
+
+.company-row dt {
+  color: var(--light-gray);
+  font-weight: 400;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+}
+
+.company-row dd {
+  font-weight: 300;
+}
+
+/* ─── Footer ─── */
+footer {
+  position: relative;
+  z-index: 1;
+  padding: 4rem 8vw;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-logo {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.footer-copy {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.75rem;
+  color: var(--light-gray);
+  letter-spacing: 0.05em;
+}
+
+/* ─── Animations ─── */
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 1024px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-webgl { height: 50vh; order: -1; }
+  .philosophy-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .product-hero { grid-template-columns: 1fr; gap: 3rem; }
+  .product-features { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  nav { padding: 1rem 1.5rem; }
+  section { padding: 6rem 6vw; }
+  .hero { padding: 0 6vw; }
+  .hero-webgl { height: 40vh; }
+  .nav-links { display: none; }
+  .product-features { grid-template-columns: 1fr; }
+  .company-row { grid-template-columns: 120px 1fr; }
+  footer { flex-direction: column; gap: 1rem; text-align: center; }
+}

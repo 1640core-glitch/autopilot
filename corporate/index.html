@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crestio | 到達点から、すべてを考える。</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- Navigation -->
+<nav>
+  <div class="logo">CREST<span>IO</span></div>
+  <ul class="nav-links">
+    <li><a href="#philosophy">Philosophy</a></li>
+    <li><a href="#product">Product</a></li>
+    <li><a href="#company">Company</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content reveal">
+    <p class="hero-label">Systems &amp; Solutions</p>
+    <h1>到達点から、<br>すべてを考える。</h1>
+    <p class="hero-sub">
+      「ここに辿り着きたい」と願う到達点を、抽象的な構想のまま終わらせない。何が本当に価値なのか、どこを狙うべきなのか。最短距離で、狙うべき一点にアウトプットを届ける。
+    </p>
+  </div>
+  <div class="hero-webgl">
+    <canvas id="webgl-canvas"></canvas>
+  </div>
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<!-- Philosophy -->
+<section class="philosophy" id="philosophy">
+  <div class="reveal">
+    <p class="section-label">Philosophy</p>
+    <h2 class="section-title">入出力の責任をもって、<br>到達点を実現する。</h2>
+  </div>
+  <div class="philosophy-grid">
+    <div class="philosophy-item reveal">
+      <h3>Crest — 到達点</h3>
+      <p>
+        「ここに辿り着きたい」と願う到達点を、<br>
+        抽象的な構想のまま終わらせない。<br>
+        何が本当に価値なのか、どこを狙うべきなのか。<br>
+        徹底的に見極め、必要な構造だけを静かに組み上げる。
+      </p>
+    </div>
+    <div class="philosophy-item reveal">
+      <h3>IO — 入出力の責任</h3>
+      <p>
+        想い・課題・要件というInputを正確に受け取り、<br>
+        設計・実装・運用を通して、<br>
+        現実に機能するOutputとして社会に届ける。<br>
+        すべてをやらない。だが、外すべきでないところは決して外さない。
+      </p>
+    </div>
+    <div class="philosophy-item reveal">
+      <h3>Precision — 確実性</h3>
+      <p>
+        すべてをやらない。<br>
+        だが、外してはいけないところは、決して外さない。<br>
+        最短距離で、狙うべき一点にアウトプットを届ける。<br>
+        それが、私たちのシステムづくりの姿勢。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Product -->
+<section id="product">
+  <div class="product-hero">
+    <div class="product-visual reveal">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div style="text-align: center;">
+        <div class="product-name">Hellas</div>
+        <div class="product-tagline">Development Orchestration Platform</div>
+      </div>
+    </div>
+    <div class="reveal">
+      <p class="section-label">Product</p>
+      <h2 class="section-title">地獄を減らせ、創造を増やせ。</h2>
+      <p class="product-desc">
+        人がやってた地獄を、組織として肩代わりする。<br>
+        Hellasは、AIワーカーによる自律開発を<br>
+        イシュー単位で管理・実行する開発オーケストレーション基盤。<br><br>
+        タスクを登録するだけで、AIが調査から設計、実装、<br>
+        レビュー、記録までを自律的に完結。<br>
+        人間は最終的な承認と制御のみを行う。
+      </p>
+    </div>
+  </div>
+  <div class="product-features">
+    <div class="feature-card reveal">
+      <div class="feature-num">01</div>
+      <h4>Issue-Driven Autonomy</h4>
+      <p>イシューを立てるだけで開発が開始。AIが自律的にタスクを実行し、人間は承認に集中できる。</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-num">02</div>
+      <h4>Full-Cycle Execution</h4>
+      <p>調査・設計・実装・レビュー・記録。開発サイクル全体をAIワーカーが一貫して遂行する。</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-num">03</div>
+      <h4>HELLESS Thinking</h4>
+      <p>地獄を作らない。繰り返しの苦痛を構造で解消し、人間の時間を創造的な仕事に解放する。</p>
+    </div>
+  </div>
+</section>
+
+<!-- Company -->
+<section id="company">
+  <div class="reveal">
+    <p class="section-label">Company</p>
+    <h2 class="section-title">会社概要</h2>
+  </div>
+  <dl class="company-table reveal">
+    <div class="company-row">
+      <dt>会社名</dt>
+      <dd>株式会社Crestio（クレスティオ）</dd>
+    </div>
+    <div class="company-row">
+      <dt>代表取締役</dt>
+      <dd>山本 浩貴</dd>
+    </div>
+    <div class="company-row">
+      <dt>資本金</dt>
+      <dd>500万円</dd>
+    </div>
+    <div class="company-row">
+      <dt>所在地</dt>
+      <dd>東京都台東区上野 5丁目 7-11 3F</dd>
+    </div>
+    <div class="company-row">
+      <dt>事業内容</dt>
+      <dd>システム設計・開発・運用、AI開発基盤の提供</dd>
+    </div>
+  </dl>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-logo">CREST<span style="font-weight:300;opacity:0.6">IO</span></div>
+  <p class="footer-copy">&copy; 2026 Crestio Inc. All rights reserved.</p>
+</footer>
+
+<script src="js/webgl.js"></script>
+<script src="js/main.js"></script>
+
+</body>
+</html>
