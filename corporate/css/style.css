@@ -95,60 +95,31 @@ nav.scrolled {
   align-items: center;
   padding: 0 8vw;
   overflow: hidden;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
 }
 
-.hero::after {
+.hero::before {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  z-index: 2;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(255,255,255,0.008) 2px,
-    rgba(255,255,255,0.008) 4px
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 40%,
+    rgba(255,255,255,0.015) 0%,
+    transparent 70%
   );
   pointer-events: none;
-}
-
-.hero-webgl {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
   z-index: 0;
-}
-
-#webgl-canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.hero-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  background: linear-gradient(
-    135deg,
-    rgba(17,17,17,0.6) 0%,
-    rgba(17,17,17,0.15) 50%,
-    rgba(17,17,17,0.4) 100%
-  );
 }
 
 .hero-content {
   position: relative;
   z-index: 3;
   max-width: 800px;
+  padding-left: 2.5rem;
+  border-left: 1px solid rgba(255,255,255,0.08);
 }
 
 .hero-label {
@@ -157,26 +128,15 @@ nav.scrolled {
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--light-gray);
-  margin-bottom: 2rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.hero-label::before {
-  content: '';
-  display: block;
-  width: 40px;
-  height: 1px;
-  background: var(--light-gray);
+  margin-bottom: 2.5rem;
 }
 
 .hero h1 {
-  font-size: clamp(3rem, 6.5vw, 5.5rem);
+  font-size: clamp(3rem, 7vw, 6rem);
   font-weight: 300;
   line-height: 1.15;
   letter-spacing: -0.03em;
-  margin-bottom: 2.5rem;
+  margin-bottom: 3rem;
 }
 
 .hero-sub {
@@ -495,6 +455,8 @@ footer {
   section { padding: 6rem 6vw; }
   .hero { padding: 0 6vw; }
   .hero h1 { font-size: clamp(2rem, 8vw, 3rem); }
+  .hero-content { padding-left: 1.5rem; }
+  .scroll-indicator { left: 6vw; }
   .nav-links { display: none; }
   .product-features { grid-template-columns: 1fr; }
   .company-row { grid-template-columns: 120px 1fr; }
