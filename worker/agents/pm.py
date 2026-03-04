@@ -17,7 +17,7 @@ _mcp_error = _common_module._mcp_error
 
 from claude_agent_sdk import tool
 
-REFLECTION_ON_CLOSED = False
+REFLECTION_ON_CLOSED = True
 
 
 @tool("create_issue", "分割イシューを作成（PMワーカー専用。status は常に backlog。pending にするには activate_issue を使用）", {

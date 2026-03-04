@@ -211,7 +211,134 @@ async def search_reflections(args: Dict[str, Any]) -> Dict[str, Any]:
     return _mcp_response(result)
 
 
-DB_TOOLS = [get_issue, get_issue_comments, post_comment, search_reflections]
+@tool("read_reflections", "reflections.json からナレッジベースエントリを読み取る", {"affected_agent": str, "root_cause_type": str, "severity": str, "recurring_only": bool, "limit": int})
+async def read_reflections(args: Dict[str, Any]) -> Dict[str, Any]:
+    affected_agent = args.get("affected_agent")
+    root_cause_type = args.get("root_cause_type")
+    severity = args.get("severity")
+    recurring_only = args.get("recurring_only", False)
+    limit = int(args.get("limit", 20))
+
+    try:
+        reflections_path = Path(__file__).parent / "reflections.json"
+        with open(reflections_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        entries = data.get("entries", [])
+    except Exception:
+        return _mcp_response([])
+
+    filtered = entries
+    if affected_agent is not None:
+        filtered = [e for e in filtered if e.get("affected_agent") == affected_agent]
+    if root_cause_type is not None:
+        filtered = [e for e in filtered if e.get("root_cause_type") == root_cause_type]
+    if severity is not None:
+        filtered = [e for e in filtered if e.get("severity") == severity]
+    if recurring_only:
+        filtered = [e for e in filtered if e.get("recurring", False)]
+
+    severity_order = {"high": 3, "medium": 2, "low": 1}
+    filtered.sort(key=lambda e: (
+        e.get("recurring", False),
+        severity_order.get(e.get("severity", "low"), 0),
+        e.get("timestamp", "")
+    ), reverse=True)
+
+    return _mcp_response(filtered[:limit])
+
+
+VALID_TRIGGERS = {"reject", "closed"}
+VALID_SEVERITIES = {"high", "medium", "low"}
+VALID_ROOT_CAUSE_TYPES = {
+    "PROMPT指示不足", "ツール使用の誤り", "スコープ逸脱", "コンテキスト不足",
+    "技術的誤り", "設計判断の誤り", "環境・前提条件の変化", "上流エージェントの問題",
+    "PROMPT指示の的確さ", "ツール使用の最適さ", "スコープ遵守", "コンテキスト活用",
+    "技術的正確さ", "設計判断の適切さ", "効率性"
+}
+VALID_AFFECTED_AGENTS = {
+    "pm", "dev", "dev_frontend", "analyst", "architect", "research", "review", "reflection"
+}
+
+
+@tool("write_reflection", "reflections.json にナレッジベースエントリを追加する", {"issue_id": int, "trigger": str, "root_cause_type": str, "severity": str, "affected_agent": str, "prompt_suggestion": str, "summary": str})
+async def write_reflection(args: Dict[str, Any]) -> Dict[str, Any]:
+    issue_id = args.get("issue_id")
+    trigger = args.get("trigger")
+    root_cause_type = args.get("root_cause_type")
+    severity = args.get("severity")
+    affected_agent = args.get("affected_agent")
+    prompt_suggestion = args.get("prompt_suggestion")
+    summary = args.get("summary")
+
+    for field in ["issue_id", "trigger", "root_cause_type", "severity", "affected_agent", "prompt_suggestion", "summary"]:
+        if args.get(field) is None:
+            return _mcp_error(f"{field} is required")
+
+    if trigger not in VALID_TRIGGERS:
+        return _mcp_error(f"trigger must be one of: {', '.join(sorted(VALID_TRIGGERS))}")
+    if severity not in VALID_SEVERITIES:
+        return _mcp_error(f"severity must be one of: {', '.join(sorted(VALID_SEVERITIES))}")
+    if root_cause_type not in VALID_ROOT_CAUSE_TYPES:
+        return _mcp_error(f"root_cause_type must be one of: {', '.join(sorted(VALID_ROOT_CAUSE_TYPES))}")
+    if affected_agent not in VALID_AFFECTED_AGENTS:
+        return _mcp_error(f"affected_agent must be one of: {', '.join(sorted(VALID_AFFECTED_AGENTS))}")
+
+    reflections_path = Path(__file__).parent / "reflections.json"
+    try:
+        with open(reflections_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except Exception:
+        data = {"version": 1, "entries": []}
+
+    entries = data.get("entries", [])
+
+    same_count = sum(1 for e in entries if e.get("root_cause_type") == root_cause_type and e.get("affected_agent") == affected_agent)
+    recurring = same_count >= 2
+
+    max_id = max((e.get("id", 0) for e in entries), default=0)
+    new_id = max_id + 1
+
+    timestamp = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    new_entry = {
+        "id": new_id,
+        "issue_id": int(issue_id),
+        "trigger": trigger,
+        "root_cause_type": root_cause_type,
+        "severity": severity,
+        "affected_agent": affected_agent,
+        "recurring": recurring,
+        "prompt_suggestion": prompt_suggestion,
+        "summary": summary,
+        "timestamp": timestamp
+    }
+    entries.append(new_entry)
+
+    evicted = 0
+    if len(entries) > 100:
+        severity_order = {"high": 3, "medium": 2, "low": 1}
+        entries.sort(key=lambda e: (
+            e.get("recurring", False),
+            severity_order.get(e.get("severity", "low"), 0),
+            e.get("timestamp", "")
+        ))
+        evicted = len(entries) - 100
+        entries = entries[evicted:]
+
+    data["entries"] = entries
+    with open(reflections_path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+    return _mcp_response({
+        "success": True,
+        "id": new_id,
+        "recurring": recurring,
+        "total_entries": len(entries),
+        "evicted": evicted
+    })
+
+
+DB_TOOLS = [get_issue, get_issue_comments, post_comment, search_reflections, read_reflections, write_reflection]
 
 
 _AST_GREP_LANG_EXTENSIONS: Dict[str, List[str]] = {
@@ -490,6 +617,10 @@ IDLE → FETCH → ANALYZE → JUDGE → PLAN → IMPACT → EDIT → REPORT →
 ## ANALYZE ステートの分岐
 
 - 共通: search_reflections で過去の類似事例を検索し、分析に活用する
+- 共通: read_reflections を affected_agent フィルタ付きで呼び出し、過去のナレッジベースエントリからパターン検出に活用する
+- 共通: Bash で `git log --oneline -20` および `git diff` を実行し、元イシューの変更内容を確認する（コミット情報はイシューコメントから抽出）
+- 共通: 元イシュー body に parent_id が参照されている場合、get_issue で親イシューのコンテキストを取得する
+- 共通: 元イシュー body に兄弟イシューが参照されている場合、それらのコンテキストも取得する
 - reject トリガー: 従来の失敗パターン分析（#3 失敗パターン分類を適用）
 - closed トリガー: 成功パターン分析（#4 成功パターン分類を適用）
 - PM の分割判定に関する問題検知: 元イシューのコメントに「ツール実行回数超過」「途中経過報告」がある場合、PM の分割粒度が不適切である可能性を分析対象に追加する
@@ -807,6 +938,10 @@ reject/closed いずれのトリガーでも、対象エージェントファイ
 ---
 
 # 10. REPORT フォーマット
+
+## 必須ステップ: ナレッジベースへの記録
+
+分析完了後、REPORT コメント投稿の前に、必ず write_reflection ツールを呼び出して構造化された学習エントリを reflections.json に永続化すること。これは reject・closed 両トリガーで必須。
 
 reject例: 元イシュー: #（id） / reject / タイプN / MN / 編集: <対象ファイル> / コミット: <hash> / 影響範囲: <調査結果の要約> / 次回重点: トークン節約|ワークフロー最適化|品質
 closed例: 元イシュー: #（id） / closed / タイプSN / 蓄積: N/閾値 / アクション: 直接編集|蓄積のみ / 影響範囲: <調査結果の要約> / 次回重点: トークン節約|ワークフロー最適化|品質
@@ -1136,6 +1271,14 @@ Reflection Issue #{issue_id} を処理してください。
 4. mcp__db__search_reflections: 過去のreflection分析結果をキーワード検索
    入力: keyword (str, 必須), working_dir (str, 任意), limit (int, デフォルト5)
    出力: [{{id, title, body}}, ...]
+
+5. mcp__db__read_reflections: reflections.json からナレッジベースエントリを読み取る
+   入力: affected_agent (str, 任意), root_cause_type (str, 任意), severity (str, 任意), recurring_only (bool, 任意), limit (int, デフォルト20)
+   出力: [{{id, issue_id, trigger, root_cause_type, severity, affected_agent, recurring, prompt_suggestion, summary, timestamp}}, ...]
+
+6. mcp__db__write_reflection: reflections.json にナレッジベースエントリを追加する
+   入力: issue_id (int), trigger (str), root_cause_type (str), severity (str), affected_agent (str), prompt_suggestion (str), summary (str)
+   出力: {{success, id, recurring, total_entries, evicted}}
 
 === AST操作用カスタムツール ===
 以下のカスタムツールを使用してAST操作を行ってください:

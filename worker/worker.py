@@ -384,7 +384,36 @@ class AutonomousWorker:
 {claude_md_content}
 """
 
+        reflections_section = ""
+        try:
+            reflections_path = Path(__file__).parent / "reflections.json"
+            if reflections_path.exists():
+                with open(reflections_path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                entries = data.get("entries", [])
+                agent_type = getattr(agent, 'ISSUE_TYPE', '')
+                filtered = [e for e in entries if e.get("affected_agent") == agent_type]
+                severity_order = {"high": 3, "medium": 2, "low": 1}
+                filtered.sort(key=lambda e: (
+                    e.get("recurring", False),
+                    severity_order.get(e.get("severity", "low"), 0),
+                    e.get("timestamp", "")
+                ), reverse=True)
+                top = filtered[:20]
+                if top:
+                    lines = ["=== 過去の振り返り知見 ===", "以下は過去の振り返り分析から抽出された、あなたのエージェントタイプに関連する知見です。作業時に参考にしてください。", ""]
+                    for i, entry in enumerate(top, 1):
+                        rec = "recurring" if entry.get("recurring") else ""
+                        lines.append(f"{i}. [{entry.get('severity', 'low')}] {entry.get('root_cause_type', '')} (issue #{entry.get('issue_id', '?')}, {rec})")
+                        lines.append(f"   {entry.get('summary', '')}")
+                        lines.append(f"   改善提案: {entry.get('prompt_suggestion', '')}")
+                        lines.append("")
+                    reflections_section = "\n".join(lines)
+        except Exception:
+            pass
+
         return f"""{agent_prompt}
+{reflections_section}
 {claude_md_section}
 === DB操作用カスタムツール ===
 
