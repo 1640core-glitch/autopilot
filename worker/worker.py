@@ -309,6 +309,28 @@ class AutonomousWorker:
         param_count = len(tool_input) if isinstance(tool_input, dict) else 0
         return f'''  [Tool: {tool_name}] (params: {param_count})'''
 
+    def _find_claude_md(self, working_dir: str) -> str:
+        home_dir = Path.home()
+        current = Path(working_dir).resolve()
+        for _ in range(4):
+            for candidate in [current / "CLAUDE.md", current / ".claude" / "CLAUDE.md"]:
+                if candidate.is_file() and current != home_dir:
+                    try:
+                        with open(candidate, encoding="utf-8", errors="replace") as f:
+                            lines = []
+                            for line in f:
+                                if len(lines) >= 200:
+                                    break
+                                lines.append(line)
+                            return "".join(lines)
+                    except OSError:
+                        continue
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+        return ""
+
     def _build_worker_prompt(self, issue_id: int, working_dir: str, agent_prompt: str, agent, body: str) -> str:
         comments_text = ""
         sql = f"SELECT body FROM issue_comments WHERE issue_id = {int(issue_id)} ORDER BY id"
@@ -319,8 +341,16 @@ class AutonomousWorker:
 
         comments_section = comments_text if comments_text else "\nなし\n"
 
-        return f"""{agent_prompt}
+        claude_md_content = self._find_claude_md(working_dir)
+        claude_md_section = ""
+        if claude_md_content:
+            claude_md_section = f"""
+=== プロジェクトコンテキスト (CLAUDE.md) ===
+{claude_md_content}
+"""
 
+        return f"""{agent_prompt}
+{claude_md_section}
 === DB操作用カスタムツール ===
 
 mcp__db__post_comment: Issue にコメントを投稿
