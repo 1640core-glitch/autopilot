@@ -1,7 +1,7 @@
 import re
 from pptx import Presentation
-from pptx.util import Inches, Pt
-from pptx.enum.shapes import MSO_SHAPE_TYPE
+from pptx.util import Emu, Inches, Pt
+from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 from lxml.etree import SubElement, QName
@@ -10,11 +10,11 @@ INPUT = "/Users/nakamuratsubasa/Downloads/Hellas_ご紹介資料_kover_20260215_
 OUTPUT = "/Users/nakamuratsubasa/Downloads/Hellas_ご紹介資料_kover_20260215_v6.pptx"
 
 COVER_SLIDE = 1
-DIVIDER_SLIDES = {5, 7, 10, 14, 36, 43}
+DIVIDER_SLIDES = {5, 7, 8, 10, 11, 14, 36, 43}
 ICON_SLIDES = {6, 37}
 DRAFT_SLIDES = set(range(49, 63))
 
-DIVIDER_HIGHLIGHT = {5: "01", 7: "02", 10: "03", 14: "04", 36: "05", 43: "06"}
+DIVIDER_HIGHLIGHT = {5: "01", 7: "02", 8: "02", 10: "03", 11: "03", 14: "04", 36: "05", 43: "06"}
 
 ICON_SHAPES_SLIDE6 = {
     "正方形/長方形 129": ("⏱", "Noto Sans JP"),
@@ -282,6 +282,241 @@ def normalize_margins(shape):
             shape.width = new_width
 
 
+TEXT_HEAVY_RESTRUCTURE = {16, 17, 18, 25}
+TEXT_HEAVY_ENHANCE = {9, 33, 53}
+
+SLIDE16_END_Y = Inches(5.7)
+DEFAULT_END_Y = Inches(7.0)
+BLOCK_START_Y = Inches(2.0)
+BLOCK_GAP = Inches(0.12)
+ACCENT_BAR_LEFT = Inches(0.7)
+ACCENT_BAR_WIDTH = Inches(0.06)
+CONTENT_LEFT = Inches(0.85)
+CONTENT_WIDTH = Inches(11.8)
+
+
+def _find_body_textbox(slide):
+    best = None
+    best_h = 0
+    for shape in slide.shapes:
+        if shape.shape_type != MSO_SHAPE_TYPE.TEXT_BOX:
+            continue
+        if shape.height is not None and shape.height > best_h:
+            h_inches = shape.height / 914400.0
+            if h_inches > 3.0:
+                best = shape
+                best_h = shape.height
+    return best
+
+
+def _extract_paragraphs(textbox):
+    result = []
+    for para in textbox.text_frame.paragraphs:
+        text = para.text
+        result.append(text)
+    return result
+
+
+def _group_paragraphs_bullet(paragraphs):
+    groups = []
+    current = []
+    for text in paragraphs:
+        if text.startswith("\u30fb") and current:
+            groups.append(current)
+            current = []
+        current.append(text)
+    if current:
+        groups.append(current)
+    return groups
+
+
+def _group_paragraphs_diamond(paragraphs):
+    groups = []
+    current = []
+    for text in paragraphs:
+        if text.startswith("\u25c6"):
+            if current:
+                groups.append(current)
+            current = [text]
+        else:
+            current.append(text)
+    if current:
+        groups.append(current)
+    return groups
+
+
+def _is_sub_bullet(text):
+    return text.startswith("\u3000") or text.startswith("\u3000\u3000")
+
+
+def _create_block(slide, top, block_height, paragraphs, slide_idx):
+    bar = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE,
+        ACCENT_BAR_LEFT, top, ACCENT_BAR_WIDTH, block_height,
+    )
+    bar.fill.solid()
+    bar.fill.fore_color.rgb = COLOR_EMPHASIS_BLUE
+    set_shape_no_line(bar)
+
+    box = slide.shapes.add_shape(
+        MSO_SHAPE.ROUNDED_RECTANGLE,
+        CONTENT_LEFT, top, CONTENT_WIDTH, block_height,
+    )
+    box.fill.solid()
+    box.fill.fore_color.rgb = COLOR_WHITE
+    box.line.color.rgb = COLOR_ACCENT_BLUE
+    box.line.width = Pt(1)
+
+    tf = box.text_frame
+    tf.word_wrap = True
+    tf.margin_left = Emu(137160)
+    tf.margin_top = Emu(54864)
+    tf.margin_bottom = Emu(54864)
+
+    for i, text in enumerate(paragraphs):
+        if i == 0:
+            p = tf.paragraphs[0]
+        else:
+            p = tf.add_paragraph()
+        run = p.add_run()
+        run.text = text
+        is_main = (
+            (slide_idx in {16, 17, 18} and text.startswith("\u30fb"))
+            or (slide_idx == 25 and text.startswith("\u25c6"))
+        )
+        if is_main:
+            run.font.bold = True
+            run.font.size = Pt(14)
+            run.font.color.rgb = COLOR_DARK_BODY
+        else:
+            run.font.size = Pt(12)
+            run.font.color.rgb = COLOR_SECONDARY_GRAY
+        normalize_font_name(run)
+
+
+def process_text_restructure(slide, slide_idx):
+    body = _find_body_textbox(slide)
+    if body is None:
+        return
+
+    paragraphs = _extract_paragraphs(body)
+
+    if slide_idx in {16, 17, 18}:
+        groups = _group_paragraphs_bullet(paragraphs)
+    else:
+        groups = _group_paragraphs_diamond(paragraphs)
+
+    sp = body._element
+    sp.getparent().remove(sp)
+
+    end_y = SLIDE16_END_Y if slide_idx == 16 else DEFAULT_END_Y
+    total_gap = BLOCK_GAP * (len(groups) - 1) if len(groups) > 1 else 0
+    available = end_y - BLOCK_START_Y - total_gap
+    block_height = int(available / len(groups)) if groups else Inches(1)
+
+    for i, group in enumerate(groups):
+        top = int(BLOCK_START_Y + i * (block_height + BLOCK_GAP))
+        _create_block(slide, top, block_height, group, slide_idx)
+
+    for shape in slide.shapes:
+        apply_global_normalization(shape)
+        normalize_margins(shape)
+
+
+def _enhance_slide9(slide):
+    for shape in slide.shapes:
+        if shape.shape_type == MSO_SHAPE_TYPE.AUTO_SHAPE:
+            top_inches = shape.top / 914400.0 if shape.top else 0
+            if top_inches > 2.0:
+                shape.fill.solid()
+                shape.fill.fore_color.rgb = COLOR_WHITE
+                shape.line.color.rgb = COLOR_ACCENT_BLUE
+                shape.line.width = Pt(1)
+        elif shape.shape_type == MSO_SHAPE_TYPE.TEXT_BOX:
+            top_inches = shape.top / 914400.0 if shape.top else 0
+            h_inches = shape.height / 914400.0 if shape.height else 0
+            if h_inches < 1.0 and top_inches > 2.0:
+                shape.fill.solid()
+                shape.fill.fore_color.rgb = COLOR_EMPHASIS_BLUE
+                if shape.has_text_frame:
+                    for para in shape.text_frame.paragraphs:
+                        for run in para.runs:
+                            run.font.color.rgb = COLOR_WHITE
+
+
+def _enhance_slide33(slide):
+    for shape in slide.shapes:
+        if shape.shape_type != MSO_SHAPE_TYPE.AUTO_SHAPE:
+            continue
+        w_inches = shape.width / 914400.0 if shape.width else 0
+        if w_inches > 10.0:
+            shape.fill.solid()
+            shape.fill.fore_color.rgb = RGBColor(0xF5, 0xF5, 0xF5)
+            shape.line.color.rgb = COLOR_ACCENT_BLUE
+            shape.line.width = Pt(1)
+            continue
+        if not shape.has_text_frame:
+            continue
+        text = shape.text_frame.text
+        if "\u5727\u7e2e" in text:
+            shape.fill.solid()
+            shape.fill.fore_color.rgb = COLOR_EMPHASIS_BLUE
+            shape.line.color.rgb = COLOR_EMPHASIS_BLUE
+            shape.line.width = Pt(1)
+            for para in shape.text_frame.paragraphs:
+                for run in para.runs:
+                    run.font.color.rgb = COLOR_WHITE
+
+
+def _enhance_slide53(slide):
+    faq_title = None
+    col_boxes = []
+    for shape in slide.shapes:
+        if shape.shape_type != MSO_SHAPE_TYPE.TEXT_BOX:
+            continue
+        if not shape.has_text_frame:
+            continue
+        text = shape.text_frame.text.strip()
+        top_inches = shape.top / 914400.0 if shape.top else 0
+        h_inches = shape.height / 914400.0 if shape.height else 0
+        if text == "FAQ":
+            faq_title = shape
+        elif h_inches > 3.0:
+            col_boxes.append(shape)
+
+    if faq_title is not None:
+        bg = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE,
+            faq_title.left, faq_title.top,
+            faq_title.width, faq_title.height,
+        )
+        bg.fill.solid()
+        bg.fill.fore_color.rgb = COLOR_DARK_BODY
+        set_shape_no_line(bg)
+
+    for col in col_boxes:
+        bg = slide.shapes.add_shape(
+            MSO_SHAPE.ROUNDED_RECTANGLE,
+            col.left, col.top, col.width, col.height,
+        )
+        bg.fill.solid()
+        bg.fill.fore_color.rgb = COLOR_WHITE
+        bg.line.color.rgb = COLOR_ACCENT_BLUE
+        bg.line.width = Pt(1)
+
+
+def process_text_enhance(slide, slide_idx):
+    if slide_idx == 9:
+        _enhance_slide9(slide)
+    elif slide_idx == 33:
+        _enhance_slide33(slide)
+    elif slide_idx == 53:
+        _enhance_slide53(slide)
+
+    for shape in slide.shapes:
+        apply_global_normalization(shape)
+
+
 def process_slides():
     prs = Presentation(INPUT)
 
@@ -298,6 +533,16 @@ def process_slides():
             if idx not in DRAFT_SLIDES:
                 for shape in slide.shapes:
                     normalize_margins(shape)
+            continue
+
+        if idx in TEXT_HEAVY_RESTRUCTURE:
+            process_text_restructure(slide, idx)
+            continue
+
+        if idx in TEXT_HEAVY_ENHANCE:
+            process_text_enhance(slide, idx)
+            for shape in slide.shapes:
+                normalize_margins(shape)
             continue
 
         if idx in DRAFT_SLIDES:
