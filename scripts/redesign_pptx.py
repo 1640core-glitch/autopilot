@@ -10,11 +10,11 @@ INPUT = "/Users/nakamuratsubasa/Downloads/Hellas_ご紹介資料_kover_20260215_
 OUTPUT = "/Users/nakamuratsubasa/Downloads/Hellas_ご紹介資料_kover_20260215_v6.pptx"
 
 COVER_SLIDE = 1
-DIVIDER_SLIDES = {5, 7, 8, 10, 11, 14, 36, 43}
+DIVIDER_SLIDES = {5, 7, 10, 14, 36, 43}
 ICON_SLIDES = {6, 37}
 DRAFT_SLIDES = set(range(49, 63))
 
-DIVIDER_HIGHLIGHT = {5: "01", 7: "02", 8: "02", 10: "03", 11: "03", 14: "04", 36: "05", 43: "06"}
+DIVIDER_HIGHLIGHT = {5: "01", 7: "02", 10: "03", 14: "04", 36: "05", 43: "06"}
 
 ICON_SHAPES_SLIDE6 = {
     "正方形/長方形 129": ("⏱", "Noto Sans JP"),
@@ -345,10 +345,6 @@ def _group_paragraphs_diamond(paragraphs):
     return groups
 
 
-def _is_sub_bullet(text):
-    return text.startswith("\u3000") or text.startswith("\u3000\u3000")
-
-
 def _create_block(slide, top, block_height, paragraphs, slide_idx):
     bar = slide.shapes.add_shape(
         MSO_SHAPE.RECTANGLE,
@@ -493,6 +489,7 @@ def _enhance_slide53(slide):
         bg.fill.solid()
         bg.fill.fore_color.rgb = COLOR_DARK_BODY
         set_shape_no_line(bg)
+        faq_title._element.addprevious(bg._element)
 
     for col in col_boxes:
         bg = slide.shapes.add_shape(
@@ -503,6 +500,7 @@ def _enhance_slide53(slide):
         bg.fill.fore_color.rgb = COLOR_WHITE
         bg.line.color.rgb = COLOR_ACCENT_BLUE
         bg.line.width = Pt(1)
+        col._element.addprevious(bg._element)
 
 
 def process_text_enhance(slide, slide_idx):
