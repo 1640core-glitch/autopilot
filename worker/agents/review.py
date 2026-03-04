@@ -530,6 +530,7 @@ flowchart TD
 class Agent:
     NAME = "レビューワーカー"
     ISSUE_TYPE = "Review Issue"
+    MODEL = "claude-sonnet-4-6"
     PROMPT = PROMPT
 
     @staticmethod

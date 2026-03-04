@@ -658,6 +658,7 @@ ID管理: create_issue 戻り値を記憶 → activate → 再開時 PM_PHASE �
 class Agent:
     NAME = "PMワーカー"
     ISSUE_TYPE = "PM Issue"
+    MODEL = "claude-sonnet-4-6"
     PROMPT = PROMPT
 
     @staticmethod

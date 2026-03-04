@@ -507,6 +507,7 @@ flowchart TD
 class Agent:
     NAME = "調査ワーカー"
     ISSUE_TYPE = "Research Issue"
+    MODEL = "claude-sonnet-4-6"
     PROMPT = PROMPT
 
     @staticmethod

@@ -459,6 +459,7 @@ sqlite3 直接実行は禁止。
 class Agent:
     NAME = "設計ワーカー"
     ISSUE_TYPE = "Architect Issue"
+    MODEL = "claude-sonnet-4-6"
     PROMPT = PROMPT
 
     @staticmethod

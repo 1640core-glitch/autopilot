@@ -508,6 +508,7 @@ Escalation (report via comment and stop)
 class Agent:
     NAME = "自律実行ワーカー（バックエンド/汎用）"
     ISSUE_TYPE = "Issue"
+    MODEL = "claude-sonnet-4-6"
     PROMPT = PROMPT
 
     @staticmethod

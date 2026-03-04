@@ -632,6 +632,7 @@ E2EテストやAPIテストの失敗を調査する際、以下の順序で原�
 class Agent:
     NAME = "調査設計ワーカー"
     ISSUE_TYPE = "Analyst Issue"
+    MODEL = "claude-sonnet-4-6"
     PROMPT = PROMPT
 
     @staticmethod

@@ -231,6 +231,7 @@ PROMPT = _build_frontend_prompt()
 class Agent:
     NAME = "フロントエンド実装ワーカー"
     ISSUE_TYPE = "Issue"
+    MODEL = "claude-sonnet-4-6"
     PROMPT = PROMPT
 
     @staticmethod

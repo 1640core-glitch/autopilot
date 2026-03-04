@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import asyncio
 import base64
 import importlib.util
@@ -9,7 +10,7 @@ import traceback
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
 import requests
 from dotenv import load_dotenv
@@ -32,6 +33,12 @@ DB_API_URL = os.environ["ISSUES_API_URL"]
 DB_API_USER = os.environ["ISSUES_API_USER"]
 DB_API_PASS = os.environ["ISSUES_API_PASS"]
 POLLING_INTERVAL_SECONDS = 30
+
+# ロール別 agent_type マッピング
+ROLE_AGENT_TYPES = {
+    "pm": ["pm"],
+    "dev": ["dev", "dev_frontend", "analyst", "architect", "research", "review", "reflection"],
+}
 
 
 def load_agent_module(agent_type: str):
@@ -73,9 +80,15 @@ class WorkerState(Enum):
 
 
 class AutonomousWorker:
-    def __init__(self):
+    def __init__(self, role: Optional[str] = None):
         self.state = WorkerState.POLLING
         self.current_issue: Optional[Dict[str, Any]] = None
+        self.role = role
+        # ロール指定時は対象 agent_type を絞る
+        if role and role in ROLE_AGENT_TYPES:
+            self.agent_type_filter: Optional[List[str]] = ROLE_AGENT_TYPES[role]
+        else:
+            self.agent_type_filter = None
 
     def reset_memory(self):
         self.current_issue = None
@@ -111,11 +124,16 @@ class AutonomousWorker:
             self.state = WorkerState.POLLING
 
     async def polling(self):
-        sql = """
+        agent_type_condition = "AND i.agent_type <> 'reflection'"
+        if self.agent_type_filter:
+            types_str = ", ".join(f"'{t}'" for t in self.agent_type_filter)
+            agent_type_condition = f"AND i.agent_type IN ({types_str})"
+
+        sql = f"""
             SELECT i.id, i.title, i.body, i.working_dir, i.agent_type
             FROM issues i
             WHERE i.status = 'pending'
-              AND i.agent_type <> 'reflection'
+              {agent_type_condition}
             ORDER BY i.id
             LIMIT 1
         """.replace('\n', ' ').strip()
@@ -247,6 +265,8 @@ class AutonomousWorker:
                 ],
             }
 
+        agent_model = getattr(agent, 'MODEL', None)
+
         options = ClaudeAgentOptions(
             allowed_tools=allowed,
             disallowed_tools=['TodoWrite', 'Task'],
@@ -255,6 +275,7 @@ class AutonomousWorker:
             mcp_servers=mcp_servers,
             hooks=hooks,
             max_buffer_size=10_000_000,
+            model=agent_model,
             extra_args={"no-session-persistence": None},
         )
 
@@ -453,9 +474,23 @@ mcp__db__post_comment: Issue にコメントを投稿
             self.log(f"Parent Issue #{parent_id} not woken (status mismatch or already pending)")
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Hellas Autonomous Worker")
+    parser.add_argument(
+        "--role",
+        choices=list(ROLE_AGENT_TYPES.keys()),
+        default=None,
+        help="ワーカーのロール。pm=PM担当のみ、dev=作業担当のみ。未指定で全種別処理",
+    )
+    return parser.parse_args()
+
+
 async def main():
-    worker = AutonomousWorker()
-    print("=== Autonomous Worker Started ===")
+    args = parse_args()
+    worker = AutonomousWorker(role=args.role)
+
+    role_label = f" (role={args.role})" if args.role else ""
+    print(f"=== Autonomous Worker Started{role_label} ===")
 
     prev_state = None
     while True:
