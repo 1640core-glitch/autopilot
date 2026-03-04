@@ -32,7 +32,11 @@ AGENTS_DIR = Path(os.environ.get("AGENTS_DIR", "")) if os.environ.get("AGENTS_DI
 DB_API_URL = os.environ["ISSUES_API_URL"]
 DB_API_USER = os.environ["ISSUES_API_USER"]
 DB_API_PASS = os.environ["ISSUES_API_PASS"]
-POLLING_INTERVAL_SECONDS = 30
+POLLING_INTERVAL_FAST = 5
+POLLING_INTERVAL_NORMAL = 30
+POLLING_INTERVAL_SLOW = 60
+FAST_POLL_COUNT = 6
+IDLE_THRESHOLD_FOR_SLOW = 10
 
 # ロール別 agent_type マッピング
 ROLE_AGENT_TYPES = {
@@ -84,6 +88,9 @@ class AutonomousWorker:
         self.state = WorkerState.POLLING
         self.current_issue: Optional[Dict[str, Any]] = None
         self.role = role
+        self.idle_count = 0
+        self.fast_poll_remaining = 0
+        self._last_interval: Optional[int] = None
         # ロール指定時は対象 agent_type を絞る
         if role and role in ROLE_AGENT_TYPES:
             self.agent_type_filter: Optional[List[str]] = ROLE_AGENT_TYPES[role]
@@ -106,6 +113,13 @@ class AutonomousWorker:
         timestamp = self._get_timestamp()
         label = self.state.value
         print(f"[{timestamp}][{label}] {message}")
+
+    def _get_poll_interval(self) -> int:
+        if self.fast_poll_remaining > 0:
+            return POLLING_INTERVAL_FAST
+        if self.idle_count >= IDLE_THRESHOLD_FOR_SLOW:
+            return POLLING_INTERVAL_SLOW
+        return POLLING_INTERVAL_NORMAL
 
     async def run_once(self):
         try:
@@ -498,9 +512,22 @@ async def main():
 
         if worker.state == WorkerState.POLLING:
             if prev_state == WorkerState.SUBMIT:
+                worker.fast_poll_remaining = FAST_POLL_COUNT
+                worker.idle_count = 0
                 pass  # 処理完了直後は即ポーリング
             else:
-                await asyncio.sleep(POLLING_INTERVAL_SECONDS)
+                if prev_state == WorkerState.TRY_ACQUIRE:
+                    worker.idle_count = 0
+                elif prev_state == WorkerState.POLLING:
+                    worker.idle_count += 1
+                    if worker.fast_poll_remaining > 0:
+                        worker.fast_poll_remaining -= 1
+
+                interval = worker._get_poll_interval()
+                if interval != worker._last_interval:
+                    worker.log(f"Polling interval changed to {interval}s")
+                    worker._last_interval = interval
+                await asyncio.sleep(interval)
         prev_state = worker.state
 
 
