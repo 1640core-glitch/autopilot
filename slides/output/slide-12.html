@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 12 - AIが救世主になりきれない理由</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .slide-header {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      right: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: var(--font-primary);
+      font-weight: var(--fw-bold);
+      font-size: var(--fs-slide-title);
+      line-height: 54px;
+      color: var(--color-text-secondary);
+    }
+
+    .slide-intro {
+      padding: 0 34px;
+      font-size: 14px;
+      color: var(--color-text-secondary);
+      line-height: 1.7;
+    }
+
+    .stacked-blocks {
+      padding: 0 34px;
+      margin-top: 16px;
+    }
+    .stacked-block {
+      border-left: 4px solid #2878fc;
+      background: #f8f8f8;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      border-radius: 0 4px 4px 0;
+    }
+    .stacked-block h3 {
+      font-size: 18px;
+      font-weight: var(--fw-bold);
+      color: var(--color-text-primary);
+      margin-bottom: 8px;
+    }
+    .stacked-block p {
+      font-size: 14px;
+      color: var(--color-text-body);
+      line-height: 1.6;
+    }
+    .conclusion-box {
+      background: #2878fc;
+      color: #fff;
+      padding: 20px 30px;
+      margin: 16px 34px 0;
+      border-radius: 4px;
+      font-size: 14px;
+      line-height: 1.7;
+      font-weight: var(--fw-bold);
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 4px;
+      color: var(--color-text-primary);
+    }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+  </style>
+</head>
+<body>
+  <div class="slide">
+    <div class="slide-header">
+      <span>03</span>
+    </div>
+    <span class="page-number">12</span>
+
+    <div class="slide-title">AIは本当に救世主なのか？</div>
+
+    <div class="slide-intro" style="position: absolute; top: 130px; left: 0; right: 0;">
+      AIが"救世主"になりきれない理由は、たった3つです。
+    </div>
+
+    <div class="stacked-blocks" style="position: absolute; top: 185px; left: 0; right: 0;">
+      <div class="stacked-block">
+        <h3>全体文脈を統合できない壁</h3>
+        <p>コンテキスト制限によりプロジェクト全体を一貫して理解できず、誤解やハルシネーションが生まれ、望んだ成果物が得られない</p>
+      </div>
+      <div class="stacked-block">
+        <h3>自律性の壁</h3>
+        <p>成果物の80%程度はやってくれるが、20%の"事故"が防げない。結局、優秀な人間による監督や制御が不可欠</p>
+      </div>
+      <div class="stacked-block">
+        <h3>組織化の壁</h3>
+        <p>AIは「個人が使う便利な生産性向上ツール」としては機能するが、「一緒に働いてくれる組織」としては機能しない。</p>
+      </div>
+    </div>
+
+    <div class="conclusion-box" style="position: absolute; top: 560px; left: 0; right: 0;">
+      AIに造詣が深く、マネジメント能力の高いエンジニア（優秀な上司役）の存在が不可欠な現状、<br>
+      AIは「間違いや誤解はするが、ちゃんと指示を聞き、総合能力的には優秀な部下」でしかない
+    </div>
+
+    <span class="slide-logo">HELLAS</span>
+  </div>
+</body>
+</html>

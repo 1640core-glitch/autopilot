@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 09 - 構造的な限界（事例）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .slide-header {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      right: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: var(--font-primary);
+      font-weight: var(--fw-bold);
+      font-size: var(--fs-slide-title);
+      line-height: 54px;
+      color: var(--color-text-secondary);
+    }
+
+    .slide-intro {
+      padding: 0 34px;
+      font-size: 14px;
+      color: var(--color-text-secondary);
+      line-height: 1.7;
+    }
+
+    .text-list {
+      padding: 0 34px;
+      margin-top: 16px;
+    }
+    .text-list-item {
+      border-left: 3px solid #2878fc;
+      padding: 12px 20px;
+      margin-bottom: 16px;
+    }
+    .text-list-item h3 {
+      font-size: 16px;
+      font-weight: var(--fw-bold);
+      color: var(--color-text-primary);
+      margin-bottom: 4px;
+    }
+    .text-list-item p {
+      font-size: 13px;
+      color: #5e5e5e;
+      line-height: 1.6;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 4px;
+      color: var(--color-text-primary);
+    }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+  </style>
+</head>
+<body>
+  <div class="slide">
+    <div class="slide-header">
+      <span>02</span>
+    </div>
+    <span class="page-number">09</span>
+
+    <div class="slide-title">10年、現場で見続けてきた"構造的な限界"</div>
+
+    <div class="slide-intro" style="position: absolute; top: 130px; left: 0; right: 0;">
+      過去弊社が機会損失を繰り返し、経営に深く影響のあった具体的な実事例をご紹介させて頂きます。
+    </div>
+
+    <div class="text-list" style="position: absolute; top: 185px; left: 0; right: 0;">
+      <div class="text-list-item">
+        <h3>案件はあるがPM人材が不足しており、目の前のチャンスを「人がいない」という理由で捨てていた</h3>
+        <p>大手の人材紹介企業に相談したが「PM自体の登録が少なく、10万人に20人程度」であり、更に条件に合うPMとなるとマッチしない</p>
+      </div>
+      <div class="text-list-item">
+        <h3>人材配置できない場合、即戦力PMを使って"利益を削る" or "受注機会を捨てる"の不利な二択を迫られる</h3>
+        <p>利益率の低い案件に外注やSESのPMを入れると、大きく利益を圧迫し、取れる選択肢が減少し、リスクの多い開発を強いられる</p>
+      </div>
+      <div class="text-list-item">
+        <h3>即戦力PMを使っても知識差が激しいためレベルが合わず、知識を埋めるためにリソースが割かれる</h3>
+        <p>面談しマッチすると判断したが、結果「全くレベルが合っていない」等の理由でプロジェクトが遅延し、他案件に充てるべきリソースが取られる</p>
+      </div>
+      <div class="text-list-item">
+        <h3>業務委託人員の突然の離脱が発生、欠員を埋めるために人材確保にリソースが割かれる</h3>
+        <p>「別案件の業務を優先したい」等の理由で突然プロジェクトから離脱し、開発に充てるべきリソースが別ごとに取られる</p>
+      </div>
+      <div class="text-list-item">
+        <h3>AIを導入してみたが修正ミスや再修正が多発した</h3>
+        <p>AI導入により開発速度は向上したが修正ミスが多発し、逆にPMの管理コスト増に繋がってしまった</p>
+      </div>
+    </div>
+
+    <span class="slide-logo">HELLAS</span>
+  </div>
+</body>
+</html>
