@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 22 - Hellasが機能する会社、機能しない会社</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .slide-header {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      right: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: var(--font-primary);
+      font-weight: var(--fw-bold);
+      font-size: var(--fs-slide-title);
+      line-height: 54px;
+      color: var(--color-text-secondary);
+    }
+
+    .slide-subtitle {
+      position: absolute;
+      top: 130px;
+      left: 34px;
+      font-size: 16px;
+      color: var(--color-text-body);
+    }
+
+    .bullet-list {
+      position: absolute;
+      top: 190px;
+      left: 60px;
+      right: 60px;
+      list-style: disc;
+      padding-left: 24px;
+    }
+
+    .bullet-list li {
+      font-size: 16px;
+      line-height: 2;
+      color: var(--color-text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 4px;
+      color: var(--color-text-primary);
+    }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+  </style>
+</head>
+<body>
+  <div class="slide">
+    <div class="slide-header">
+      <span>05</span>
+    </div>
+    <span class="page-number">40</span>
+
+    <div class="slide-title">Hellasが機能する会社、機能しない会社</div>
+    <div class="slide-subtitle">逆に残念ながら以下企業様については、Hellasはお役に立てません。</div>
+
+    <ul class="bullet-list">
+      <li>開発リソースが潤沢で、人材配置がスケーラブルでかつ、リーズナブルなコストで開発体制を運用できている。</li>
+      <li>AIを能力拡張のツール以上に進化させる気がなく、これ以上のAIの導入は冗長である。</li>
+      <li>属人化は"優位性"である。</li>
+      <li>マネジメント業務やコミュニケーション調整業務が大好き。</li>
+      <li>現状で十分であり、成長や新しい挑戦が不要。</li>
+    </ul>
+
+    <span class="slide-logo">HELLAS</span>
+  </div>
+</body>
+</html>

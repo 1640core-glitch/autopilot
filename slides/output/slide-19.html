@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 19 - Hellasの仕組み</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .slide-header {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      right: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: var(--font-primary);
+      font-weight: var(--fw-bold);
+      font-size: var(--fs-slide-title);
+      line-height: 54px;
+      color: var(--color-text-secondary);
+    }
+
+    .manual-note {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff3cd;
+      border: 2px dashed #ffc107;
+      padding: 30px 40px;
+      text-align: center;
+      font-size: 16px;
+      color: #856404;
+      border-radius: 8px;
+    }
+
+    .description-text {
+      position: absolute;
+      bottom: 80px;
+      left: 34px;
+      right: 34px;
+      font-size: 13px;
+      color: var(--color-text-body);
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 4px;
+      color: var(--color-text-primary);
+    }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+  </style>
+</head>
+<body>
+  <div class="slide">
+    <div class="slide-header">
+      <span>04</span>
+    </div>
+    <span class="page-number">25</span>
+
+    <div class="slide-title">開発組織を再定義するAI統治モデル Hellas</div>
+
+    <div class="manual-note">Hellasの仕組み - Figmaで手動作成してください</div>
+
+    <div class="description-text">AIは仕様上「人間に役に立とうとしてやりすぎる傾向がある」<br>AIには成果物を指示するが、途中の道のりが長ければ長いほど、インプットで理解してほしいコンテキストが多ければ多いほど、この傾向が強くなり、足りない、または余計なことをしてしまう<br>それをPMとワーカーに分けて、これまでの道のりの途中にゴールを短く設定することで、余計なことをする余地をなくす</div>
+
+    <span class="slide-logo">HELLAS</span>
+  </div>
+</body>
+</html>
