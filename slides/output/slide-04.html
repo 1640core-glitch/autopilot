@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 04 - Key Message</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .layout-key-message {
+      padding: var(--slide-padding);
+    }
+    .top-boxes {
+      display: flex;
+      gap: var(--card-gap);
+      justify-content: center;
+      margin-top: 40px;
+    }
+    .top-box {
+      backdrop-filter: blur(2px);
+      background: var(--color-card-bg);
+      border: 1px solid var(--color-card-border);
+      padding: 24px 40px;
+      min-width: 350px;
+      text-align: center;
+      font-weight: var(--fw-bold);
+      font-size: var(--fs-card-heading);
+    }
+    .key-message-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--section-gap);
+      margin: 60px 0 40px;
+    }
+    .key-message-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: var(--fs-key-message);
+      font-weight: var(--fw-black);
+      letter-spacing: 0.96px;
+    }
+    .side-text {
+      position: absolute;
+      width: 245px;
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--color-text-secondary);
+    }
+    .side-text-left { left: 36px; top: 233px; }
+    .side-text-right { right: 36px; top: 471px; }
+    .side-text strong { font-weight: var(--fw-bold); }
+    .bottom-text {
+      text-align: center;
+      font-size: 14px;
+      color: #999;
+      line-height: 1.8;
+    }
+    .closing-bold {
+      text-align: center;
+      font-size: 24px;
+      font-weight: var(--fw-black);
+      color: var(--color-text-primary);
+    }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: var(--slide-padding);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 4px;
+      color: var(--color-text-primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="slide layout-key-message">
+    <span class="page-number">04</span>
+
+    <div class="top-boxes">
+      <div class="top-box">時間</div>
+      <div class="top-box">スキル</div>
+      <div class="top-box">優秀な人材</div>
+    </div>
+
+    <div class="side-text side-text-left">市場は待たない。<br>採用には数ヶ月、育成には数年。<br>その間にも、競争は進み、<br>機会は消えていく。</div>
+
+    <div class="key-message-center">
+      <div class="key-message-line">
+        <span>その</span>
+        <span class="highlight-dark">"足りない"</span>
+        <span>は、</span>
+      </div>
+      <div class="key-message-line">
+        <span>あなたの</span>
+        <span class="highlight-gradient">"やりたい"</span>
+        <span>という</span>
+      </div>
+      <div class="key-message-line">
+        <span>情熱を奪う理由にならない</span>
+      </div>
+    </div>
+
+    <div class="side-text side-text-right">企業が直面する本当の問題は、<br>人材不足でも、時間不足でも、<br>スキル不足でもない。<br>挑戦するための"自由"が<br>圧倒的に不足している。</div>
+
+    <div class="bottom-text">"足りない"という制約を奪い、あなたの「やりたい」という情熱を、<br>そして、企業の輝かしい未来を、</div>
+    <div class="closing-bold">システムという形で具現化する。</div>
+
+    <span class="slide-logo">HELLAS</span>
+  </div>
+</body>
+</html>

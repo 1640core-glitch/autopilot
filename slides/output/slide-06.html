@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 06 - Three Cards</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: var(--fw-bold);
+      font-size: var(--fs-slide-title);
+      line-height: 54px;
+      color: var(--color-text-secondary);
+    }
+
+    .three-cards {
+      display: flex;
+      gap: 32px;
+      padding: 0 60px;
+      margin-top: 30px;
+      position: absolute;
+      top: 130px;
+      left: 0;
+      right: 0;
+    }
+    .card-column {
+      flex: 1;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+    .card-top {
+      background: #3D4550;
+      padding: 20px;
+      text-align: center;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .card-top .card-icon-placeholder {
+      width: 143px;
+      height: 140px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,0.3);
+      font-size: 12px;
+    }
+    .card-top .card-heading {
+      color: #fff;
+      font-size: 28px;
+      font-weight: var(--fw-bold);
+    }
+    .card-bottom {
+      padding: 24px 20px;
+    }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+
+    .section-number {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 4px;
+      color: var(--color-text-primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="slide">
+    <span class="section-number">01</span>
+    <span class="page-number">06</span>
+    <div class="slide-title">あなたの挑戦を止めている「3つの足りない」</div>
+
+    <div class="three-cards">
+      <div class="card-column">
+        <div class="card-top">
+          <div class="card-icon-placeholder">hourglass</div>
+          <div class="card-heading">時間が足りない</div>
+        </div>
+        <div class="card-bottom">
+          <ul class="card-bullets">
+            <li>リリースまでの開発期間が確保できない</li>
+            <li>適切な外注先を探す・選定する時間がない</li>
+            <li>AI等の新技術を学習・習得する暇がない</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-column">
+        <div class="card-top">
+          <div class="card-icon-placeholder">gears</div>
+          <div class="card-heading">スキルが足りない</div>
+        </div>
+        <div class="card-bottom">
+          <ul class="card-bullets">
+            <li>AIを開発に使いこなす知見がない</li>
+            <li>要件定義やモダンな設計ができる人がいない</li>
+            <li>外注のスキルレベルを見極められない</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-column">
+        <div class="card-top">
+          <div class="card-icon-placeholder">people</div>
+          <div class="card-heading">人材が足りない</div>
+        </div>
+        <div class="card-bottom">
+          <ul class="card-bullets">
+            <li>優秀なPMやSEが市場に見つからない</li>
+            <li>即戦力が不在で、教育できる人材もいない</li>
+            <li>採用しても定着しない</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <span class="slide-logo">HELLAS</span>
+  </div>
+</body>
+</html>

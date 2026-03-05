@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 01 - Cover</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .layout-cover {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      background: #2a2a2a;
+      color: #fff;
+    }
+    .layout-cover .cover-logo { font-family: var(--font-english); font-size: 18px; letter-spacing: 4px; }
+    .layout-cover .cover-subtitle { font-size: 18px; color: rgba(255,255,255,0.7); }
+    .layout-cover .cover-title { font-size: 56px; font-weight: var(--fw-black); text-align: center; line-height: 1.4; }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: rgba(255,255,255,0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="slide layout-cover">
+    <span class="page-number">01</span>
+    <span class="cover-logo">EARLY WORKS</span>
+    <span class="cover-subtitle">ワンクリックで増設できる、あなただけのシステム開発部</span>
+    <span class="cover-title">「Hellas（ヘラス）」<br>ご紹介資料</span>
+  </div>
+</body>
+</html>

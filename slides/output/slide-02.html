@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 02 - Concept</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .layout-center-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .layout-center-text .concept-title {
+      font-size: 96px;
+      font-weight: var(--fw-black);
+      color: var(--color-text-primary);
+    }
+    .layout-center-text .concept-subtitle {
+      font-size: 18px;
+      color: var(--color-text-body);
+      text-align: center;
+    }
+    .layout-center-text .concept-divider {
+      width: 200px; height: 1px; background: #999; margin: 8px 0;
+    }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 14px;
+      color: var(--color-text-body);
+    }
+  </style>
+</head>
+<body>
+  <div class="slide layout-center-text">
+    <span class="page-number">02</span>
+    <span class="concept-title">Hellas</span>
+    <div class="concept-divider"></div>
+    <span class="concept-subtitle">Hell less. Build more.</span>
+  </div>
+</body>
+</html>
