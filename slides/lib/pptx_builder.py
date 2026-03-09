@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pptx.util import Emu, Pt
-from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 from pptx.oxml.ns import qn
 from lxml import etree
@@ -101,21 +100,8 @@ def add_shape(slide, shape_node: dict, x_scale: float, y_scale: float) -> None:
             left, top, width, height,
         )
 
-    fill_rgba = shape_node.get("fill_rgba", (0, 0, 0, 0))
-    if fill_rgba and fill_rgba[3] > 0:
-        shape.fill.solid()
-        shape.fill.fore_color.rgb = RGBColor(fill_rgba[0], fill_rgba[1], fill_rgba[2])
-    else:
-        shape.fill.background()
-
-    stroke_rgba = shape_node.get("stroke_rgba")
-    stroke_width = shape_node.get("stroke_width", 0) or 0
-    if stroke_rgba and stroke_width > 0:
-        line = shape.line
-        line.color.rgb = RGBColor(stroke_rgba[0], stroke_rgba[1], stroke_rgba[2])
-        line.width = Pt(stroke_width)
-    else:
-        shape.line.fill.background()
+    shape.fill.background()
+    shape.line.fill.background()
 
 
 def add_table(slide, table_node: dict, x_scale: float, y_scale: float) -> None:
@@ -138,4 +124,26 @@ def add_table(slide, table_node: dict, x_scale: float, y_scale: float) -> None:
     for r_idx, row in enumerate(rows_data):
         for c_idx, cell_text in enumerate(row):
             if c_idx < col_count:
-                table.cell(r_idx, c_idx).text = cell_text
+                cell = table.cell(r_idx, c_idx)
+                cell.text = cell_text
+                cell.fill.background()
+                for para in cell.text_frame.paragraphs:
+                    for run in para.runs:
+                        rPr = run._r.get_or_add_rPr()
+                        for sf in rPr.findall(qn("a:solidFill")):
+                            rPr.remove(sf)
+                        solidFill = etree.SubElement(rPr, qn("a:solidFill"))
+                        srgbClr = etree.SubElement(solidFill, qn("a:srgbClr"))
+                        srgbClr.set("val", "000000")
+                        alpha_elem = etree.SubElement(srgbClr, qn("a:alpha"))
+                        alpha_elem.set("val", "0")
+                tc = cell._tc
+                tcPr = tc.find(qn("a:tcPr"))
+                if tcPr is None:
+                    tcPr = etree.SubElement(tc, qn("a:tcPr"))
+                for border_tag in ("a:lnL", "a:lnR", "a:lnT", "a:lnB", "a:lnTlToBr", "a:lnBlToTr"):
+                    for ln in tcPr.findall(qn(border_tag)):
+                        tcPr.remove(ln)
+                    ln_elem = etree.SubElement(tcPr, qn(border_tag))
+                    ln_elem.set("w", "0")
+                    etree.SubElement(ln_elem, qn("a:noFill"))
