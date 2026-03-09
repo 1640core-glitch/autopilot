@@ -84,11 +84,9 @@ def main() -> None:
 
         slide = prs.slides.add_slide(blank_layout)
 
-        root_canvas_x = (design_context.get("absoluteBoundingBox") or {}).get("x", 0)
         has_native_content = bool(texts or shapes or tables)
-        is_figma_native = root_canvas_x != 0
 
-        if is_figma_native and has_native_content:
+        if has_native_content:
             avg_brightness = (
                 sum((t["color_rgba"][0] + t["color_rgba"][1] + t["color_rgba"][2]) / 3 for t in texts)
                 / len(texts)
