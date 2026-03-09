@@ -1,0 +1,152 @@
+{
+  "type": "FRAME",
+  "name": "18",
+  "absoluteBoundingBox": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 800
+  },
+  "children": [
+    {
+      "type": "TEXT",
+      "name": "20",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 32,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "20",
+      "style": {
+        "fontSize": 11,
+        "fontWeight": 700,
+        "textAlignHorizontal": "RIGHT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "Hellas",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 756,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "Hellas",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "開発組織を再定義するAI統治モデル「Hellas」",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 68,
+        "width": 1200,
+        "height": 54
+      },
+      "characters": "開発組織を再定義するAI統治モデル「Hellas」",
+      "style": {
+        "fontSize": 28,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "「Hellas」に組み込んだ業務フロー",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 130,
+        "width": 1200,
+        "height": 36
+      },
+      "characters": "「Hellas」に組み込んだ業務フロー",
+      "style": {
+        "fontSize": 18,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "プロジェクトマネージャーとメンバの作業を全て組み込みました",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 200,
+        "width": 1100,
+        "height": 120
+      },
+      "characters": "プロジェクトマネージャーとメンバの作業を全て組み込みました",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}

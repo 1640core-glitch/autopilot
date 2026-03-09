@@ -1,0 +1,628 @@
+{
+  "type": "FRAME",
+  "name": "9",
+  "absoluteBoundingBox": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 800
+  },
+  "children": [
+    {
+      "type": "TEXT",
+      "name": "11",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 32,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "11",
+      "style": {
+        "fontSize": 11,
+        "fontWeight": 700,
+        "textAlignHorizontal": "RIGHT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "Hellas",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 756,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "Hellas",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "AIは本当に救世主なのか？",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 68,
+        "width": 1200,
+        "height": 54
+      },
+      "characters": "AIは本当に救世主なのか？",
+      "style": {
+        "fontSize": 28,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "AIの登場は、間違いなくシステム開発の常識を変化させました。",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 130,
+        "width": 1200,
+        "height": 36
+      },
+      "characters": "AIの登場は、間違いなくシステム開発の常識を変化させました。\nしかし、その\"真価\"はまだ発揮されていません。",
+      "style": {
+        "fontSize": 18,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "AIを使うことで良くなったこと",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 190,
+        "width": 1100,
+        "height": 30
+      },
+      "characters": "AIを使うことで良くなったこと",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "エンジニアの知識が曖昧でも\nAIに補助してもらいながら開発で",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 230,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "エンジニアの知識が曖昧でも\nAIに補助してもらいながら開発できる",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "24時間365日、何時でも何回でも\n付き合ってくれるパートナ",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 310,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "24時間365日、何時でも何回でも\n付き合ってくれるパートナーができた",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "小規模〜中規模の開発なら\nAIを使って開発した方が明らかに早",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 390,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "小規模〜中規模の開発なら\nAIを使って開発した方が明らかに早い",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "設計をAIと一緒に進め、指示が適切であれば\n製造工程はAIの",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 470,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "設計をAIと一緒に進め、指示が適切であれば\n製造工程はAIの方が早い",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "使い手の能力に依存するが\n個人の生産性は爆発的に向上した",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 550,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "使い手の能力に依存するが\n個人の生産性は爆発的に向上した",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "AIを使ってもまだできないこと",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 190,
+        "width": 1100,
+        "height": 30
+      },
+      "characters": "AIを使ってもまだできないこと",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "非エンジニアはAIを使って開発できない",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 230,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "非エンジニアはAIを使って開発できない",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "指示を出さないと自律的には動いてくれない",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 310,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "指示を出さないと自律的には動いてくれない",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "開発規模が中規模〜大規模になると破綻する",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 390,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "開発規模が中規模〜大規模になると破綻する",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "上流工程（要件定義や設計）を任せられない",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 470,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "上流工程（要件定義や設計）を任せられない",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "放置すると品質が崩壊する",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 550,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "放置すると品質が崩壊する",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "何ができて、何ができないか",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 190,
+        "width": 1100,
+        "height": 30
+      },
+      "characters": "何ができて、何ができないか",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "\"能力拡張\"はできたが、\n\"責任を持たせる\"ことはできない",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 230,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "\"能力拡張\"はできたが、\n\"責任を持たせる\"ことはできない",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "\"指示\"は聞けるが、\n\"自律して動く\"はできない",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 310,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "\"指示\"は聞けるが、\n\"自律して動く\"はできない",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "\"速い\"は実現したが、\n\"安定性\"がない",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 390,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "\"速い\"は実現したが、\n\"安定性\"がない",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "\"手\"は強いが、\n\"意思決定\"は任せられない",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 470,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "\"手\"は強いが、\n\"意思決定\"は任せられない",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "\"個人最適\"はできたが、\n\"組織能力\"にはなっていない",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 550,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "\"個人最適\"はできたが、\n\"組織能力\"にはなっていない",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}

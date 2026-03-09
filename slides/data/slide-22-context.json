@@ -1,0 +1,124 @@
+{
+  "type": "FRAME",
+  "name": "22",
+  "absoluteBoundingBox": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 800
+  },
+  "children": [
+    {
+      "type": "TEXT",
+      "name": "24",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 32,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "24",
+      "style": {
+        "fontSize": 11,
+        "fontWeight": 700,
+        "textAlignHorizontal": "RIGHT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "Hellas",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 756,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "Hellas",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "\"足りない\"は、あなたの\"やりたい\"という情熱を奪う理由にな",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 120,
+        "width": 1152,
+        "height": 80
+      },
+      "characters": "\"足りない\"は、あなたの\"やりたい\"という情熱を奪う理由にならない。",
+      "style": {
+        "fontSize": 22,
+        "fontWeight": 700,
+        "textAlignHorizontal": "CENTER"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "少子高齢化による労働人口の減少、サービス提供サイクルの短期化",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 220,
+        "width": 1100,
+        "height": 480
+      },
+      "characters": "少子高齢化による労働人口の減少、サービス提供サイクルの短期化、高度化し続ける顧客要求。\n企業は今、より早く、より高度に、より少ない人材で成果を出すことを求められています。\n\nしかし現実は──\n\n「時間が足りない」「スキルが足りない」「優秀な人材が足りない」\n\n採用に数ヶ月、育成に数年。市場は、そんなに待ってくれません。\n\nこの「足りない」が、あなたの\"やりたい\"という情熱を\n企業の成長という\"未来\"を奪っています。\n\nHellasは、そんな企業が抱えるあらゆる\"足りない\"を解消し、\nあなたの\"やりたい\"という情熱を、そして企業の輝かしい未来を、\nシステムという形で具現化するためのAI統治型開発組織OSです",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}

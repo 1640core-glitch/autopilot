@@ -1,0 +1,264 @@
+{
+  "type": "FRAME",
+  "name": "20",
+  "absoluteBoundingBox": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 800
+  },
+  "children": [
+    {
+      "type": "TEXT",
+      "name": "22",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 32,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "22",
+      "style": {
+        "fontSize": 11,
+        "fontWeight": 700,
+        "textAlignHorizontal": "RIGHT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "Hellas",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 756,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "Hellas",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "Hellasが機能する会社、機能しない会社",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 68,
+        "width": 1200,
+        "height": 54
+      },
+      "characters": "Hellasが機能する会社、機能しない会社",
+      "style": {
+        "fontSize": 28,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "逆に残念ながら以下企業様については、Hellasはお役に立て",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 130,
+        "width": 1200,
+        "height": 36
+      },
+      "characters": "逆に残念ながら以下企業様については、Hellasはお役に立てません。",
+      "style": {
+        "fontSize": 18,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "開発リソースが潤沢で、人材配置がスケーラブルでかつ、リーズナ",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 190,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "開発リソースが潤沢で、人材配置がスケーラブルでかつ、リーズナブルなコストで開発体制を運用できている。",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "AIを能力拡張のツール以上に進化させる気がなく、これ以上のA",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 270,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "AIを能力拡張のツール以上に進化させる気がなく、これ以上のAIの導入は冗長である。",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "属人化は\"優位性\"である。",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 350,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "属人化は\"優位性\"である。",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "マネジメント業務やコミュニケーション調整業務が大好き。",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 430,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "マネジメント業務やコミュニケーション調整業務が大好き。",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "現状で十分であり、成長や新しい挑戦が不要。",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 510,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "現状で十分であり、成長や新しい挑戦が不要。",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}

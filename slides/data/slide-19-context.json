@@ -1,0 +1,320 @@
+{
+  "type": "FRAME",
+  "name": "19",
+  "absoluteBoundingBox": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 800
+  },
+  "children": [
+    {
+      "type": "TEXT",
+      "name": "21",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 32,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "21",
+      "style": {
+        "fontSize": 11,
+        "fontWeight": 700,
+        "textAlignHorizontal": "RIGHT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "Hellas",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 756,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "Hellas",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "開発組織を再定義するAI統治モデル「Hellas」",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 68,
+        "width": 1200,
+        "height": 54
+      },
+      "characters": "開発組織を再定義するAI統治モデル「Hellas」",
+      "style": {
+        "fontSize": 28,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "もう「人」に頼る必要は無い、「Hellas」には全てが内包さ",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 130,
+        "width": 1200,
+        "height": 36
+      },
+      "characters": "もう「人」に頼る必要は無い、「Hellas」には全てが内包されています",
+      "style": {
+        "fontSize": 18,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "プロジェクトマネージャー",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 200,
+        "width": 520,
+        "height": 60
+      },
+      "characters": "プロジェクトマネージャー",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "開発エンジニア（外注・派遣・業務委託）",
+      "absoluteBoundingBox": {
+        "x": 644,
+        "y": 200,
+        "width": 520,
+        "height": 60
+      },
+      "characters": "開発エンジニア（外注・派遣・業務委託）",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "ブリッジSE",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 300,
+        "width": 520,
+        "height": 60
+      },
+      "characters": "ブリッジSE",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "レビュア",
+      "absoluteBoundingBox": {
+        "x": 644,
+        "y": 300,
+        "width": 520,
+        "height": 60
+      },
+      "characters": "レビュア",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "人事担当",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 400,
+        "width": 520,
+        "height": 60
+      },
+      "characters": "人事担当",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "保守エンジニア",
+      "absoluteBoundingBox": {
+        "x": 644,
+        "y": 400,
+        "width": 520,
+        "height": 60
+      },
+      "characters": "保守エンジニア",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "夜中に働いている自分",
+      "absoluteBoundingBox": {
+        "x": 644,
+        "y": 500,
+        "width": 520,
+        "height": 60
+      },
+      "characters": "夜中に働いている自分",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}

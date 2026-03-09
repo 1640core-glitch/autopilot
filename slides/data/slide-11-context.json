@@ -1,0 +1,432 @@
+{
+  "type": "FRAME",
+  "name": "11",
+  "absoluteBoundingBox": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 800
+  },
+  "children": [
+    {
+      "type": "TEXT",
+      "name": "13",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 32,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "13",
+      "style": {
+        "fontSize": 11,
+        "fontWeight": 700,
+        "textAlignHorizontal": "RIGHT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "Hellas",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 756,
+        "width": 1200,
+        "height": 21
+      },
+      "characters": "Hellas",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.949,
+            "g": 0.961,
+            "b": 0.976,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "AIは本当に救世主なのか？",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 68,
+        "width": 1200,
+        "height": 54
+      },
+      "characters": "AIは本当に救世主なのか？",
+      "style": {
+        "fontSize": 28,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "我々が考える、AIが開発現場において\"救世主\"になるために、",
+      "absoluteBoundingBox": {
+        "x": 40,
+        "y": 130,
+        "width": 1200,
+        "height": 36
+      },
+      "characters": "我々が考える、AIが開発現場において\"救世主\"になるために、必要な条件は以下の5つです。",
+      "style": {
+        "fontSize": 18,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "民主化",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 190,
+        "width": 1100,
+        "height": 30
+      },
+      "characters": "民主化",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "非エンジニアでも曖昧な指示で開発できる",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 224,
+        "width": 1100,
+        "height": 50
+      },
+      "characters": "非エンジニアでも曖昧な指示で開発できる",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "自律化",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 294,
+        "width": 1100,
+        "height": 30
+      },
+      "characters": "自律化",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "設計→実装→レビュー→修正を自律的に回し続けられる",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 328,
+        "width": 1100,
+        "height": 50
+      },
+      "characters": "設計→実装→レビュー→修正を自律的に回し続けられる",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "安定化",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 398,
+        "width": 1100,
+        "height": 30
+      },
+      "characters": "安定化",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "誤認を検知し、自ら止まり、確認し、再設計できる",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 432,
+        "width": 1100,
+        "height": 50
+      },
+      "characters": "誤認を検知し、自ら止まり、確認し、再設計できる",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "構造化",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 502,
+        "width": 1100,
+        "height": 30
+      },
+      "characters": "構造化",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "開発規模が拡大しても、構造が崩れず、望んだ成果物が手に入る",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 536,
+        "width": 1100,
+        "height": 50
+      },
+      "characters": "開発規模が拡大しても、構造が崩れず、望んだ成果物が手に入る",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "再定義",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 606,
+        "width": 1100,
+        "height": 30
+      },
+      "characters": "再定義",
+      "style": {
+        "fontSize": 16,
+        "fontWeight": 700,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "人間側がAIへの制御/管理から解放され、アイディア出しや、意",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 640,
+        "width": 1100,
+        "height": 50
+      },
+      "characters": "人間側がAIへの制御/管理から解放され、アイディア出しや、意思決定に集中できる",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "type": "TEXT",
+      "name": "これが実現したとき、AIは\"優秀な部下\"から\"組織の一部\"へ",
+      "absoluteBoundingBox": {
+        "x": 64,
+        "y": 720,
+        "width": 1100,
+        "height": 60
+      },
+      "characters": "これが実現したとき、AIは\"優秀な部下\"から\"組織の一部\"へ進化します。",
+      "style": {
+        "fontSize": 14,
+        "fontWeight": 400,
+        "textAlignHorizontal": "LEFT"
+      },
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "color": {
+            "r": 0.067,
+            "g": 0.067,
+            "b": 0.067,
+            "a": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}
