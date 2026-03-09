@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+from pptx.util import Emu, Pt
+from pptx.dml.color import RGBColor
+from pptx.enum.text import PP_ALIGN
+from pptx.oxml.ns import qn
+from lxml import etree
+
+X_SCALE: float = 9144000 / 1280
+Y_SCALE: float = 5760000 / 800
+
+_ALIGN_MAP = {
+    "left": PP_ALIGN.LEFT,
+    "center": PP_ALIGN.CENTER,
+    "right": PP_ALIGN.RIGHT,
+    "justify": PP_ALIGN.JUSTIFY,
+}
+
+
+def emu_scale(figma_px_value: float, scale: float) -> int:
+    return int(figma_px_value * scale)
+
+
+def add_background_image(slide, image_path: str, slide_width_emu: int, slide_height_emu: int) -> None:
+    pic = slide.shapes.add_picture(
+        image_path,
+        Emu(0),
+        Emu(0),
+        Emu(slide_width_emu),
+        Emu(slide_height_emu),
+    )
+    slide.shapes._spTree.remove(pic._element)
+    slide.shapes._spTree.insert(2, pic._element)
+
+
+def add_text_box(slide, text_node: dict, x_scale: float, y_scale: float) -> None:
+    left = Emu(emu_scale(text_node["x"], x_scale))
+    top = Emu(emu_scale(text_node["y"], y_scale))
+    width = Emu(emu_scale(text_node["width"], x_scale))
+    height = Emu(emu_scale(text_node["height"], y_scale))
+
+    txBox = slide.shapes.add_textbox(left, top, width, height)
+    tf = txBox.text_frame
+    tf.word_wrap = True
+
+    para = tf.paragraphs[0]
+    para.alignment = _ALIGN_MAP.get(text_node.get("text_align", "left"), PP_ALIGN.LEFT)
+
+    run = para.add_run()
+    run.text = text_node.get("text", "")
+
+    font = run.font
+    font.size = Pt(text_node.get("font_size", 12))
+    font.bold = text_node.get("font_weight", 400) >= 700
+
+    rgba = text_node.get("color_rgba", (0, 0, 0, 255))
+    font.color.rgb = RGBColor(rgba[0], rgba[1], rgba[2])
+
+
+def add_shape(slide, shape_node: dict, x_scale: float, y_scale: float) -> None:
+    left = Emu(emu_scale(shape_node["x"], x_scale))
+    top = Emu(emu_scale(shape_node["y"], y_scale))
+    width = Emu(emu_scale(shape_node["width"], x_scale))
+    height = Emu(emu_scale(shape_node["height"], y_scale))
+
+    corner_radius = shape_node.get("corner_radius", 0) or 0
+
+    if corner_radius > 0:
+        shape = slide.shapes.add_shape(
+            1,
+            left, top, width, height,
+        )
+        short_side = min(shape_node["width"], shape_node["height"])
+        adj_val = int(min(corner_radius / (short_side / 2), 1.0) * 50000)
+        sp = shape._element
+        prstGeom = sp.find(qn("p:spPr") + "/" + qn("a:prstGeom"), sp.nsmap)
+        if prstGeom is None:
+            spPr = sp.find(qn("p:spPr"))
+            if spPr is not None:
+                prstGeom = spPr.find(qn("a:prstGeom"))
+        if prstGeom is not None:
+            prstGeom.set("prst", "roundRect")
+            avLst = prstGeom.find(qn("a:avLst"))
+            if avLst is None:
+                avLst = etree.SubElement(prstGeom, qn("a:avLst"))
+            avLst.clear()
+            gd = etree.SubElement(avLst, qn("a:gd"))
+            gd.set("name", "adj")
+            gd.set("fmla", f"val {adj_val}")
+    else:
+        shape = slide.shapes.add_shape(
+            1,
+            left, top, width, height,
+        )
+
+    fill_rgba = shape_node.get("fill_rgba", (0, 0, 0, 0))
+    if fill_rgba and fill_rgba[3] > 0:
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = RGBColor(fill_rgba[0], fill_rgba[1], fill_rgba[2])
+    else:
+        shape.fill.background()
+
+    stroke_rgba = shape_node.get("stroke_rgba")
+    stroke_width = shape_node.get("stroke_width", 0) or 0
+    if stroke_rgba and stroke_width > 0:
+        line = shape.line
+        line.color.rgb = RGBColor(stroke_rgba[0], stroke_rgba[1], stroke_rgba[2])
+        line.width = Pt(stroke_width)
+    else:
+        shape.line.fill.background()
+
+
+def add_table(slide, table_node: dict, x_scale: float, y_scale: float) -> None:
+    rows_data = table_node.get("rows", [])
+    if not rows_data:
+        return
+
+    row_count = len(rows_data)
+    col_count = max(len(row) for row in rows_data)
+    if col_count == 0:
+        return
+
+    left = Emu(emu_scale(table_node["x"], x_scale))
+    top = Emu(emu_scale(table_node["y"], y_scale))
+    width = Emu(emu_scale(table_node["width"], x_scale))
+    height = Emu(emu_scale(table_node["height"], y_scale))
+
+    table = slide.shapes.add_table(row_count, col_count, left, top, width, height).table
+
+    for r_idx, row in enumerate(rows_data):
+        for c_idx, cell_text in enumerate(row):
+            if c_idx < col_count:
+                table.cell(r_idx, c_idx).text = cell_text
