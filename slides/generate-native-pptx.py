@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from lib.figma_parser import parse_text_nodes, parse_shape_nodes, parse_table_nodes
 from lib.pptx_builder import X_SCALE, Y_SCALE, add_background_image, add_shape, add_table, add_text_box
 from pptx import Presentation
+from pptx.dml.color import RGBColor
 from pptx.util import Emu
 
 SLIDE_WIDTH_EMU  = 9144000
@@ -83,9 +84,25 @@ def main() -> None:
 
         slide = prs.slides.add_slide(blank_layout)
 
-        bg_path = BASE_DIR / s["bg"]
-        if bg_path.exists():
-            add_background_image(slide, str(bg_path), SLIDE_WIDTH_EMU, SLIDE_HEIGHT_EMU)
+        root_canvas_x = (design_context.get("absoluteBoundingBox") or {}).get("x", 0)
+        has_native_content = bool(texts or shapes or tables)
+        is_figma_native = root_canvas_x != 0
+
+        if is_figma_native and has_native_content:
+            avg_brightness = (
+                sum((t["color_rgba"][0] + t["color_rgba"][1] + t["color_rgba"][2]) / 3 for t in texts)
+                / len(texts)
+            ) if texts else 0
+            if avg_brightness >= 128:
+                bg_rgb = RGBColor(17, 17, 17)
+            else:
+                bg_rgb = RGBColor(242, 245, 249)
+            slide.background.fill.solid()
+            slide.background.fill.fore_color.rgb = bg_rgb
+        else:
+            bg_path = BASE_DIR / s["bg"]
+            if bg_path.exists():
+                add_background_image(slide, str(bg_path), SLIDE_WIDTH_EMU, SLIDE_HEIGHT_EMU)
 
         for t  in texts:  add_text_box(slide, t,  X_SCALE, Y_SCALE)
         for sh in shapes: add_shape(slide, sh, X_SCALE, Y_SCALE)

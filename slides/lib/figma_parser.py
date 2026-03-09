@@ -71,9 +71,15 @@ def _collect_text_nodes(node: dict, root_x: float, root_y: float, results: list[
         _collect_text_nodes(child, root_x, root_y, results)
 
 
+_LEAF_SHAPE_TYPES = frozenset((
+    "FRAME", "RECTANGLE", "ROUNDED_RECTANGLE", "VECTOR",
+    "ELLIPSE", "REGULAR_POLYGON", "INSTANCE", "COMPONENT", "GROUP",
+))
+
+
 def _is_leaf_shape(node: dict) -> bool:
     node_type = node.get("type", "")
-    if node_type not in ("FRAME", "RECTANGLE", "ROUNDED_RECTANGLE", "VECTOR"):
+    if node_type not in _LEAF_SHAPE_TYPES:
         return False
     if node.get("children"):
         return False
@@ -128,12 +134,24 @@ def _extract_cell_text(cell_node: dict) -> str:
     return ""
 
 
+_TABLE_SECTION_NAMES = frozenset(("thead", "tbody", "tfoot"))
+
+
 def _collect_table_nodes(node: dict, root_x: float, root_y: float, results: list[dict]) -> None:
     if node.get("type") in ("FRAME", "GROUP") and _is_table_node(node):
         bounds = _abs_bounds(node, root_x, root_y)
         rows: list[list[str]] = []
         for row_node in node.get("children", []):
-            if row_node.get("type") in ("FRAME", "GROUP"):
+            row_name = (row_node.get("name") or "").lower()
+            if row_node.get("type") in ("FRAME", "GROUP") and row_name in _TABLE_SECTION_NAMES:
+                for sub_row in row_node.get("children", []):
+                    if sub_row.get("type") in ("FRAME", "GROUP"):
+                        cells = [_extract_cell_text(c) for c in sub_row.get("children", [])]
+                        if cells:
+                            rows.append(cells)
+                    elif sub_row.get("type") == "TEXT":
+                        rows.append([sub_row.get("characters", "")])
+            elif row_node.get("type") in ("FRAME", "GROUP"):
                 cells = [_extract_cell_text(c) for c in row_node.get("children", [])]
                 if cells:
                     rows.append(cells)
