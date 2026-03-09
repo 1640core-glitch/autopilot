@@ -46,6 +46,8 @@ def add_text_box(slide, text_node: dict, x_scale: float, y_scale: float) -> None
     para = tf.paragraphs[0]
     para.alignment = _ALIGN_MAP.get(text_node.get("text_align", "left"), PP_ALIGN.LEFT)
 
+    txBox.fill.background()
+
     run = para.add_run()
     run.text = text_node.get("text", "")
 
@@ -53,8 +55,14 @@ def add_text_box(slide, text_node: dict, x_scale: float, y_scale: float) -> None
     font.size = Pt(text_node.get("font_size", 12))
     font.bold = text_node.get("font_weight", 400) >= 700
 
-    rgba = text_node.get("color_rgba", (0, 0, 0, 255))
-    font.color.rgb = RGBColor(rgba[0], rgba[1], rgba[2])
+    rPr = run._r.get_or_add_rPr()
+    for sf in rPr.findall(qn("a:solidFill")):
+        rPr.remove(sf)
+    solidFill = etree.SubElement(rPr, qn("a:solidFill"))
+    srgbClr = etree.SubElement(solidFill, qn("a:srgbClr"))
+    srgbClr.set("val", "000000")
+    alpha_elem = etree.SubElement(srgbClr, qn("a:alpha"))
+    alpha_elem.set("val", "0")
 
 
 def add_shape(slide, shape_node: dict, x_scale: float, y_scale: float) -> None:
