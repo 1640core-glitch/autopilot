@@ -62,7 +62,7 @@ EXTRACT_TEXT_JS = """
                 const x = rect.left - slideRect.left;
                 const y = rect.top - slideRect.top;
                 if (x >= -1 && y >= -1 && x < SLIDE_W + 1 && y < SLIDE_H + 1 && rect.width > 0 && rect.height > 0) {
-                    const rawText = node.textContent;
+                    const rawText = node.innerText;
                     if (rawText.trim().length > 0) {
                         const fontSize = parseFloat(style.fontSize) || 14;
                         const fontWeight = style.fontWeight;
@@ -115,7 +115,8 @@ HIDE_TEXT_JS = """
     let node = walker.nextNode();
     while (node) {
         if (hasDirectTextNode(node)) {
-            node.style.visibility = 'hidden';
+            node.style.color = 'transparent';
+            node.style.webkitTextFillColor = 'transparent';
         }
         node = walker.nextNode();
     }
@@ -232,7 +233,7 @@ def main():
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
-        context = browser.new_context(viewport={'width': SLIDE_WIDTH_PX, 'height': SLIDE_HEIGHT_PX})
+        context = browser.new_context(viewport={'width': SLIDE_WIDTH_PX, 'height': SLIDE_HEIGHT_PX}, device_scale_factor=2)
         page = context.new_page()
 
         for i, html_path in enumerate(slide_files, start=1):
