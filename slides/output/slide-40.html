@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 40 - Hellasの技術構造</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: #334155;
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 54px;
+      color: #111;
+    }
+
+    .subtitle {
+      position: absolute;
+      top: 126px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 16px;
+      color: #444;
+    }
+
+    .subtitle .accent {
+      color: #2878fc;
+      font-weight: 700;
+    }
+
+    /* Left panel */
+    .left-panel {
+      position: absolute;
+      top: 168px;
+      left: 34px;
+      width: 490px;
+      bottom: 72px;
+    }
+
+    .section-label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .arch-box {
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(180,200,230,0.6);
+      border-radius: 12px;
+      padding: 20px 24px;
+      width: 100%;
+    }
+
+    .issue-engine {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .issue-engine-icon {
+      font-size: 24px;
+    }
+
+    .issue-engine-label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      color: #111;
+    }
+
+    .arrow-down-center {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 18px;
+      margin-bottom: 12px;
+    }
+
+    .ai-boxes-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ai-box {
+      flex: 1;
+      background: #1e2a3a;
+      border-radius: 8px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-box-icon {
+      font-size: 20px;
+    }
+
+    .ai-box-label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      color: #f1f5f9;
+      text-align: center;
+    }
+
+    .check-ai-box {
+      background: #1e2a3a;
+      border-radius: 8px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .check-ai-icon {
+      font-size: 16px;
+      color: #2878fc;
+    }
+
+    .check-ai-label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      color: #f1f5f9;
+    }
+
+    .log-layer {
+      text-align: center;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .human-role {
+      margin-top: 10px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      color: #555;
+      text-align: center;
+    }
+
+    /* Right panel */
+    .right-panel {
+      position: absolute;
+      top: 168px;
+      left: 554px;
+      right: 34px;
+      bottom: 72px;
+    }
+
+    .right-section {
+      margin-bottom: 20px;
+    }
+
+    .right-section-title {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: #111;
+      margin-bottom: 10px;
+    }
+
+    /* Day change boxes */
+    .day-change-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .day-box {
+      background: rgba(255,255,255,0.6);
+      border: 1px solid rgba(180,200,230,0.5);
+      border-radius: 6px;
+      padding: 10px 20px;
+      text-align: center;
+      min-width: 130px;
+    }
+
+    .day-box.blue {
+      background: #2878fc;
+      border-color: #2878fc;
+    }
+
+    .day-box-time {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .day-box.blue .day-box-time {
+      color: rgba(255,255,255,0.8);
+    }
+
+    .day-box-text {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: #111;
+    }
+
+    .day-box.blue .day-box-text {
+      color: #fff;
+    }
+
+    .day-arrow {
+      color: #94a3b8;
+      font-size: 16px;
+      padding: 0 12px;
+      letter-spacing: 4px;
+    }
+
+    /* Before After table */
+    .ba-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .ba-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 4px;
+    }
+
+    .ba-before {
+      flex: 1;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      color: #555;
+    }
+
+    .ba-sep {
+      color: #2878fc;
+      font-size: 14px;
+      padding: 0 12px;
+    }
+
+    .ba-after {
+      flex: 1;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      color: #111;
+    }
+
+    /* Workflow row */
+    .workflow-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .wf-label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      color: #555;
+    }
+
+    .wf-arrow {
+      color: #94a3b8;
+      font-size: 14px;
+    }
+
+    .wf-box {
+      background: #2878fc;
+      border-radius: 6px;
+      padding: 8px 18px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      color: #fff;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="slide" style="background-image:url('http://localhost:3845/assets/0d15e5e0457870d92e55da133cb8d2ce5ec8006e.png');background-size:cover;background-position:center;">
+
+    <span class="page-number">40</span>
+    <span class="slide-logo">Hellas</span>
+
+    <div class="slide-title">Hellasの技術構造</div>
+    <div class="subtitle">イシューを与えると、<span class="accent">自律的に設計〜実装〜レビューまで回す</span>AI開発組織OS</div>
+
+    <!-- Left: 技術構造図 -->
+    <div class="left-panel">
+      <div class="section-label">技術構造図</div>
+      <div class="arch-box">
+        <div class="issue-engine">
+          <span class="issue-engine-icon">🤖</span>
+          <span class="issue-engine-label">ISSUE管理エンジン</span>
+        </div>
+        <div class="arrow-down-center">↓</div>
+        <div class="ai-boxes-row">
+          <div class="ai-box">
+            <span class="ai-box-icon">🎨</span>
+            <span class="ai-box-label">設計AI</span>
+          </div>
+          <div class="ai-box">
+            <span class="ai-box-icon">&lt;/&gt;</span>
+            <span class="ai-box-label">実装AI</span>
+          </div>
+          <div class="ai-box">
+            <span class="ai-box-icon">🔍</span>
+            <span class="ai-box-label">レビューAI</span>
+          </div>
+        </div>
+        <div class="arrow-down-center">↓</div>
+        <div class="check-ai-box">
+          <span class="check-ai-icon">🛡</span>
+          <span class="check-ai-label">整合性チェック AI</span>
+        </div>
+        <div class="log-layer">ログ / 学習層</div>
+      </div>
+      <div class="human-role">人間の関与：イシュー投入 / レビュー承認 / 方針判断</div>
+    </div>
+
+    <!-- Right: 導入後の変化 -->
+    <div class="right-panel">
+
+      <div class="right-section">
+        <div class="right-section-title">導入後の1日の変化</div>
+        <div class="day-change-row">
+          <div class="day-box">
+            <div class="day-box-time">朝</div>
+            <div class="day-box-text">イシューを投げる</div>
+          </div>
+          <div class="day-arrow">- - - - - - &gt;</div>
+          <div class="day-box blue">
+            <div class="day-box-time">夕方</div>
+            <div class="day-box-text">PRが届く</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-section">
+        <div class="right-section-title">Before → After</div>
+        <div class="ba-row">
+          <span class="ba-before">各工程に人が必要</span>
+          <span class="ba-sep">→</span>
+          <span class="ba-after">全工程をHellasが自律実行</span>
+        </div>
+        <div class="ba-row">
+          <span class="ba-before">PM → 設計 → 実装 → テスト</span>
+          <span class="ba-sep">→</span>
+          <span class="ba-after">PM → Hellas → 結果確認</span>
+        </div>
+        <div class="ba-row">
+          <span class="ba-before">スキル依存の品質ブレ</span>
+          <span class="ba-sep">→</span>
+          <span class="ba-after">均一な品質を担保</span>
+        </div>
+        <div class="ba-row">
+          <span class="ba-before">引き継ぎ・教育コスト</span>
+          <span class="ba-sep">→</span>
+          <span class="ba-after">ナレッジは自動蓄積</span>
+        </div>
+      </div>
+
+      <div class="right-section">
+        <div class="right-section-title">具体的なワークフロー</div>
+        <div class="workflow-row">
+          <span class="wf-label">PM</span>
+          <span class="wf-arrow">→</span>
+          <div class="wf-box">Hellas（設計・実装・レビュー）</div>
+          <span class="wf-arrow">→</span>
+          <span class="wf-label">人間は結果確認のみ</span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 41 - ユースケース</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: #334155;
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 54px;
+      color: #111;
+    }
+
+    /* Upper card - conventional AI dev */
+    .card-conventional {
+      position: absolute;
+      top: 140px;
+      left: 60px;
+      right: 60px;
+      background: rgba(255,255,255,0.7);
+      border: 1px solid rgba(180,200,230,0.6);
+      border-radius: 10px;
+      padding: 18px 24px;
+    }
+
+    .card-label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 14px;
+    }
+
+    .steps-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .step-num {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .step-text {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      color: #333;
+    }
+
+    .step-arrow {
+      color: #94a3b8;
+      font-size: 14px;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    /* Lower card - Hellas approach */
+    .card-hellas {
+      position: absolute;
+      top: 278px;
+      left: 60px;
+      right: 60px;
+      background: linear-gradient(to right, #4428ef, #1ab8ff);
+      border-radius: 10px;
+      padding: 18px 24px;
+    }
+
+    .card-hellas .card-label {
+      color: rgba(255,255,255,0.9);
+    }
+
+    .card-hellas .step-num {
+      color: rgba(255,255,255,0.7);
+    }
+
+    .card-hellas .step-text {
+      color: #fff;
+    }
+
+    .card-hellas .step-arrow {
+      color: rgba(255,255,255,0.6);
+    }
+
+    .hellas-step-box {
+      background: rgba(20,30,50,0.5);
+      border-radius: 6px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Bottom text section */
+    .bottom-text {
+      position: absolute;
+      top: 420px;
+      left: 60px;
+      right: 60px;
+    }
+
+    .bottom-desc {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 24px;
+      color: #333;
+      margin-bottom: 16px;
+    }
+
+    .bottom-desc .accent {
+      color: #2878fc;
+      font-weight: 700;
+    }
+
+    .why-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .why-label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: #111;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .why-content {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 24px;
+      color: #333;
+    }
+
+    .why-content .accent {
+      color: #2878fc;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="slide" style="background-image:url('http://localhost:3845/assets/0d15e5e0457870d92e55da133cb8d2ce5ec8006e.png');background-size:cover;background-position:center;">
+
+    <span class="page-number">41</span>
+    <span class="slide-logo">Hellas</span>
+
+    <div class="slide-title">ユースケース</div>
+
+    <!-- Upper card: conventional AI development -->
+    <div class="card-conventional">
+      <div class="card-label">従来のAI開発：仕様書を細かく固めないとコード品質が安定しない</div>
+      <div class="steps-row">
+        <div class="step-item">
+          <span class="step-num">01</span>
+          <span class="step-text">仕様書作成</span>
+        </div>
+        <span class="step-arrow">→</span>
+        <div class="step-item">
+          <span class="step-num">02</span>
+          <span class="step-text">設計書作成</span>
+        </div>
+        <span class="step-arrow">→</span>
+        <div class="step-item">
+          <span class="step-num">03</span>
+          <span class="step-text">AIと会話で調整</span>
+        </div>
+        <span class="step-arrow">→</span>
+        <div class="step-item">
+          <span class="step-num">04</span>
+          <span class="step-text">実装</span>
+        </div>
+        <span class="step-arrow">→</span>
+        <div class="step-item">
+          <span class="step-num">05</span>
+          <span class="step-text">ドキュメント整備</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lower card: Hellas approach -->
+    <div class="card-hellas">
+      <div class="card-label">Hellas：成果物の精度が高いので、先にコーディングして、あとでドキュメント</div>
+      <div class="steps-row">
+        <div class="hellas-step-box" style="flex:1">
+          <span class="step-num">01</span>
+          <span class="step-text">イシューを与える</span>
+        </div>
+        <span class="step-arrow">→</span>
+        <div class="hellas-step-box" style="flex:1">
+          <span class="step-num">02</span>
+          <span class="step-text">Hellasが製造</span>
+        </div>
+        <span class="step-arrow">→</span>
+        <div class="hellas-step-box" style="flex:1">
+          <span class="step-num">03</span>
+          <span class="step-text">仕様書を自動生成</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom text -->
+    <div class="bottom-text">
+      <div class="bottom-desc">
+        従来の「仕様書→設計→実装」というウォーターフォールの順序に縛られない、<span class="accent">成果物ファーストの開発が可能になる。</span>
+      </div>
+      <div class="why-row">
+        <span class="why-label">なぜ今まで出来なかった？→</span>
+        <div class="why-content">
+          コード品質が安定しないから、AIと一緒に仕様書を細かく固める必要があった。<br>
+          <span class="accent">Hellasは成果物の精度が高いから逆順が可能。</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
