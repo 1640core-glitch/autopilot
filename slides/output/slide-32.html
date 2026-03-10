@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 32 - Hellasの実績（社内実績）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      color: #f1f5f9;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: #f1f5f9;
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 54px;
+      color: #111;
+    }
+
+    .content-area {
+      position: absolute;
+      top: 136px;
+      left: 125px;
+      right: 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .case-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .case-header {
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      border-radius: 2px;
+      padding: 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 0;
+    }
+
+    .case-header-text {
+      font-family: 'Noto Sans JP', sans-serif;
+      color: #f1f5f9;
+      font-size: 0;
+    }
+
+    .case-header-text .large { font-size: 24px; font-weight: 700; line-height: 27px; }
+    .case-header-text .medium { font-size: 18px; font-weight: 600; line-height: 27px; }
+
+    .case-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 16px;
+      color: #111;
+      font-size: 14px;
+    }
+
+    .case-body .bold { font-weight: 700; line-height: 23.8px; }
+    .case-body .regular { font-weight: 400; line-height: 23.8px; }
+    .case-body .bold-inline { font-weight: 700; }
+
+    .comparison-block {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .comparison-before {
+      position: relative;
+      width: 124px;
+      height: 77px;
+    }
+
+    .comparison-before-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 22.4px;
+      color: #f1f5f9;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .comparison-before-ring {
+      position: absolute;
+      inset: 0;
+      border: 2px dashed rgba(241,245,249,0.4);
+      border-radius: 50%;
+    }
+
+    .comparison-arrow {
+      font-size: 20px;
+      color: #f1f5f9;
+      padding: 0 8px;
+    }
+
+    .comparison-after {
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      border-radius: 4px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 173px;
+    }
+
+    .comparison-after-text {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      color: #f1f5f9;
+      text-align: center;
+      font-size: 0;
+      line-height: 0;
+    }
+
+    .comparison-after-text .large { font-size: 24px; line-height: 22.4px; display: block; }
+    .comparison-after-text .small { font-size: 12px; line-height: 22.4px; }
+    .comparison-after-text .label { font-size: 16px; line-height: 22.4px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="slide" style="background-image:url('http://localhost:3845/assets/0d15e5e0457870d92e55da133cb8d2ce5ec8006e.png');background-size:cover;background-position:center;">
+
+    <span class="page-number">32</span>
+    <span class="slide-logo">Hellas</span>
+
+    <div class="slide-title">Hellasの実績（社内実績）</div>
+
+    <!-- Case 1 -->
+    <div style="position:absolute;top:150px;left:125px;right:225px;display:flex;flex-direction:column;gap:8px;">
+      <div class="case-header">
+        <span class="case-header-text">
+          <span class="large">50人月</span><span class="medium">（4500万）</span><span class="large">規模のプロジェクトを「Hellas」で全自動開発</span>
+        </span>
+      </div>
+      <div class="case-body">
+        <div class="bold">PM1名＋エンジニア1名＋「Hellas」でインフラ構築・プログラム実装まで全自動開発</div>
+        <div class="regular">→ 当時のプロジェクトマネージャーは他にも2プロジェクトを担当していたが遅延無くプロジェクトを完了</div>
+        <div class="regular">→ <span class="bold-inline">エンジニアもコードを1行も書くことなく</span>「Hellas」の結果だけ確認して完了</div>
+        <div class="regular">※初の「Hellas」本格実働だったためテスト工程のみ外部委託</div>
+      </div>
+    </div>
+
+    <!-- Case 1 comparison -->
+    <div style="position:absolute;top:196px;right:60px;display:flex;align-items:center;gap:0;">
+      <div style="position:relative;width:124px;height:77px;display:flex;align-items:center;justify-content:center;">
+        <div class="comparison-before-ring"></div>
+        <div class="comparison-before-text">50人月<br>を想定</div>
+      </div>
+      <div class="comparison-arrow">→</div>
+      <div class="comparison-after">
+        <div class="comparison-after-text">
+          <span class="large">10人月<span class="small">（+テスタ）</span></span>
+          <span class="label">に圧縮</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Case 2 -->
+    <div style="position:absolute;top:340px;left:125px;right:225px;display:flex;flex-direction:column;gap:8px;">
+      <div class="case-header">
+        <span class="case-header-text">
+          <span class="large">プログラムの知識が無いデザイナーでもフロントエンジニアになれる</span>
+        </span>
+      </div>
+      <div class="case-body">
+        <div class="bold">デザイナ1名＋「Hellas」で実装・テスト・リリースまで全自動開発</div>
+        <div class="regular">→ 「Hellas」が「Figma（デザインツール）」と連動しWebサイトを構築</div>
+        <div class="regular">→ アニメーションやレスポンシブ対応も日本語で指示</div>
+        <div class="regular">→ 逆に<span class="bold-inline">「Hellas」から改善提案を受け</span>、先方から「この短期間で想定以上の出来栄えで驚きました」と絶賛</div>
+      </div>
+    </div>
+
+    <!-- Case 2 comparison -->
+    <div style="position:absolute;top:386px;right:60px;display:flex;align-items:center;gap:0;">
+      <div style="position:relative;width:124px;height:77px;display:flex;align-items:center;justify-content:center;">
+        <div class="comparison-before-ring"></div>
+        <div class="comparison-before-text">FE+Dの2名<br>を想定</div>
+      </div>
+      <div class="comparison-arrow">→</div>
+      <div class="comparison-after">
+        <div class="comparison-after-text">
+          <span class="large">D1名</span>
+          <span class="label">に圧縮</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Case 3 -->
+    <div style="position:absolute;top:530px;left:125px;right:125px;display:flex;flex-direction:column;gap:8px;">
+      <div class="case-header">
+        <span class="case-header-text">
+          <span class="large">コードを1行も書かずにHellasを使ってHellasをバージョンアップ</span>
+        </span>
+      </div>
+      <div class="case-body">
+        <div class="bold">「Hellas（プロトタイプ）」に対して我々の願う「Hellas」を伝え全自動開発</div>
+        <div class="regular">→ <span class="bold-inline">プロトタイプ構築から2ヶ月</span>で「Hellas（現行版）」を構築</div>
+        <div class="regular">→ 上記のプロジェクト等で発生した問題を解消しつつ、現在も「Hellas」自身がバージョンアップを継続中</div>
+        <div class="bold">→ エンジニアは監修をしているのみでコードは1行も書いていない</div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

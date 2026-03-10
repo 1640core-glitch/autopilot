@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 34 - Hellasの特性</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      color: #f1f5f9;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: #f1f5f9;
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 54px;
+      color: #111;
+    }
+
+    /* Left Hellas box */
+    .hellas-box {
+      position: absolute;
+      top: 160px;
+      left: 60px;
+      width: 306px;
+      bottom: 140px;
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .hellas-box-name {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 52px;
+      color: #f1f5f9;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+
+    .hellas-box-label {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 400;
+      font-size: 16px;
+      color: rgba(255,255,255,0.8);
+      letter-spacing: 2.8px;
+      text-align: center;
+    }
+
+    /* Right role cards grid */
+    .roles-grid {
+      position: absolute;
+      top: 160px;
+      left: 446px;
+      right: 60px;
+      bottom: 140px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(3, 1fr) auto;
+      gap: 12px;
+    }
+
+    /* Role card */
+    .role-card {
+      backdrop-filter: blur(1.5px);
+      background: rgba(255,255,255,0.3);
+      border: 1px solid #eee;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 20px;
+    }
+
+    .role-card.full-width {
+      grid-column: 1 / -1;
+      border-style: dashed;
+    }
+
+    .role-icon-bg {
+      width: 48px;
+      height: 48px;
+      background: #363d4d;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 20px;
+      color: #f1f5f9;
+    }
+
+    .role-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .role-name {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 24px;
+      color: #111;
+    }
+
+    .role-desc {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 16.5px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="slide" style="background-image:url('http://localhost:3845/assets/0d15e5e0457870d92e55da133cb8d2ce5ec8006e.png');background-size:cover;background-position:center;">
+
+    <span class="page-number">34</span>
+    <span class="slide-logo">Hellas</span>
+
+    <div class="slide-title">Hellasの特性</div>
+
+    <!-- Left: Hellas gradient box -->
+    <div class="hellas-box">
+      <div class="hellas-box-name">Hellas</div>
+      <div class="hellas-box-label">ALL IN ONE</div>
+    </div>
+
+    <!-- Right: role cards grid -->
+    <div class="roles-grid">
+      <!-- PM -->
+      <div class="role-card">
+        <div class="role-icon-bg">👔</div>
+        <div class="role-info">
+          <div class="role-name">プロジェクトマネージャー</div>
+          <div class="role-desc">進捗管理・意思決定</div>
+        </div>
+      </div>
+      <!-- Dev -->
+      <div class="role-card">
+        <div class="role-icon-bg">💻</div>
+        <div class="role-info">
+          <div class="role-name">開発エンジニア</div>
+          <div class="role-desc">外注・派遣・業務委託</div>
+        </div>
+      </div>
+      <!-- Bridge SE -->
+      <div class="role-card">
+        <div class="role-icon-bg">🔗</div>
+        <div class="role-info">
+          <div class="role-name">ブリッジSE</div>
+          <div class="role-desc">仕様伝達・調整</div>
+        </div>
+      </div>
+      <!-- Reviewer -->
+      <div class="role-card">
+        <div class="role-icon-bg">✅</div>
+        <div class="role-info">
+          <div class="role-name">レビュア</div>
+          <div class="role-desc">コード品質管理</div>
+        </div>
+      </div>
+      <!-- HR -->
+      <div class="role-card">
+        <div class="role-icon-bg">👥</div>
+        <div class="role-info">
+          <div class="role-name">人事担当</div>
+          <div class="role-desc">採用・リソース配置</div>
+        </div>
+      </div>
+      <!-- Maintenance -->
+      <div class="role-card">
+        <div class="role-icon-bg">🔧</div>
+        <div class="role-info">
+          <div class="role-name">保守エンジニア</div>
+          <div class="role-desc">運用・監視・障害対応</div>
+        </div>
+      </div>
+      <!-- Midnight self (full width, dashed) -->
+      <div class="role-card full-width">
+        <div class="role-icon-bg">🌙</div>
+        <div class="role-info">
+          <div class="role-name">夜中に働いている自分</div>
+          <div class="role-desc">終わらない残業・休日出勤からの解放</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
