@@ -201,9 +201,14 @@ def parse_text_nodes(design_context: Any) -> list[dict]:
     bounds = get_slide_bounds(design_context)
     root_x = bounds["x"]
     root_y = bounds["y"]
+    slide_width = bounds["width"]
+    slide_height = bounds["height"]
     results: list[dict] = []
     _collect_text_nodes(root, root_x, root_y, results)
-    return results
+    return [
+        n for n in results
+        if not (n["x"] < 0 or n["y"] < 0 or n["x"] > slide_width or n["y"] > slide_height)
+    ]
 
 
 def parse_shape_nodes(design_context: Any) -> list[dict]:

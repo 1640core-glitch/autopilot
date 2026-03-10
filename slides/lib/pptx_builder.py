@@ -119,7 +119,17 @@ def add_table(slide, table_node: dict, x_scale: float, y_scale: float) -> None:
     width = Emu(emu_scale(table_node["width"], x_scale))
     height = Emu(emu_scale(table_node["height"], y_scale))
 
-    table = slide.shapes.add_table(row_count, col_count, left, top, width, height).table
+    table_shape = slide.shapes.add_table(row_count, col_count, left, top, width, height)
+    table = table_shape.table
+
+    tbl = table._tbl
+    tblPr = tbl.find(qn("a:tblPr"))
+    if tblPr is not None:
+        for style_id_elem in tblPr.findall(qn("a:tableStyleId")):
+            tblPr.remove(style_id_elem)
+        for attr in ("firstRow", "lastRow", "firstCol", "lastCol", "bandRow", "bandCol"):
+            if attr in tblPr.attrib:
+                tblPr.attrib[attr] = "0"
 
     for r_idx, row in enumerate(rows_data):
         for c_idx, cell_text in enumerate(row):
@@ -144,6 +154,20 @@ def add_table(slide, table_node: dict, x_scale: float, y_scale: float) -> None:
                 for border_tag in ("a:lnL", "a:lnR", "a:lnT", "a:lnB", "a:lnTlToBr", "a:lnBlToTr"):
                     for ln in tcPr.findall(qn(border_tag)):
                         tcPr.remove(ln)
+                    ln_elem = etree.SubElement(tcPr, qn(border_tag))
+                    ln_elem.set("w", "0")
+                    etree.SubElement(ln_elem, qn("a:noFill"))
+
+    for r_idx in range(row_count):
+        for c_idx in range(col_count):
+            cell = table.cell(r_idx, c_idx)
+            tc = cell._tc
+            tcPr = tc.find(qn("a:tcPr"))
+            if tcPr is None:
+                tcPr = etree.SubElement(tc, qn("a:tcPr"))
+            if tcPr.find(qn("a:lnL")) is None:
+                cell.fill.background()
+                for border_tag in ("a:lnL", "a:lnR", "a:lnT", "a:lnB", "a:lnTlToBr", "a:lnBlToTr"):
                     ln_elem = etree.SubElement(tcPr, qn(border_tag))
                     ln_elem.set("w", "0")
                     etree.SubElement(ln_elem, qn("a:noFill"))
