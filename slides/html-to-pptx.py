@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 from pptx import Presentation
 from pptx.util import Emu, Pt
 from pptx.dml.color import RGBColor
-from pptx.enum.text import PP_ALIGN
+from pptx.enum.text import PP_ALIGN, MSO_AUTO_SIZE
 
 SLIDE_WIDTH_PX = 1280
 SLIDE_HEIGHT_PX = 800
@@ -36,66 +36,48 @@ EXTRACT_TEXT_JS = """
     const SLIDE_W = 1280;
     const SLIDE_H = 800;
     const slideEl = document.querySelector('.slide');
-    const slideRect = slideEl ? slideEl.getBoundingClientRect() : {left: 0, top: 0};
+    if (!slideEl) return [];
+    const slideRect = slideEl.getBoundingClientRect();
 
-    function hasDirectTextNode(el) {
-        for (const node of el.childNodes) {
-            if (node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0) {
-                return true;
-            }
-        }
-        return false;
+    const results = [];
+    const walker = document.createTreeWalker(slideEl, NodeFilter.SHOW_TEXT, null, false);
+    let textNode;
+    while ((textNode = walker.nextNode())) {
+        const rawText = textNode.textContent;
+        if (rawText.trim().length === 0) continue;
+
+        const parent = textNode.parentElement;
+        if (!parent) continue;
+        const style = window.getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+
+        const range = document.createRange();
+        range.selectNodeContents(textNode);
+        const rect = range.getBoundingClientRect();
+
+        const x = rect.left - slideRect.left;
+        const y = rect.top - slideRect.top;
+
+        if (x < -1 || y < -1 || x >= SLIDE_W + 1 || y >= SLIDE_H + 1) continue;
+        if (rect.width <= 0 || rect.height <= 0) continue;
+
+        const fontSize = parseFloat(style.fontSize) || 14;
+        results.push({
+            x: x,
+            y: y,
+            width: rect.width,
+            height: rect.height,
+            fontSize: fontSize,
+            fontWeight: style.fontWeight,
+            fontFamily: style.fontFamily,
+            color: style.color,
+            textContent: rawText,
+            textAlign: style.textAlign,
+            lineHeight: style.lineHeight,
+            letterSpacing: style.letterSpacing
+        });
     }
-
-    function collectLeafTextElements(root) {
-        const results = [];
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, null, false);
-        let node = walker.nextNode();
-        while (node) {
-            const style = window.getComputedStyle(node);
-            if (style.display === 'none' || style.visibility === 'hidden') {
-                node = walker.nextNode();
-                continue;
-            }
-            if (hasDirectTextNode(node)) {
-                const rect = node.getBoundingClientRect();
-                const x = rect.left - slideRect.left;
-                const y = rect.top - slideRect.top;
-                if (x >= -1 && y >= -1 && x < SLIDE_W + 1 && y < SLIDE_H + 1 && rect.width > 0 && rect.height > 0) {
-                    const rawText = node.innerText;
-                    if (rawText.trim().length > 0) {
-                        const fontSize = parseFloat(style.fontSize) || 14;
-                        const fontWeight = style.fontWeight;
-                        const fontFamily = style.fontFamily;
-                        const color = style.color;
-                        const textAlign = style.textAlign;
-                        const lineHeight = style.lineHeight;
-                        const letterSpacing = style.letterSpacing;
-                        results.push({
-                            x: x,
-                            y: y,
-                            width: rect.width,
-                            height: rect.height,
-                            fontSize: fontSize,
-                            fontWeight: fontWeight,
-                            fontFamily: fontFamily,
-                            color: color,
-                            textContent: rawText,
-                            textAlign: textAlign,
-                            lineHeight: lineHeight,
-                            letterSpacing: letterSpacing
-                        });
-                    }
-                }
-            }
-            node = walker.nextNode();
-        }
-        return results;
-    }
-
-    const slideRoot = document.querySelector('.slide');
-    if (!slideRoot) return [];
-    return collectLeafTextElements(slideRoot);
+    return results;
 }
 """
 
@@ -103,22 +85,15 @@ HIDE_TEXT_JS = """
 () => {
     const slideRoot = document.querySelector('.slide');
     if (!slideRoot) return;
-    function hasDirectTextNode(el) {
-        for (const node of el.childNodes) {
-            if (node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0) {
-                return true;
-            }
+    const walker = document.createTreeWalker(slideRoot, NodeFilter.SHOW_TEXT, null, false);
+    let textNode;
+    while ((textNode = walker.nextNode())) {
+        if (textNode.textContent.trim().length === 0) continue;
+        const parent = textNode.parentElement;
+        if (parent) {
+            parent.style.color = 'transparent';
+            parent.style.webkitTextFillColor = 'transparent';
         }
-        return false;
-    }
-    const walker = document.createTreeWalker(slideRoot, NodeFilter.SHOW_ELEMENT, null, false);
-    let node = walker.nextNode();
-    while (node) {
-        if (hasDirectTextNode(node)) {
-            node.style.color = 'transparent';
-            node.style.webkitTextFillColor = 'transparent';
-        }
-        node = walker.nextNode();
     }
 }
 """
@@ -152,21 +127,36 @@ def text_align_to_pp(align_str):
 def add_text_box(slide, info):
     x = int(info['x'] * X_SCALE)
     y = int(info['y'] * Y_SCALE)
-    w = int(info['width'] * X_SCALE)
-    h = int(info['height'] * Y_SCALE)
+
+    font_size_px = info['fontSize']
+    text_len = len(info['textContent'])
+    lines_count = max(1, len(info['textContent'].split('\n')))
+
+    w = int(info['width'] * X_SCALE * 1.3)
+    min_w = int(font_size_px * text_len * 0.8 * X_SCALE)
+    w = max(w, min_w)
     if w < 1:
         w = int(X_SCALE)
+
+    h = int(info['height'] * Y_SCALE * 1.3)
+    min_h = int(font_size_px * lines_count * 1.5 * Y_SCALE)
+    h = max(h, min_h)
     if h < 1:
         h = int(Y_SCALE)
 
     txBox = slide.shapes.add_textbox(Emu(x), Emu(y), Emu(w), Emu(h))
     tf = txBox.text_frame
-    tf.word_wrap = True
+    tf.word_wrap = False
+    tf.margin_top = 0
+    tf.margin_bottom = 0
+    tf.margin_left = 0
+    tf.margin_right = 0
+    tf.auto_size = MSO_AUTO_SIZE.NONE
 
     fill = txBox.fill
     fill.background()
 
-    font_size_pt = info['fontSize'] * PX_TO_PT
+    font_size_pt = font_size_px * PX_TO_PT
     is_bold = font_weight_to_bold(str(info['fontWeight']))
     font_name = detect_font_family(info['fontFamily'])
     rgb = parse_rgb(info['color'])
@@ -218,6 +208,9 @@ def process_slide(page, html_path, slide_index, prs):
         add_text_box(pptx_slide, info)
 
     print(f"  Slide {slide_index:02d}: {len(text_elements)} text elements extracted")
+    if slide_index in (4, 29, 35):
+        for el in text_elements:
+            print(f"    [{el['x']:.0f},{el['y']:.0f}] {repr(el['textContent'][:60])}")
 
 def main():
     prs = Presentation()
