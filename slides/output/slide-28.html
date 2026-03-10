@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 28 - なぜHellasが世の中になかったのか</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      color: #f1f5f9;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: #f1f5f9;
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 54px;
+      color: #111;
+    }
+
+    .section-heading {
+      position: absolute;
+      top: 196px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .section-heading .main {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 32px;
+      color: #111;
+      letter-spacing: 1.9px;
+      white-space: nowrap;
+    }
+
+    .section-heading .sub {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 18px;
+      color: #111;
+    }
+
+    .section-heading .sub b { font-weight: 700; }
+
+    .evolution-area {
+      position: absolute;
+      top: 310px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1044px;
+      display: flex;
+      flex-direction: column;
+      gap: 43px;
+    }
+
+    .evo-row {
+      display: flex;
+      align-items: center;
+      height: 104px;
+      position: relative;
+    }
+
+    .era-label {
+      width: 109px;
+      text-align: right;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: #666;
+      flex-shrink: 0;
+    }
+
+    .era-label.ai-era {
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .evo-nodes {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .evo-node {
+      background: rgba(255,255,255,0.3);
+      border: 1.4px solid #eee;
+      border-radius: 11px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 104px;
+      flex-shrink: 0;
+    }
+
+    .evo-node .node-name {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 18px;
+      color: #111;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .evo-node .node-desc {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 18px;
+      color: #666;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .evo-node.gradient-node {
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      border: none;
+    }
+
+    .evo-node.gradient-node .node-name,
+    .evo-node.gradient-node .node-desc {
+      color: #f1f5f9;
+    }
+
+    .evo-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: 125px;
+      flex-shrink: 0;
+    }
+
+    .evo-arrow .label {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 16px;
+      color: #111;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .evo-arrow .arrow-line {
+      width: 50px;
+      height: 1px;
+      background: #999;
+      position: relative;
+    }
+
+    .evo-arrow .arrow-line::after {
+      content: '→';
+      position: absolute;
+      right: -12px;
+      top: -10px;
+      font-size: 16px;
+      color: #666;
+    }
+
+    .bottom-text {
+      position: absolute;
+      top: 589px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .bottom-text .line1 {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 16px;
+      color: #111;
+      line-height: 32px;
+    }
+
+    .bottom-text .line2 {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 28px;
+    }
+
+    .bottom-text .line3 {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 16px;
+      color: #111;
+      line-height: 28px;
+    }
+  </style>
+</head>
+<body>
+  <div class="slide" style="background-color:#1a2332;background-image:url('http://localhost:3845/assets/0d15e5e0457870d92e55da133cb8d2ce5ec8006e.png');background-size:cover;background-position:center;">
+    <span class="page-number">28</span>
+    <span class="slide-logo">Hellas</span>
+    <div class="slide-title">なぜHellasが世の中になかったのか</div>
+
+    <div class="section-heading">
+      <p class="main">システムの進化の歴史</p>
+      <p class="sub"><b>複雑化</b>と<b>抽象化</b>の繰り返し</p>
+    </div>
+
+    <div class="evolution-area">
+      <!-- Row 1: 従来 -->
+      <div class="evo-row">
+        <div class="era-label">従来</div>
+        <div class="evo-nodes">
+          <div class="evo-node" style="width:200px;">
+            <div class="node-name">モノリス</div>
+            <div class="node-desc">大規模・一体型</div>
+          </div>
+          <div class="evo-arrow">
+            <div class="label">組織化</div>
+            <div class="arrow-line"></div>
+          </div>
+          <div class="evo-node" style="width:240px;">
+            <div class="node-name">マイクロサービス</div>
+            <div class="node-desc">中規模・分業型</div>
+          </div>
+          <div class="evo-arrow">
+            <div class="label">分散化</div>
+            <div class="arrow-line"></div>
+          </div>
+          <div class="evo-node" style="width:240px;">
+            <div class="node-name">ブロックチェーン</div>
+            <div class="node-desc">小規模・自律分散型</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: AI時代 -->
+      <div class="evo-row">
+        <div class="era-label ai-era">AI時代</div>
+        <div class="evo-nodes">
+          <div class="evo-node" style="width:200px;">
+            <div class="node-name">LLM</div>
+            <div class="node-desc">ChatGPT / Claude</div>
+          </div>
+          <div class="evo-arrow">
+            <div class="label">組織化</div>
+            <div class="arrow-line"></div>
+          </div>
+          <div class="evo-node gradient-node" style="width:240px;">
+            <div class="node-name">Hellas</div>
+            <div class="node-desc">AI統治モデル</div>
+          </div>
+          <div class="evo-arrow">
+            <div class="label">分散知の統合</div>
+            <div class="arrow-line"></div>
+          </div>
+          <div class="evo-node gradient-node" style="width:240px;">
+            <div class="node-name">Hellas + 分散設計</div>
+            <div class="node-desc">自律進化型</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-text">
+      <p class="line1">技術として生き残っているものには共通点がある。</p>
+      <p class="line2">それは「人間の組織構造」を属性として取り込んだものだけが生き残るということ。</p>
+      <p class="line3">しかし、組織構造を取り入れるだけで正統進化できることに、まだ誰も気づいていない。</p>
+    </div>
+  </div>
+</body>
+</html>

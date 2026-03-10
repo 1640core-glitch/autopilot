@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280">
+  <title>Slide 31 - Hellasの特性</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../design-system.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .page-number {
+      position: absolute;
+      top: 32px;
+      right: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      color: #f1f5f9;
+      text-align: right;
+    }
+
+    .slide-logo {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: #f1f5f9;
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 68px;
+      left: 34px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 54px;
+      color: #111;
+    }
+
+    .cards-container {
+      position: absolute;
+      top: 204px;
+      left: 80px;
+      width: 1120px;
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: rgba(255,255,255,0.3);
+      border: 1px solid #5533ff;
+      border-radius: 8px;
+      overflow: hidden;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-bottom: 17px;
+    }
+
+    .card-header {
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-header p {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      color: #f1f5f9;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .card-header .keyword { font-size: 20px; }
+    .card-header .suffix { font-size: 14px; }
+
+    .card-body {
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 32px;
+      line-height: 1.4;
+      color: #111;
+    }
+
+    .card-note {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .card-text {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #111;
+      text-align: justify;
+      width: 312px;
+    }
+
+    .card-cta {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.7;
+    }
+
+    .bottom-banner {
+      position: absolute;
+      top: 590px;
+      left: 80px;
+      width: 1120px;
+      height: 61px;
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bottom-banner p {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 24px;
+      color: #f1f5f9;
+      text-align: center;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="slide" style="background-color:#1a2332;background-image:url('http://localhost:3845/assets/0d15e5e0457870d92e55da133cb8d2ce5ec8006e.png');background-size:cover;background-position:center;">
+    <span class="page-number">31</span>
+    <span class="slide-logo">Hellas</span>
+    <div class="slide-title">Hellasの特性</div>
+
+    <div class="cards-container">
+      <!-- Card 1: 人 -->
+      <div class="feature-card">
+        <div class="card-header">
+          <p><span class="keyword">人</span><span class="suffix">が不足している を解消</span></p>
+        </div>
+        <div class="card-body">
+          <div class="card-title">人とHellasの<br>作業内容に差は無い</div>
+          <p class="card-note">※今のAIでは人とAIに作業内容の差がある</p>
+          <p class="card-text">「人」が対応してきた業務を「Hellas」が代行。PMやエンジニアは「人がやらなくて良い作業（WBS作成管理、実装、調整、レビュー等）」から解放され結果を見るだけ</p>
+          <p class="card-cta">→ 「エンジニアが足りない」を解消します</p>
+        </div>
+      </div>
+
+      <!-- Card 2: 知識 -->
+      <div class="feature-card">
+        <div class="card-header">
+          <p><span class="keyword">知識</span><span class="suffix">が不足している を解消</span></p>
+        </div>
+        <div class="card-body">
+          <div class="card-title">人の知識差を<br>Hellasが埋める</div>
+          <p class="card-note">※今のAIでは人とAIに作業内容の差がある</p>
+          <p class="card-text">経験が浅いプロジェクトマネージャーであっても「Hellas」が「設計・実装」するので品質がブレにくい</p>
+          <p class="card-cta">→ 「プロジェクトマネージャーが足りない」を解消します</p>
+        </div>
+      </div>
+
+      <!-- Card 3: 時間 -->
+      <div class="feature-card">
+        <div class="card-header">
+          <p><span class="keyword">時間</span><span class="suffix">が不足している を解消</span></p>
+        </div>
+        <div class="card-body">
+          <div class="card-title">Hellasであれば<br>夜も土日も開発が進む</div>
+          <p class="card-note">※今のAIでは人とAIに作業内容の差がある</p>
+          <p class="card-text">24時間365日休まない、サボらない、文句も言わない。褒められなくても毎日ちゃんと働く。打ち合わせ1時間終わると、システムが出来上がってる、なんてことも出来る</p>
+          <p class="card-cta">→ ワーカーの数だけ並列作業が可能であり、受注が増えてもリソース消費を最小限に進捗します</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-banner">
+      <p>「●●が不足しているから、できない」を、全部「できる」に変える</p>
+    </div>
+  </div>
+</body>
+</html>
