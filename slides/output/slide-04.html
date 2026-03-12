@@ -3,126 +3,304 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1280">
-  <title>Slide 04 - Key Message</title>
+  <title>Slide 04 - 3つの足りない</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,700;0,900;1,700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../design-system.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
 
-    .layout-key-message {
-      padding: var(--slide-padding);
+    .slide-04 {
+      background: #e8eaf0;
     }
-    .top-boxes {
-      display: flex;
-      gap: var(--card-gap);
-      justify-content: center;
-      margin-top: 40px;
-    }
-    .top-box {
-      backdrop-filter: blur(2px);
-      background: var(--color-card-bg);
-      border: 1px solid var(--color-card-border);
-      padding: 24px 40px;
-      min-width: 350px;
-      text-align: center;
-      font-weight: var(--fw-bold);
-      font-size: var(--fs-card-heading);
-    }
-    .key-message-center {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: var(--section-gap);
-      margin: 60px 0 40px;
-    }
-    .key-message-line {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: var(--fs-key-message);
-      font-weight: var(--fw-black);
-      letter-spacing: 0.96px;
-    }
-    .side-text {
+
+    .bg-image {
       position: absolute;
-      width: 245px;
-      font-size: 14px;
-      line-height: 1.8;
-      color: var(--color-text-secondary);
-    }
-    .side-text-left { left: 36px; top: 233px; }
-    .side-text-right { right: 36px; top: 471px; }
-    .side-text strong { font-weight: var(--fw-bold); }
-    .bottom-text {
-      text-align: center;
-      font-size: 14px;
-      color: #999;
-      line-height: 1.8;
-    }
-    .closing-bold {
-      text-align: center;
-      font-size: 24px;
-      font-weight: var(--fw-black);
-      color: var(--color-text-primary);
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
     }
 
     .page-number {
       position: absolute;
       top: 32px;
-      right: 40px;
+      left: 40px;
+      width: 1200px;
+      height: 21px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
       font-family: 'Montserrat', sans-serif;
-      font-size: 14px;
-      color: var(--color-text-body);
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 20px;
+      color: #f1f5f9;
+      text-transform: uppercase;
     }
 
-    .slide-logo {
+    .logo-hellas {
       position: absolute;
-      bottom: 32px;
-      left: var(--slide-padding);
+      top: 748px;
+      left: 40px;
+      width: 1200px;
+      height: 21px;
+      display: flex;
+      align-items: center;
       font-family: 'Montserrat', sans-serif;
       font-weight: 700;
       font-size: 18px;
-      letter-spacing: 4px;
-      color: var(--color-text-primary);
+      line-height: 21px;
+      color: #f1f5f9;
+      text-transform: capitalize;
+    }
+
+    .slide-title {
+      position: absolute;
+      top: 95px;
+      left: 34px;
+      transform: translateY(-50%);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 54px;
+      color: #111;
+      white-space: nowrap;
+    }
+
+    .cards-container {
+      position: absolute;
+      top: calc(50% + 30px);
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      gap: 50px;
+      align-items: flex-start;
+      line-height: 0;
+    }
+
+    .card {
+      position: relative;
+      width: 364px;
+      height: 494px;
+      flex-shrink: 0;
+    }
+
+    .card-shape {
+      position: absolute;
+      top: 19.81px;
+      left: 0;
+      width: 364px;
+      height: 474px;
+      z-index: 1;
+    }
+
+    .card-shape img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-icon-wrap {
+      position: absolute;
+      top: 66px;
+      left: 91px;
+      width: 180px;
+      height: 157px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .card-icon-wrap img {
+      height: 120px;
+      width: auto;
+      object-fit: cover;
+    }
+
+    .card-content {
+      position: absolute;
+      top: 254.91px;
+      left: 17px;
+      width: 330px;
+      padding: 3px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .card-title {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 24px;
+      line-height: 1.5;
+      color: #f1f5f9;
+      text-align: center;
+      width: 100%;
+    }
+
+    .card-bullets {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 300px;
+    }
+
+    .card-bullet {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .bullet-mark {
+      flex-shrink: 0;
+      width: 9.3px;
+      height: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 12px;
+    }
+
+    .bullet-mark::before {
+      content: '×';
+      font-size: 11px;
+      font-weight: 700;
+      color: #7f1919;
+      line-height: 1;
+    }
+
+    .bullet-text {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 1.4;
+      color: #dae6f2;
+      height: 50px;
+      display: flex;
+      align-items: center;
+    }
+
+    .card-number {
+      position: absolute;
+      top: 0;
+      left: 20px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-style: italic;
+      font-size: 48px;
+      letter-spacing: 4.8px;
+      color: #7f1919;
+      line-height: 1.2;
+      white-space: nowrap;
+      text-align: center;
+      z-index: 3;
+    }
+
+    .card-diamond {
+      position: absolute;
+      top: 64px;
+      left: 47px;
+      width: 8px;
+      height: 8px;
+      background: #7f1919;
+      z-index: 3;
     }
   </style>
 </head>
 <body>
-  <div class="slide layout-key-message">
-    <span class="page-number">04</span>
+  <div class="slide slide-04">
+    <img class="bg-image" src="bg-main.png" alt="">
 
-    <div class="top-boxes">
-      <div class="top-box">時間</div>
-      <div class="top-box">スキル</div>
-      <div class="top-box">優秀な人材</div>
+    <div class="page-number">4</div>
+    <div class="logo-hellas">Hellas</div>
+
+    <div class="slide-title">あなたの挑戦を止めている「3つの足りない」</div>
+
+    <div class="cards-container">
+      <!-- Card 01: 時間 -->
+      <div class="card">
+        <div class="card-shape"><img src="card01-shape.svg" alt=""></div>
+        <div class="card-icon-wrap"><img src="icon-time.png" alt="時間アイコン"></div>
+        <div class="card-content">
+          <div class="card-title">時間が足りない</div>
+          <div class="card-bullets">
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">リリースまでの開発期間が<br>確保できない</span>
+            </div>
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">適切な外注先を探す・選定する<br>時間がない</span>
+            </div>
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">AI等の新技術を学習・習得する<br>暇がない</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-number">01</div>
+        <div class="card-diamond"></div>
+      </div>
+
+      <!-- Card 02: スキル -->
+      <div class="card">
+        <div class="card-shape"><img src="card02-shape.svg" alt=""></div>
+        <div class="card-icon-wrap"><img src="icon-skill.png" alt="スキルアイコン"></div>
+        <div class="card-content">
+          <div class="card-title">スキルが足りない</div>
+          <div class="card-bullets">
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">AIを開発に使いこなす知見がない</span>
+            </div>
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">要件定義やモダンな設計が<br>できる人がいない</span>
+            </div>
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">外注のスキルレベルを<br>見極められない</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-number" style="left: 15px;">02</div>
+        <div class="card-diamond" style="left: 46px;"></div>
+      </div>
+
+      <!-- Card 03: 優秀な人材 -->
+      <div class="card">
+        <div class="card-shape"><img src="card03-shape.svg" alt=""></div>
+        <div class="card-icon-wrap"><img src="icon-people.png" alt="人材アイコン"></div>
+        <div class="card-content">
+          <div class="card-title">優秀な人材が足りない</div>
+          <div class="card-bullets">
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">優秀なPMやSEが市場に見つからない</span>
+            </div>
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">即戦力が不在で、<br>教育できる人材もいない</span>
+            </div>
+            <div class="card-bullet">
+              <span class="bullet-mark"></span>
+              <span class="bullet-text">採用しても定着しない</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-number" style="left: 15px;">03</div>
+        <div class="card-diamond" style="left: 45px;"></div>
+      </div>
     </div>
-
-    <div class="side-text side-text-left">市場は待たない。<br>採用には数ヶ月、育成には数年。<br>その間にも、競争は進み、<br>機会は消えていく。</div>
-
-    <div class="key-message-center">
-      <div class="key-message-line">
-        <span>その</span>
-        <span class="highlight-dark">"足りない"</span>
-        <span>は、</span>
-      </div>
-      <div class="key-message-line">
-        <span>あなたの</span>
-        <span class="highlight-gradient">"やりたい"</span>
-        <span>という</span>
-      </div>
-      <div class="key-message-line">
-        <span>情熱を奪う理由にならない</span>
-      </div>
-    </div>
-
-    <div class="side-text side-text-right">企業が直面する本当の問題は、<br>人材不足でも、時間不足でも、<br>スキル不足でもない。<br>挑戦するための"自由"が<br>圧倒的に不足している。</div>
-
-    <div class="bottom-text">"足りない"という制約を奪い、あなたの「やりたい」という情熱を、<br>そして、企業の輝かしい未来を、</div>
-    <div class="closing-bold">システムという形で具現化する。</div>
-
-    <span class="slide-logo">HELLAS</span>
   </div>
 </body>
 </html>

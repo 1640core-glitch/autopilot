@@ -3,51 +3,168 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1280">
-  <title>Slide 02 - Concept</title>
+  <title>Slide 02 - INDEX</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../design-system.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    body { background: #111; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
 
-    .layout-center-text {
+    .slide-02 {
+      background: #0b0d17;
+    }
+
+    .bg-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .slide-label {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      width: 1200px;
+      height: 21px;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 16px;
-    }
-    .layout-center-text .concept-title {
-      font-size: 96px;
-      font-weight: var(--fw-black);
-      color: var(--color-text-primary);
-    }
-    .layout-center-text .concept-subtitle {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
       font-size: 18px;
-      color: var(--color-text-body);
-      text-align: center;
-    }
-    .layout-center-text .concept-divider {
-      width: 200px; height: 1px; background: #999; margin: 8px 0;
+      line-height: 21px;
+      color: #f1f5f9;
+      text-transform: uppercase;
     }
 
     .page-number {
       position: absolute;
       top: 32px;
-      right: 40px;
+      left: 40px;
+      width: 1200px;
+      height: 21px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
       font-family: 'Montserrat', sans-serif;
-      font-size: 14px;
-      color: var(--color-text-body);
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 20px;
+      color: #f1f5f9;
+      text-transform: uppercase;
+    }
+
+    .content-area {
+      position: absolute;
+      top: 250px;
+      left: 187px;
+      width: 907px;
+      height: 300px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      align-content: flex-start;
+      align-items: flex-start;
+    }
+
+    .index-item {
+      width: 281px;
+      height: 134px;
+      position: relative;
+      background: rgba(30, 41, 59, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      backdrop-filter: blur(5.5px);
+    }
+
+    .index-item:last-child {
+      width: 280px;
+    }
+
+    .item-number {
+      position: absolute;
+      top: 13px;
+      left: 16px;
+      width: 30px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 36px;
+      color: #f1f5f9;
+      text-align: center;
+    }
+
+    .item-title {
+      position: absolute;
+      top: 50px;
+      left: 25px;
+      width: 240px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      line-height: 28px;
+      color: #f1f5f9;
     }
   </style>
 </head>
 <body>
-  <div class="slide layout-center-text">
-    <span class="page-number">02</span>
-    <span class="concept-title">Hellas</span>
-    <div class="concept-divider"></div>
-    <span class="concept-subtitle">Hell less. Build more.</span>
+  <div class="slide slide-02">
+    <img class="bg-image" src="bg-dark.png" alt="">
+
+    <div class="slide-label">index</div>
+    <div class="page-number">2</div>
+
+    <div class="content-area">
+      <div class="index-item">
+        <span class="item-number">1</span>
+        <div class="item-title">
+          <p>あなたの挑戦を止めている</p>
+          <p>「3つの足りない」</p>
+        </div>
+      </div>
+      <div class="index-item">
+        <span class="item-number">2</span>
+        <div class="item-title">
+          <p>10年現場で見続けてきた</p>
+          <p>"構造的な限界"</p>
+        </div>
+      </div>
+      <div class="index-item">
+        <span class="item-number">3</span>
+        <div class="item-title">
+          <p>AIは</p>
+          <p>本当に救世主なのか？</p>
+        </div>
+      </div>
+      <div class="index-item">
+        <span class="item-number">4</span>
+        <div class="item-title">
+          <p>開発組織を再定義する</p>
+          <p>AI統治モデル「Hellas」</p>
+        </div>
+      </div>
+      <div class="index-item">
+        <span class="item-number">5</span>
+        <div class="item-title">
+          <p>Hellasが機能する会社、</p>
+          <p>機能しない会社</p>
+        </div>
+      </div>
+      <div class="index-item">
+        <span class="item-number">6</span>
+        <div class="item-title">
+          <p>Hellas導入ステップと</p>
+          <p>限定パートナー募集</p>
+        </div>
+      </div>
+    </div>
   </div>
 </body>
 </html>

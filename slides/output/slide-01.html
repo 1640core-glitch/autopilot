@@ -3,43 +3,325 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1280">
-  <title>Slide 01 - Cover</title>
+  <title>Slide 01</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Noto+Sans+JP:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../design-system.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    body { background: #111; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
 
-    .layout-cover {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 24px;
-      background: #2a2a2a;
-      color: #fff;
+    .slide-01 {
+      background: #0b0d17;
     }
-    .layout-cover .cover-logo { font-family: var(--font-english); font-size: 18px; letter-spacing: 4px; }
-    .layout-cover .cover-subtitle { font-size: 18px; color: rgba(255,255,255,0.7); }
-    .layout-cover .cover-title { font-size: 56px; font-weight: var(--fw-black); text-align: center; line-height: 1.4; }
+
+    .bg-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
 
     .page-number {
       position: absolute;
       top: 32px;
-      right: 40px;
+      left: 40px;
+      width: 1200px;
+      height: 21px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
       font-family: 'Montserrat', sans-serif;
-      font-size: 14px;
-      color: rgba(255,255,255,0.5);
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 20px;
+      color: #f1f5f9;
+      text-transform: uppercase;
+    }
+
+    .logo-hellas {
+      position: absolute;
+      top: 748px;
+      left: 40px;
+      width: 1200px;
+      height: 21px;
+      display: flex;
+      align-items: center;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 21px;
+      color: #f1f5f9;
+      text-transform: capitalize;
+    }
+
+    .group480 {
+      position: absolute;
+      top: 157px;
+      left: 75px;
+      width: 1130px;
+      height: 97px;
+    }
+
+    .group480 img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .header-boxes {
+      position: absolute;
+      top: 81px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .header-box {
+      width: 350px;
+      padding: 24px 40px;
+      background: rgba(255, 255, 255, 0.3);
+      border: 1px solid #eee;
+      backdrop-filter: blur(1.5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-box-text {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 28.8px;
+      color: #111;
+      white-space: nowrap;
+    }
+
+    .sub-message-left {
+      position: absolute;
+      left: 36px;
+      top: 290.5px;
+      transform: translateY(-50%);
+      width: 245px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 28.8px;
+      color: #111;
+    }
+
+    .sub-message-left p.bold {
+      font-weight: 700;
+    }
+
+    .sub-message-right {
+      position: absolute;
+      left: 1012px;
+      top: 538px;
+      transform: translateY(-50%);
+      width: 235px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 1.4;
+      color: #111;
+    }
+
+    .sub-message-right p.bold {
+      font-weight: 700;
+    }
+
+    .key-message {
+      position: absolute;
+      top: 252px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .key-text-plain {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 900;
+      font-size: 48px;
+      letter-spacing: 0.96px;
+      color: #111;
+      line-height: 1.7;
+      white-space: nowrap;
+    }
+
+    .key-text-plain-14 {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 900;
+      font-size: 48px;
+      letter-spacing: 0.96px;
+      color: #111;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .key-highlight-dark {
+      background: #111;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key-highlight-dark .text {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 900;
+      font-size: 48px;
+      letter-spacing: 0.96px;
+      color: #f1f5f9;
+      line-height: 62.4px;
+      white-space: nowrap;
+    }
+
+    .key-highlight-dark .text .quote {
+      font-size: 30.96px;
+    }
+
+    .key-highlight-gradient {
+      background: linear-gradient(to right, #5533ff, #00aaff);
+      border-radius: 2px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key-highlight-gradient .text {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 900;
+      font-size: 48px;
+      letter-spacing: 0.96px;
+      color: #f1f5f9;
+      line-height: 62.4px;
+      white-space: nowrap;
+    }
+
+    .key-highlight-gradient .text .quote {
+      font-size: 30.96px;
+    }
+
+    .key-last-line {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 900;
+      font-size: 48px;
+      letter-spacing: 0.96px;
+      color: #111;
+      line-height: 1.4;
+      text-align: center;
+      width: 639px;
+      white-space: nowrap;
+    }
+
+    .bottom-text {
+      position: absolute;
+      top: 584px;
+      left: 352px;
+      width: 576px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+      text-align: center;
+    }
+
+    .bottom-text-sub {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 500;
+      font-size: 18px;
+      letter-spacing: 0.54px;
+      color: #666;
+      line-height: 32.4px;
+    }
+
+    .bottom-text-bold {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 800;
+      font-size: 32px;
+      color: #111;
+      line-height: 32.4px;
     }
   </style>
 </head>
 <body>
-  <div class="slide layout-cover">
-    <span class="page-number">01</span>
-    <span class="cover-logo">EARLY WORKS</span>
-    <span class="cover-subtitle">ワンクリックで増設できる、あなただけのシステム開発部</span>
-    <span class="cover-title">「Hellas（ヘラス）」<br>ご紹介資料</span>
+  <div class="slide slide-01">
+    <img class="bg-image" src="bg-main.png" alt="">
+
+    <div class="page-number">1</div>
+    <div class="logo-hellas">Hellas</div>
+
+    <div class="group480">
+      <img src="group480.svg" alt="">
+    </div>
+
+    <div class="header-boxes">
+      <div class="header-box">
+        <span class="header-box-text">時間</span>
+      </div>
+      <div class="header-box">
+        <span class="header-box-text">スキル</span>
+      </div>
+      <div class="header-box">
+        <span class="header-box-text">優秀な人材</span>
+      </div>
+    </div>
+
+    <div class="sub-message-left">
+      <p>市場は待たない。</p>
+      <p>採用には数ヶ月、育成には数年。</p>
+      <p class="bold">その間にも、競争は進み、</p>
+      <p class="bold">機会は消えていく。</p>
+    </div>
+
+    <div class="sub-message-right">
+      <p>企業が直面する本当の問題は、人材不足でも、時間不足でも、スキル不足でもない。</p>
+      <p class="bold">挑戦するための"自由"が</p>
+      <p class="bold">圧倒的に不足している。</p>
+    </div>
+
+    <div class="key-message">
+      <div class="key-row">
+        <span class="key-text-plain">その</span>
+        <div class="key-highlight-dark">
+          <span class="text"><span class="quote">"</span>足りない<span class="quote">"</span></span>
+        </div>
+        <span class="key-text-plain">は、</span>
+      </div>
+      <div class="key-row">
+        <span class="key-text-plain">あなたの</span>
+        <div class="key-highlight-gradient">
+          <span class="text"><span class="quote">"</span>やりたい<span class="quote">"</span></span>
+        </div>
+        <span class="key-text-plain-14">という</span>
+      </div>
+      <div class="key-last-line">情熱を奪う理由にならない</div>
+    </div>
+
+    <div class="bottom-text">
+      <div class="bottom-text-sub">
+        <p>"足りない"という制約を奪い、あなたの「やりたい」という情熱を、</p>
+        <p>そして、企業の輝かしい未来を、</p>
+      </div>
+      <div class="bottom-text-bold">システムという形で具現化する。</div>
+    </div>
   </div>
 </body>
 </html>
