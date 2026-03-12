@@ -3,91 +3,100 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1280">
-  <title>Slide 05 - Table of Contents</title>
+  <title>Slide 05 - 構造的な限界</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../design-system.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #ccc; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    body { background: #111; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
 
-    .layout-blue-toc {
-      background: linear-gradient(135deg, #1a5ce8 0%, #2878fc 50%, #4a9aff 100%);
-      color: #fff;
-      padding: 80px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 8px;
+    .slide-05 {
+      background: #0b0d17;
     }
-    .layout-blue-toc .toc-item {
-      display: flex;
-      align-items: baseline;
-      gap: 24px;
-      padding: 20px 0;
-      font-size: 28px;
-      font-weight: var(--fw-bold);
-      color: rgba(255,255,255,0.45);
-    }
-    .layout-blue-toc .toc-item.active { color: #fff; }
-    .layout-blue-toc .toc-number {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 36px;
-      min-width: 60px;
-    }
-    .layout-blue-toc .toc-divider { color: rgba(255,255,255,0.3); }
 
-    .page-number {
+    .bg-image {
       position: absolute;
-      top: 32px;
-      right: 40px;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 14px;
-      color: rgba(255,255,255,0.5);
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
     }
 
-    .slide-logo-white {
+    .section-number {
       position: absolute;
-      bottom: 32px;
-      left: 80px;
+      top: 33px;
+      left: 40px;
+      width: 1200px;
+      height: 21px;
+      display: flex;
+      align-items: center;
       font-family: 'Montserrat', sans-serif;
       font-weight: 700;
       font-size: 18px;
-      letter-spacing: 4px;
-      color: rgba(255,255,255,0.6);
+      line-height: 21px;
+      color: #f1f5f9;
+      text-transform: uppercase;
+    }
+
+    .page-number {
+      position: absolute;
+      top: 33px;
+      left: 40px;
+      width: 1200px;
+      height: 21px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 21px;
+      color: #f1f5f9;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    .main-content {
+      position: absolute;
+      left: 348px;
+      top: 321px;
+      width: 584px;
+      height: 159px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      color: #f1f5f9;
+      text-shadow: 0px 0px 20px rgba(0, 0, 0, 0.4);
+      letter-spacing: 6.4px;
+    }
+
+    .main-content .subtitle {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 400;
+      font-size: 44px;
+      line-height: 1.2;
+    }
+
+    .main-content .main-title {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 80px;
+      line-height: 1.2;
     }
   </style>
 </head>
 <body>
-  <div class="slide layout-blue-toc">
-    <span class="page-number">05</span>
-
-    <div class="toc-item active">
-      <span class="toc-number">01</span>
-      <span>あなたの挑戦を止めている「3つの足りない」</span>
+  <div class="slide slide-05">
+    <img class="bg-image" src="bg-slide05.png" alt="">
+    <div class="section-number">2</div>
+    <div class="page-number">5</div>
+    <div class="main-content">
+      <p class="subtitle">10年、現場で見続けてきた</p>
+      <p class="main-title">構造的な限界</p>
     </div>
-    <div class="toc-item">
-      <span class="toc-number">02</span>
-      <span>10年、現場で見続けてきた"構造的な限界"</span>
-    </div>
-    <div class="toc-item">
-      <span class="toc-number">03</span>
-      <span>AIは本当に救世主なのか？</span>
-    </div>
-    <div class="toc-item">
-      <span class="toc-number">04</span>
-      <span>開発組織を再定義するAI統治モデル「Hellas」</span>
-    </div>
-    <div class="toc-item">
-      <span class="toc-number">05</span>
-      <span>Hellasが機能する会社、機能しない会社</span>
-    </div>
-    <div class="toc-item">
-      <span class="toc-number">06</span>
-      <span>Hellas導入ステップと限定パートナー募集</span>
-    </div>
-
-    <span class="slide-logo-white">EARLY WORKS</span>
   </div>
 </body>
 </html>
