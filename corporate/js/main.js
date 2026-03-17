@@ -47,6 +47,60 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   drawBackground();
 
+  // Hero parallax — geometric elements follow mouse
+  var hero = document.querySelector('.hero');
+  var geoEls = [
+    { el: document.querySelector('.hero-ring--1'), speed: 0.12 },
+    { el: document.querySelector('.hero-ring--2'), speed: 0.18 },
+    { el: document.querySelector('.hero-ring--3'), speed: 0.28 },
+    { el: document.querySelector('.hero-grid-dots'), speed: 0.08 },
+    { el: document.querySelector('.hero-line--h'), speed: 0.06 },
+    { el: document.querySelector('.hero-line--v'), speed: 0.06 },
+    { el: document.querySelector('.hero-line--d'), speed: 0.1 },
+    { el: document.querySelector('.hero-arc'), speed: 0.15 }
+  ];
+  var geoX = 0, geoY = 0, geoTX = 0, geoTY = 0;
+
+  if (hero) {
+    hero.addEventListener('mousemove', function(e) {
+      var r = hero.getBoundingClientRect();
+      geoTX = (e.clientX - r.left - r.width * 0.5) / r.width;
+      geoTY = (e.clientY - r.top - r.height * 0.5) / r.height;
+    });
+    hero.addEventListener('mouseleave', function() {
+      geoTX = 0; geoTY = 0;
+    });
+
+    var glowEl = hero.querySelector('.hero-glow');
+
+    var prevGeoX = 0, prevGeoY = 0;
+    (function geoLoop() {
+      geoX += (geoTX - geoX) * 0.06;
+      geoY += (geoTY - geoY) * 0.06;
+      var velX = geoX - prevGeoX;
+      var velY = geoY - prevGeoY;
+      var velocity = Math.sqrt(velX * velX + velY * velY);
+      prevGeoX = geoX; prevGeoY = geoY;
+
+      for (var i = 0; i < geoEls.length; i++) {
+        var g = geoEls[i];
+        if (g.el) {
+          var dx = geoX * g.speed * 800;
+          var dy = geoY * g.speed * 800;
+          g.el.style.translate = dx + 'px ' + dy + 'px';
+        }
+      }
+
+      var glowIntensity = Math.min(velocity * 25, 0.18);
+      var glowX = (0.5 + geoX * 0.5) * 100;
+      var glowY = (0.5 + geoY * 0.5) * 100;
+      glowEl.style.opacity = glowIntensity;
+      glowEl.style.background = 'radial-gradient(circle at ' + glowX + '% ' + glowY + '%, rgba(200,220,255,0.12) 0%, transparent 50%)';
+
+      requestAnimationFrame(geoLoop);
+    })();
+  }
+
   var heroAnims = document.querySelectorAll('.hero-anim');
   heroAnims.forEach(function(el, i) {
     setTimeout(function() {
@@ -71,4 +125,23 @@ document.addEventListener('DOMContentLoaded', function() {
   window.addEventListener('scroll', function() {
     document.querySelector('nav').classList.toggle('scrolled', window.scrollY > 50);
   });
+
+  var hamburger = document.getElementById('hamburger');
+  var navLinks = document.querySelector('.nav-links');
+
+  if (hamburger && navLinks) {
+    hamburger.addEventListener('click', function() {
+      var isOpen = navLinks.classList.toggle('open');
+      hamburger.classList.toggle('active', isOpen);
+      hamburger.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    navLinks.querySelectorAll('a').forEach(function(link) {
+      link.addEventListener('click', function() {
+        navLinks.classList.remove('open');
+        hamburger.classList.remove('active');
+        hamburger.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
 });
