@@ -669,7 +669,7 @@ footer {
 
 .footer-nav-link {
   font-size: 0.75rem;
-  color: var(--light-gray);
+  color: rgba(255,255,255,0.5);
   text-decoration: none;
   letter-spacing: 0.03em;
   transition: color 0.3s;
