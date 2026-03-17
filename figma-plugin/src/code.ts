@@ -39,7 +39,7 @@ function findTextNodes(node: SceneNode): TextNode[] {
   return [];
 }
 
-const PX_PER_MM = 96 / 25.4;
+const PX_PER_MM = 72 / 25.4;
 
 figma.ui.onmessage = async (msg: { type: string; data: { outlineText: boolean; addCropMarks: boolean; bleedMm: number } }) => {
   if (msg.type !== "export") return;
@@ -63,6 +63,8 @@ figma.ui.onmessage = async (msg: { type: string; data: { outlineText: boolean; a
 
     if (addCropMarks && bleedMm > 0) {
       const bleedPx = bleedMm * PX_PER_MM;
+      clone.x = clone.x - bleedPx;
+      clone.y = clone.y - bleedPx;
       clone.resize(frame.width + bleedPx * 2, frame.height + bleedPx * 2);
       clone.clipsContent = false;
     }
@@ -70,7 +72,14 @@ figma.ui.onmessage = async (msg: { type: string; data: { outlineText: boolean; a
     const bytes = await clone.exportAsync({ format: "PDF" });
     figma.ui.postMessage({
       type: "export-complete",
-      data: { bytes: Array.from(bytes) },
+      data: {
+        bytes: Array.from(bytes),
+        fileName: frame.name,
+        trimWidthPt: frame.width,
+        trimHeightPt: frame.height,
+        bleedMm,
+        addCropMarks,
+      },
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
