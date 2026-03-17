@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Exporter</title>
   <style>
     * {
@@ -12,136 +11,34 @@
     }
 
     body {
-      width: 320px;
-      height: 400px;
-      background: #2c2c2c;
-      color: #ffffff;
+      width: 280px;
+      padding: 16px;
       font-family: Inter, system-ui, sans-serif;
       font-size: 13px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      background: #2c2c2c;
+      color: #ffffff;
     }
 
-    #header {
-      background: #1e1e1e;
-      padding: 12px 16px;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      border-bottom: 1px solid #3a3a3a;
-      flex-shrink: 0;
-    }
-
-    #main {
-      flex: 1;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      overflow-y: auto;
-    }
-
-    #frame-info {
-      background: #383838;
-      border-radius: 6px;
-      padding: 12px;
-      min-height: 52px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    #no-selection {
-      color: #888888;
-      font-size: 12px;
-    }
-
-    #selection-details {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    #frame-name {
-      font-weight: 600;
-      font-size: 13px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    #frame-size {
-      color: #aaaaaa;
-      font-size: 12px;
-    }
-
-    #options {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .checkbox-row {
+    .option {
       display: flex;
       align-items: center;
       gap: 8px;
+      margin-bottom: 12px;
       cursor: pointer;
-      user-select: none;
     }
 
-    .checkbox-row input[type="checkbox"] {
+    .option input[type="checkbox"] {
       width: 14px;
       height: 14px;
       accent-color: #0d99ff;
-      cursor: pointer;
       flex-shrink: 0;
+      cursor: pointer;
     }
 
-    .checkbox-row span {
+    .option label {
       font-size: 13px;
       line-height: 1.4;
-    }
-
-    #bleed-setting {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding-left: 22px;
-    }
-
-    #bleed-setting label {
-      font-size: 12px;
-      color: #cccccc;
-      white-space: nowrap;
-    }
-
-    #bleed-mm {
-      width: 60px;
-      background: #383838;
-      border: 1px solid #555555;
-      border-radius: 4px;
-      color: #ffffff;
-      font-family: Inter, system-ui, sans-serif;
-      font-size: 13px;
-      padding: 4px 6px;
-      text-align: right;
-      outline: none;
-    }
-
-    #bleed-mm:focus {
-      border-color: #0d99ff;
-    }
-
-    #bleed-unit {
-      font-size: 12px;
-      color: #cccccc;
-    }
-
-    #footer {
-      padding: 12px 16px;
-      border-top: 1px solid #3a3a3a;
-      flex-shrink: 0;
+      cursor: pointer;
     }
 
     #export-btn {
@@ -155,6 +52,7 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      margin-top: 4px;
       transition: background 0.15s;
     }
 
@@ -171,84 +69,32 @@
       cursor: default;
     }
 
-    #progress {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      width: 100%;
-      padding: 9px 0;
-    }
-
-    .spinner {
-      width: 16px;
-      height: 16px;
-      border: 2px solid #555555;
-      border-top-color: #0d99ff;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      flex-shrink: 0;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    #progress span {
-      font-size: 13px;
-      color: #aaaaaa;
-    }
-
-    #error-msg {
-      background: #4a2020;
-      border: 1px solid #7a3030;
-      border-radius: 4px;
-      padding: 8px 10px;
+    #status {
+      margin-top: 10px;
       font-size: 12px;
-      color: #ff8080;
+      color: #aaaaaa;
+      min-height: 16px;
       word-break: break-word;
     }
   </style>
 </head>
 <body>
-  <div id="header">AI Exporter</div>
-
-  <div id="main">
-    <div id="frame-info">
-      <p id="no-selection">フレームを選択してください</p>
-      <div id="selection-details" hidden>
-        <span id="frame-name"></span>
-        <span id="frame-size"></span>
-      </div>
-    </div>
-
-    <div id="options">
-      <label class="checkbox-row">
-        <input type="checkbox" id="outline-text" checked />
-        <span>テキストをアウトライン化する</span>
-      </label>
-
-      <label class="checkbox-row">
-        <input type="checkbox" id="add-crop-marks" checked />
-        <span>トンボを付ける</span>
-      </label>
-
-      <div id="bleed-setting">
-        <label for="bleed-mm">塗り足し</label>
-        <input type="number" id="bleed-mm" value="3" min="0" step="0.5" />
-        <span id="bleed-unit">mm</span>
-      </div>
-    </div>
-
-    <div id="error-msg" hidden></div>
+  <div class="option">
+    <input type="checkbox" id="outline-text" checked />
+    <label for="outline-text">テキストをアウトライン化する</label>
   </div>
 
-  <div id="footer">
-    <button id="export-btn">Export</button>
-    <div id="progress" hidden>
-      <div class="spinner"></div>
-      <span>書き出し中...</span>
-    </div>
+  <div class="option">
+    <input type="checkbox" id="add-crop-marks" checked />
+    <label for="add-crop-marks">トンボを付与する</label>
   </div>
+
+  <div class="option">
+    <input type="checkbox" id="add-bleed" checked />
+    <label for="add-bleed">塗り足し (3mm) を追加する</label>
+  </div>
+
+  <button id="export-btn">書き出す</button>
+  <div id="status"></div>
 </body>
 </html>
