@@ -598,6 +598,31 @@ section {
   color: var(--light-gray);
 }
 
+/* ─── Contact ─── */
+.contact {
+  position: relative;
+  z-index: 1;
+  padding: 10rem 8vw 8rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.contact-form-wrap {
+  margin-top: 3rem;
+  width: 100%;
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--dark);
+}
+
+.contact-form-wrap iframe {
+  display: block;
+  width: 100%;
+  min-height: 800px;
+  border: none;
+}
+
 /* ─── Footer ─── */
 footer {
   position: relative;
