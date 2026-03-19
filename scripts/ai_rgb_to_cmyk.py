@@ -5,8 +5,14 @@ Requirements:
     pip install pikepdf Pillow
 
 Usage:
+    # Single file:
     python ai_rgb_to_cmyk.py input.ai output.ai
     python ai_rgb_to_cmyk.py input.ai output.ai --delta-e-threshold 5.0
+
+    # Multiple files (glob pattern support):
+    python ai_rgb_to_cmyk.py *.ai --output-dir ./output/
+    python ai_rgb_to_cmyk.py "*.ai" --output-dir ./output/ --delta-e-threshold 5.0
+    python ai_rgb_to_cmyk.py a.ai b.ai c.ai --output-dir ./output/
 """
 
 # Required libraries:
@@ -16,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import glob as _glob
 import io
 import struct
 import sys
@@ -448,7 +455,12 @@ def convert_ai_rgb_to_cmyk(
     input_path: Path,
     output_path: Path,
     warn_threshold: float = DELTA_E_WARN_THRESHOLD_DEFAULT,
-) -> None:
+) -> tuple[bool, int]:
+    """Convert a single .ai file RGB→CMYK.
+
+    Returns:
+        (skipped, warning_count) — skipped=True if file was already CMYK.
+    """
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
@@ -463,7 +475,7 @@ def convert_ai_rgb_to_cmyk(
     if _is_already_cmyk(pdf):
         print("File appears to already be in CMYK. No conversion needed.")
         pdf.close()
-        return
+        return True, 0
 
     print("Loading ICC profiles...")
     cmyk_profile = _load_cmyk_profile()
@@ -493,17 +505,61 @@ def convert_ai_rgb_to_cmyk(
     else:
         print("\n✓ Conversion complete, no significant color shifts detected.")
 
+    return False, len(all_warnings)
+
 
 # ---------------------------------------------------------------------------
-# CLI
+# CLI helpers
 # ---------------------------------------------------------------------------
+
+def _resolve_output_path(input_path: Path, output_dir: Path) -> Path:
+    """Derive output path by appending _cmyk before the extension."""
+    return output_dir / f"{input_path.stem}_cmyk{input_path.suffix or '.ai'}"
+
+
+def _expand_inputs(patterns: list[str]) -> list[Path]:
+    """Expand shell-style glob patterns; non-glob strings treated as literal paths."""
+    result: list[Path] = []
+    for pattern in patterns:
+        if any(c in pattern for c in ("*", "?", "[")):
+            matched = sorted(_glob.glob(pattern))
+            result.extend(Path(p) for p in matched)
+        else:
+            result.append(Path(pattern))
+    return result
+
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Convert Illustrator (.ai) file color mode from RGB to CMYK."
+        description=(
+            "Convert Illustrator (.ai) file color mode from RGB to CMYK.\n\n"
+            "Single file:  ai_rgb_to_cmyk.py input.ai output.ai\n"
+            "Multi-file:   ai_rgb_to_cmyk.py *.ai --output-dir ./out/"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("input", type=Path, help="Input .ai file path")
-    parser.add_argument("output", type=Path, help="Output .ai file path")
+    parser.add_argument(
+        "inputs",
+        nargs="+",
+        type=str,
+        metavar="INPUT",
+        help=(
+            "Input .ai file(s) or glob pattern(s). "
+            "For single-file mode without --output-dir, provide exactly two positional "
+            "arguments: INPUT OUTPUT."
+        ),
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help=(
+            "Output directory for multi-file mode. "
+            "Each output file is named <stem>_cmyk<ext>. "
+            "Created automatically if it does not exist."
+        ),
+    )
     parser.add_argument(
         "--delta-e-threshold",
         type=float,
@@ -518,17 +574,79 @@ def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
 
-    try:
-        convert_ai_rgb_to_cmyk(args.input, args.output, args.delta_e_threshold)
-    except FileNotFoundError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+    output_dir: Path | None = args.output_dir
+
+    # --- Resolve (input_path, output_path) pairs ---
+    if output_dir is None:
+        # Single-file mode: exactly two positional arguments required.
+        if len(args.inputs) == 1:
+            print(
+                "Error: specify an output file path as a second argument, "
+                "or use --output-dir for multi-file mode.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        if len(args.inputs) > 2:
+            print(
+                "Error: multiple input files require --output-dir.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        # Exactly 2 positionals: treat as input + output
+        file_pairs = [(Path(args.inputs[0]), Path(args.inputs[1]))]
+    else:
+        # Multi-file mode: expand all patterns, derive output paths.
+        output_dir.mkdir(parents=True, exist_ok=True)
+        input_paths = _expand_inputs(args.inputs)
+        if not input_paths:
+            print("Error: no input files matched the given pattern(s).", file=sys.stderr)
+            sys.exit(1)
+        file_pairs = [(p, _resolve_output_path(p, output_dir)) for p in input_paths]
+
+    # --- Process each file ---
+    success_count = 0
+    skip_count = 0
+    total_warnings = 0
+    error_count = 0
+
+    separator = "=" * 60
+    for input_path, output_path in file_pairs:
+        if len(file_pairs) > 1:
+            print(f"\n{separator}")
+            print(f"Processing: {input_path}  →  {output_path}")
+        try:
+            skipped, warning_count = convert_ai_rgb_to_cmyk(
+                input_path, output_path, args.delta_e_threshold
+            )
+            if skipped:
+                skip_count += 1
+            else:
+                success_count += 1
+                total_warnings += warning_count
+        except FileNotFoundError as exc:
+            print(f"  Error: {exc}", file=sys.stderr)
+            error_count += 1
+        except ValueError as exc:
+            print(f"  Error: {exc}", file=sys.stderr)
+            error_count += 1
+        except RuntimeError as exc:
+            print(f"  Error: {exc}", file=sys.stderr)
+            error_count += 1
+        except Exception as exc:  # noqa: BLE001
+            print(f"  Unexpected error: {exc}", file=sys.stderr)
+            error_count += 1
+
+    # --- Summary ---
+    total = len(file_pairs)
+    print(f"\n{separator}")
+    print(f"Summary: {total} file(s) processed")
+    print(f"  ✓ Success : {success_count}")
+    print(f"  ⤼ Skipped : {skip_count}")
+    print(f"  ⚠  Warnings: {total_warnings}")
+    print(f"  ✗ Errors  : {error_count}")
+
+    if error_count > 0:
         sys.exit(1)
-    except ValueError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(2)
-    except RuntimeError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(3)
 
 
 if __name__ == "__main__":
