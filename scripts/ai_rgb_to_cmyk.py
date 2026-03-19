@@ -38,6 +38,7 @@ from PIL import Image, ImageCms
 # ---------------------------------------------------------------------------
 
 DELTA_E_WARN_THRESHOLD_DEFAULT = 5.0
+GRAY_THRESHOLD_DEFAULT = 5
 
 # sRGB built-in profile (Pillow ships this)
 SRGB_PROFILE = ImageCms.createProfile("sRGB")
@@ -150,6 +151,7 @@ def _replace_cs_in_stream(
     stream_bytes: bytes,
     transform: ImageCms.ImageCmsTransform,
     warn_threshold: float,
+    gray_threshold: int,
 ) -> tuple[bytes, list[str]]:
     """
     Parse a content stream token-by-token and replace RGB color operators
@@ -197,31 +199,44 @@ def _replace_cs_in_stream(
         # RGB fill operator: r g b rg
         if stripped == "rg" and len(pending_nums) >= 3:
             r, g, b = pending_nums[-3], pending_nums[-2], pending_nums[-1]
-            cmyk = _convert_pdf_color_values([r, g, b], transform)
-            c, m, y, k = cmyk
-            dE = _delta_e_rgb_vs_cmyk(r, g, b, c, m, y, k)
-            if dE > warn_threshold:
-                warnings.append(f"fill color RGB({r:.3f},{g:.3f},{b:.3f}) ΔE={dE:.1f}")
-            # Replace last 3 numbers + operator with CMYK
             del result[-(len(pending_nums)):]
             del pending_nums[-3:]
             flush_pending()
-            result.append(f"{c:.6f} {m:.6f} {y:.6f} {k:.6f} k")
+            if max(r, g, b) - min(r, g, b) <= gray_threshold / 255.0:
+                k = 1.0 - r
+                warnings.append(
+                    f"fill color RGB({r:.3f},{g:.3f},{b:.3f}) → gray K={k * 100:.1f}% (K-only)"
+                )
+                result.append(f"0.000000 0.000000 0.000000 {k:.6f} k")
+            else:
+                cmyk = _convert_pdf_color_values([r, g, b], transform)
+                c, m, y, k = cmyk
+                dE = _delta_e_rgb_vs_cmyk(r, g, b, c, m, y, k)
+                if dE > warn_threshold:
+                    warnings.append(f"fill color RGB({r:.3f},{g:.3f},{b:.3f}) ΔE={dE:.1f}")
+                result.append(f"{c:.6f} {m:.6f} {y:.6f} {k:.6f} k")
             i += 1
             continue
 
         # RGB stroke operator: r g b RG
         if stripped == "RG" and len(pending_nums) >= 3:
             r, g, b = pending_nums[-3], pending_nums[-2], pending_nums[-1]
-            cmyk = _convert_pdf_color_values([r, g, b], transform)
-            c, m, y, k = cmyk
-            dE = _delta_e_rgb_vs_cmyk(r, g, b, c, m, y, k)
-            if dE > warn_threshold:
-                warnings.append(f"stroke color RGB({r:.3f},{g:.3f},{b:.3f}) ΔE={dE:.1f}")
             del result[-(len(pending_nums)):]
             del pending_nums[-3:]
             flush_pending()
-            result.append(f"{c:.6f} {m:.6f} {y:.6f} {k:.6f} K")
+            if max(r, g, b) - min(r, g, b) <= gray_threshold / 255.0:
+                k = 1.0 - r
+                warnings.append(
+                    f"stroke color RGB({r:.3f},{g:.3f},{b:.3f}) → gray K={k * 100:.1f}% (K-only)"
+                )
+                result.append(f"0.000000 0.000000 0.000000 {k:.6f} K")
+            else:
+                cmyk = _convert_pdf_color_values([r, g, b], transform)
+                c, m, y, k = cmyk
+                dE = _delta_e_rgb_vs_cmyk(r, g, b, c, m, y, k)
+                if dE > warn_threshold:
+                    warnings.append(f"stroke color RGB({r:.3f},{g:.3f},{b:.3f}) ΔE={dE:.1f}")
+                result.append(f"{c:.6f} {m:.6f} {y:.6f} {k:.6f} K")
             i += 1
             continue
 
@@ -424,6 +439,7 @@ def _process_content_streams(
     pdf: pikepdf.Pdf,
     transform: ImageCms.ImageCmsTransform,
     warn_threshold: float,
+    gray_threshold: int,
 ) -> list[str]:
     warnings: list[str] = []
     for i, page in enumerate(pdf.pages):
@@ -438,7 +454,7 @@ def _process_content_streams(
 
             for stream_obj in streams:
                 raw = stream_obj.read_bytes()
-                new_raw, ws = _replace_cs_in_stream(raw, transform, warn_threshold)
+                new_raw, ws = _replace_cs_in_stream(raw, transform, warn_threshold, gray_threshold)
                 for w in ws:
                     warnings.append(f"Page {i + 1}: {w}")
                 stream_obj.write(new_raw)
@@ -455,6 +471,7 @@ def convert_ai_rgb_to_cmyk(
     input_path: Path,
     output_path: Path,
     warn_threshold: float = DELTA_E_WARN_THRESHOLD_DEFAULT,
+    gray_threshold: int = GRAY_THRESHOLD_DEFAULT,
 ) -> tuple[bool, int]:
     """Convert a single .ai file RGB→CMYK.
 
@@ -488,7 +505,7 @@ def convert_ai_rgb_to_cmyk(
     all_warnings.extend(img_warnings)
 
     print("Converting vector color operators in content streams...")
-    cs_warnings = _process_content_streams(pdf, transform, warn_threshold)
+    cs_warnings = _process_content_streams(pdf, transform, warn_threshold, gray_threshold)
     all_warnings.extend(cs_warnings)
 
     print("Patching document color space metadata...")
@@ -567,6 +584,16 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help=f"ΔE threshold for color shift warnings (default: {DELTA_E_WARN_THRESHOLD_DEFAULT})",
     )
+    parser.add_argument(
+        "--gray-threshold",
+        type=int,
+        default=GRAY_THRESHOLD_DEFAULT,
+        metavar="N",
+        help=(
+            f"Gray detection threshold 0-255: if max(R,G,B)-min(R,G,B) <= N, "
+            f"treat as gray and convert to K-only (default: {GRAY_THRESHOLD_DEFAULT})"
+        ),
+    )
     return parser
 
 
@@ -616,7 +643,7 @@ def main() -> None:
             print(f"Processing: {input_path}  →  {output_path}")
         try:
             skipped, warning_count = convert_ai_rgb_to_cmyk(
-                input_path, output_path, args.delta_e_threshold
+                input_path, output_path, args.delta_e_threshold, args.gray_threshold
             )
             if skipped:
                 skip_count += 1

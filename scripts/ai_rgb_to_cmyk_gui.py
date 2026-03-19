@@ -21,7 +21,7 @@ _SCRIPT_DIR = Path(__file__).parent
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
-from ai_rgb_to_cmyk import DELTA_E_WARN_THRESHOLD_DEFAULT, convert_ai_rgb_to_cmyk
+from ai_rgb_to_cmyk import DELTA_E_WARN_THRESHOLD_DEFAULT, GRAY_THRESHOLD_DEFAULT, convert_ai_rgb_to_cmyk
 
 
 # ---------------------------------------------------------------------------
@@ -105,6 +105,16 @@ class App(tk.Tk):
         )
         self._delta_e_entry.pack(side=tk.LEFT)
 
+        ttk.Label(thresh_frame, text="Gray Threshold (0-255):").pack(side=tk.LEFT, padx=(12, 6))
+
+        self._gray_threshold_var = tk.StringVar(value=str(GRAY_THRESHOLD_DEFAULT))
+        vcmd_int = (self.register(self._validate_int), "%P")
+        self._gray_threshold_entry = ttk.Entry(
+            thresh_frame, textvariable=self._gray_threshold_var, width=6,
+            validate="key", validatecommand=vcmd_int
+        )
+        self._gray_threshold_entry.pack(side=tk.LEFT)
+
         # --- Progress ---
         progress_frame = ttk.Frame(self)
         progress_frame.pack(fill=tk.X, **pad)
@@ -140,6 +150,16 @@ class App(tk.Tk):
     # ------------------------------------------------------------------
     # Validation
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _validate_int(value: str) -> bool:
+        if value == "":
+            return True
+        try:
+            int(value)
+            return True
+        except ValueError:
+            return False
 
     @staticmethod
     def _validate_float(value: str) -> bool:
@@ -186,6 +206,12 @@ class App(tk.Tk):
         except ValueError:
             return DELTA_E_WARN_THRESHOLD_DEFAULT
 
+    def _get_gray_threshold(self) -> int:
+        try:
+            return int(self._gray_threshold_var.get())
+        except ValueError:
+            return GRAY_THRESHOLD_DEFAULT
+
     def _start_conversion(self) -> None:
         if self._running:
             return
@@ -206,12 +232,13 @@ class App(tk.Tk):
         self._clear_log()
 
         delta_e = self._get_delta_e()
+        gray_threshold = self._get_gray_threshold()
         files = list(self._selected_files)
         output_dir = self._output_dir
 
         thread = threading.Thread(
             target=self._conversion_worker,
-            args=(files, output_dir, delta_e),
+            args=(files, output_dir, delta_e, gray_threshold),
             daemon=True,
         )
         thread.start()
@@ -221,6 +248,7 @@ class App(tk.Tk):
         files: list[Path],
         output_dir: Path,
         delta_e: float,
+        gray_threshold: int,
     ) -> None:
         total = len(files)
         success_count = 0
@@ -244,7 +272,7 @@ class App(tk.Tk):
                 output_path = output_dir / f"{input_path.stem}_cmyk{input_path.suffix or '.ai'}"
                 try:
                     skipped, warning_count = convert_ai_rgb_to_cmyk(
-                        input_path, output_path, delta_e
+                        input_path, output_path, delta_e, gray_threshold
                     )
                     if skipped:
                         skip_count += 1
