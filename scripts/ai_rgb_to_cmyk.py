@@ -181,11 +181,27 @@ def _replace_cs_in_stream(
         except ValueError:
             return False
 
+    in_text_block = False
+
     while i < len(tokens):
         tok = tokens[i]
         stripped = tok.strip()
 
         if not stripped:
+            result.append(tok)
+            i += 1
+            continue
+
+        if stripped == "BT":
+            in_text_block = True
+            flush_pending()
+            result.append(tok)
+            i += 1
+            continue
+
+        if stripped == "ET":
+            in_text_block = False
+            flush_pending()
             result.append(tok)
             i += 1
             continue
@@ -202,10 +218,10 @@ def _replace_cs_in_stream(
             del result[-(len(pending_nums)):]
             del pending_nums[-3:]
             flush_pending()
-            if max(r, g, b) - min(r, g, b) <= gray_threshold / 255.0:
+            if in_text_block and max(r, g, b) - min(r, g, b) <= gray_threshold / 255.0:
                 k = 1.0 - r
                 warnings.append(
-                    f"fill color RGB({r:.3f},{g:.3f},{b:.3f}) → gray K={k * 100:.1f}% (K-only)"
+                    f"text fill color RGB({r:.3f},{g:.3f},{b:.3f}) → gray K={k * 100:.1f}% (K-only)"
                 )
                 result.append(f"0.000000 0.000000 0.000000 {k:.6f} k")
             else:
@@ -224,10 +240,10 @@ def _replace_cs_in_stream(
             del result[-(len(pending_nums)):]
             del pending_nums[-3:]
             flush_pending()
-            if max(r, g, b) - min(r, g, b) <= gray_threshold / 255.0:
+            if in_text_block and max(r, g, b) - min(r, g, b) <= gray_threshold / 255.0:
                 k = 1.0 - r
                 warnings.append(
-                    f"stroke color RGB({r:.3f},{g:.3f},{b:.3f}) → gray K={k * 100:.1f}% (K-only)"
+                    f"text stroke color RGB({r:.3f},{g:.3f},{b:.3f}) → gray K={k * 100:.1f}% (K-only)"
                 )
                 result.append(f"0.000000 0.000000 0.000000 {k:.6f} K")
             else:
