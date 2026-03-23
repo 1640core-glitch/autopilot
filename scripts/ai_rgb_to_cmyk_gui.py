@@ -24,7 +24,11 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, scrolledtext, ttk
 
-_SCRIPT_DIR = Path(__file__).parent
+import sys
+if getattr(sys, 'frozen', False):
+    _SCRIPT_DIR = Path(sys._MEIPASS)
+else:
+    _SCRIPT_DIR = Path(__file__).parent
 _AI_JSX_PATH = _SCRIPT_DIR / "ai_rgb_to_cmyk.jsx"
 _PS_JSX_PATH = _SCRIPT_DIR / "ps_convert_cmyk.jsx"
 
