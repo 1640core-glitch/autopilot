@@ -18,6 +18,7 @@ export function IssueDetailPage() {
   const [commentText, setCommentText] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
@@ -120,7 +121,7 @@ export function IssueDetailPage() {
                   Reject
                 </button>
                 <button
-                  onClick={handleApprove}
+                  onClick={() => setShowApproveDialog(true)}
                   disabled={actionLoading}
                   className="px-3 py-1 rounded-md text-[14px] font-medium bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-40 transition-colors"
                 >
@@ -255,6 +256,34 @@ export function IssueDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Approve dialog */}
+      {showApproveDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={() => setShowApproveDialog(false)}>
+          <div className="absolute inset-0 bg-(--color-overlay)" />
+          <div
+            className="relative bg-(--color-card) border border-(--color-border) rounded-xl p-6 w-full max-w-md shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-sm font-semibold text-(--color-text-primary) mb-3">このイシューをクローズしますか?</h3>
+            <div className="flex justify-end gap-2 mt-3">
+              <button
+                onClick={() => setShowApproveDialog(false)}
+                className="px-3 py-1.5 rounded-md text-[14px] text-(--color-text-secondary) hover:bg-(--color-surface-hover) transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => { setShowApproveDialog(false); handleApprove(); }}
+                disabled={actionLoading}
+                className="px-3 py-1.5 rounded-md text-[14px] font-medium bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-40 transition-colors"
+              >
+                Approve
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Reject dialog */}
       {showRejectDialog && (
