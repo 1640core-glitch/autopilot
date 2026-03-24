@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { useAppStore } from '../store/app.ts';
 import { useIssueStore } from '../store/issues.ts';
 import { StatusBadge } from '../components/StatusBadge.tsx';
@@ -11,6 +11,15 @@ const STATUSES: (IssueStatus | null)[] = [null, 'review', 'assigned', 'pending',
 export function IssueListPage() {
   const { searchQuery, setSearchQuery, selectedStatus, setSelectedStatus, setSelectedIssueId } = useAppStore();
   const { issues, total, loading, error, changedIds, page, pageSize, loadIssues, setPage, setPageSize } = useIssueStore();
+
+  const [inputValue, setInputValue] = useState(searchQuery);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchQuery(inputValue);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [inputValue, setSearchQuery]);
 
   useEffect(() => {
     loadIssues({ search: searchQuery, status: selectedStatus });
@@ -49,8 +58,8 @@ export function IssueListPage() {
         <div className="relative">
           <input
             type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
             placeholder="Filter issues..."
             className="w-48 px-2.5 py-1 rounded-md text-[14px] bg-(--color-surface) border border-(--color-border) text-(--color-text-primary) placeholder-(--color-text-tertiary) outline-none focus:border-(--color-accent)"
           />
