@@ -97,6 +97,9 @@ export async function fetchIssuesByAgentTypes(
 }
 
 export async function fetchIssue(id: string): Promise<Issue | null> {
+  if (!Number.isInteger(Number(id))) {
+    throw new Error(`Invalid id: ${id}`);
+  }
   const result = await executeQuery<Record<string, string>[]>(
     `SELECT * FROM issues WHERE id = ${id}`
   );
@@ -107,6 +110,9 @@ export async function fetchIssue(id: string): Promise<Issue | null> {
 }
 
 export async function fetchComments(issueId: string): Promise<IssueComment[]> {
+  if (!Number.isInteger(Number(issueId))) {
+    throw new Error(`Invalid issueId: ${issueId}`);
+  }
   const result = await executeQuery<Record<string, string>[]>(
     `SELECT * FROM issue_comments WHERE issue_id = ${issueId} ORDER BY created_at ASC`
   );
@@ -117,6 +123,9 @@ export async function fetchComments(issueId: string): Promise<IssueComment[]> {
 }
 
 export async function updateIssueStatus(id: string, status: IssueStatus): Promise<void> {
+  if (!Number.isInteger(Number(id))) {
+    throw new Error(`Invalid id: ${id}`);
+  }
   const result = await executeQuery(
     `UPDATE issues SET status = '${escapeString(status)}' WHERE id = ${id}`
   );
@@ -126,6 +135,9 @@ export async function updateIssueStatus(id: string, status: IssueStatus): Promis
 }
 
 export async function addComment(issueId: string, body: string): Promise<string> {
+  if (!Number.isInteger(Number(issueId))) {
+    throw new Error(`Invalid issueId: ${issueId}`);
+  }
   const result = await executeQuery(
     `INSERT INTO issue_comments (issue_id, body) VALUES (${issueId}, '${escapeString(body)}')`
   );
@@ -152,6 +164,9 @@ export async function createIssue(params: CreateParams): Promise<string> {
   let values = `'${escapeString(params.title)}', '${escapeString(params.body)}', '${escapeString(params.workingDir)}', '${escapeString(status)}', '${escapeString(agentType)}'`;
 
   if (params.parentId) {
+    if (!Number.isInteger(Number(params.parentId))) {
+      throw new Error(`Invalid parentId: ${params.parentId}`);
+    }
     columns += ', parent_id';
     values += `, ${params.parentId}`;
   }
@@ -166,6 +181,9 @@ export async function createIssue(params: CreateParams): Promise<string> {
 }
 
 export async function fetchChildIssues(parentId: string): Promise<Issue[]> {
+  if (!Number.isInteger(Number(parentId))) {
+    throw new Error(`Invalid parentId: ${parentId}`);
+  }
   const result = await executeQuery<Record<string, string>[]>(
     `SELECT * FROM issues WHERE parent_id = ${parentId} ORDER BY id ASC`
   );
