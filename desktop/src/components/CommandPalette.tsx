@@ -103,6 +103,8 @@ export function CommandPalette() {
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh]" onClick={close}>
       <div className="absolute inset-0 bg-(--color-overlay)" />
       <div
+        role="dialog"
+        aria-label="Command palette"
         className="relative w-full max-w-lg bg-(--color-card) border border-(--color-border) rounded-xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >

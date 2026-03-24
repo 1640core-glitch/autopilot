@@ -262,6 +262,8 @@ export function IssueDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={() => setShowApproveDialog(false)}>
           <div className="absolute inset-0 bg-(--color-overlay)" />
           <div
+            role="dialog"
+            aria-label="Approve issue"
             className="relative bg-(--color-card) border border-(--color-border) rounded-xl p-6 w-full max-w-md shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -290,6 +292,8 @@ export function IssueDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={() => setShowRejectDialog(false)}>
           <div className="absolute inset-0 bg-(--color-overlay)" />
           <div
+            role="dialog"
+            aria-label="Reject issue"
             className="relative bg-(--color-card) border border-(--color-border) rounded-xl p-6 w-full max-w-md shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >

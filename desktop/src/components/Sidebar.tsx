@@ -128,7 +128,7 @@ export function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 py-2 px-2 space-y-0.5">
+      <nav role="navigation" aria-label="Main navigation" className="flex-1 py-2 px-2 space-y-0.5">
         {NAV_ITEMS.map((item) => {
           const active = activePage === item.id;
           return (

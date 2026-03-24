@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isPermissionGranted, requestPermission, sendNotification, registerActionTypes, onAction } from '@tauri-apps/plugin-notification';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { CommandPalette } from './components/CommandPalette.tsx';
@@ -54,9 +55,10 @@ export function App() {
     showIssueForm,
     selectedIssueId,
   } = useAppStore();
-  const { loadIssues } = useIssueStore();
-  const { autoRefresh, refreshInterval } = useSettingsStore();
+  const { loadIssues, changedIds, issues } = useIssueStore();
+  const { autoRefresh, refreshInterval, notificationsEnabled } = useSettingsStore();
   const refreshTimerRef = useRef<number | null>(null);
+  const pendingReviewIdsRef = useRef<string[]>([]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -134,6 +136,62 @@ export function App() {
     };
   }, [autoRefresh, refreshInterval, loadIssues]);
 
+  // Setup notification action listener
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
+
+    async function setup() {
+      try {
+        await registerActionTypes([{
+          id: 'hellas-review',
+          actions: [{ id: 'open', title: 'Open', foreground: true }],
+        }]);
+        const listener = await onAction(() => {
+          const issueId = pendingReviewIdsRef.current[0];
+          setActivePage('issues');
+          if (issueId) setSelectedIssueId(issueId);
+        });
+        unlisten = () => listener.unregister();
+      } catch { /* not in Tauri context */ }
+    }
+
+    setup();
+    return () => { unlisten?.(); };
+  }, [setActivePage, setSelectedIssueId]);
+
+  // Send notifications when issues change to review
+  useEffect(() => {
+    if (changedIds.size === 0 || !notificationsEnabled) return;
+
+    const reviewIssues = issues.filter(
+      (issue) => changedIds.has(issue.id) && issue.status === 'review',
+    );
+    if (reviewIssues.length === 0) return;
+
+    pendingReviewIdsRef.current = reviewIssues.map((i) => i.id);
+
+    async function notify() {
+      try {
+        let granted = await isPermissionGranted();
+        if (!granted) {
+          const permission = await requestPermission();
+          granted = permission === 'granted';
+        }
+        if (!granted) return;
+
+        for (const issue of reviewIssues) {
+          sendNotification({
+            title: 'Review Ready',
+            body: `#${issue.id} ${issue.title}`,
+            actionTypeId: 'hellas-review',
+          });
+        }
+      } catch { /* not in Tauri context */ }
+    }
+
+    notify();
+  }, [changedIds, issues, notificationsEnabled]);
+
   // Initial load
   useEffect(() => {
     loadIssues();
@@ -144,7 +202,7 @@ export function App() {
       <Sidebar />
       <div className="flex flex-col flex-1 min-w-0">
         <TopBar />
-        <main className="flex-1 overflow-hidden">
+        <main role="main" className="flex-1 overflow-hidden">
           <PageContent />
         </main>
       </div>
