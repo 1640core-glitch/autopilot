@@ -1,38 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useAppStore } from '../store/app.ts';
 import { useIssueStore } from '../store/issues.ts';
 import { StatusBadge } from '../components/StatusBadge.tsx';
 import { formatRelative } from '../utils/date.ts';
 import { STATUS_LABELS, getStatusColor } from '../utils/status.ts';
-import type { Issue, IssueStatus } from '../types/issue.ts';
-import { fetchIssues } from '../api/issues.ts';
+import type { IssueStatus } from '../types/issue.ts';
 
 const STAT_STATUSES: IssueStatus[] = ['review', 'assigned', 'pending', 'suspended', 'backlog', 'closed'];
 
 export function DashboardPage() {
   const { setActivePage, navigateToIssue } = useAppStore();
-  const { loadIssues } = useIssueStore();
-  const [allIssues, setAllIssues] = useState<Issue[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { allIssues, allIssuesLoading, loadAllIssues } = useIssueStore();
 
   useEffect(() => {
-    (async () => {
-      try {
-        const result = await fetchIssues({ limit: 500 });
-        setAllIssues(result.issues);
-      } catch {
-        // ignore
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+    loadAllIssues();
+  }, [loadAllIssues]);
 
   const countByStatus = (status: IssueStatus) => allIssues.filter((i) => i.status === status).length;
   const reviewIssues = allIssues.filter((i) => i.status === 'review').slice(0, 5);
   const recentIssues = [...allIssues].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 8);
 
-  if (loading) {
+  if (allIssuesLoading) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="w-5 h-5 border-2 border-(--color-accent) border-t-transparent rounded-full animate-spin" />
@@ -125,7 +113,7 @@ export function DashboardPage() {
             + New Issue
           </button>
           <button
-            onClick={() => { loadIssues(); }}
+            onClick={() => { loadAllIssues(); }}
             className="px-4 py-2 rounded-md text-[14px] text-(--color-text-secondary) bg-(--color-surface) hover:bg-(--color-surface-hover) border border-(--color-border) transition-colors"
           >
             Refresh All

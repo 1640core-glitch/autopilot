@@ -26,6 +26,10 @@ interface IssueStore {
   childIssues: Issue[];
   detailLoading: boolean;
 
+  // Dashboard
+  allIssues: Issue[];
+  allIssuesLoading: boolean;
+
   // Actions
   loadIssues: (params?: {
     page?: number;
@@ -34,6 +38,7 @@ interface IssueStore {
     status?: IssueStatus | null;
     isBackground?: boolean;
   }) => Promise<void>;
+  loadAllIssues: () => Promise<void>;
   loadIssueDetail: (id: string) => Promise<void>;
   setPage: (page: number) => void;
   setPageSize: (size: number) => void;
@@ -55,6 +60,9 @@ export const useIssueStore = create<IssueStore>()((set, get) => ({
   selectedComments: [],
   childIssues: [],
   detailLoading: false,
+
+  allIssues: [],
+  allIssuesLoading: false,
 
   loadIssues: async (params) => {
     const state = get();
@@ -105,6 +113,16 @@ export const useIssueStore = create<IssueStore>()((set, get) => ({
         error: e instanceof Error ? e.message : 'Failed to load issues',
         loading: false,
       });
+    }
+  },
+
+  loadAllIssues: async () => {
+    set({ allIssuesLoading: true });
+    try {
+      const result = await fetchIssues({ limit: 500 });
+      set({ allIssues: result.issues, allIssuesLoading: false });
+    } catch {
+      set({ allIssuesLoading: false });
     }
   },
 
