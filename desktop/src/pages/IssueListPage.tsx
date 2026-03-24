@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppStore } from '../store/app.ts';
 import { useIssueStore } from '../store/issues.ts';
 import { StatusBadge } from '../components/StatusBadge.tsx';
@@ -13,6 +13,7 @@ export function IssueListPage() {
   const { issues, total, loading, error, changedIds, page, pageSize, loadIssues, setPage, setPageSize } = useIssueStore();
 
   const [inputValue, setInputValue] = useState(searchQuery);
+  const [focusedIndex, setFocusedIndex] = useState(-1);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -25,16 +26,33 @@ export function IssueListPage() {
     loadIssues({ search: searchQuery, status: selectedStatus });
   }, [loadIssues, searchQuery, selectedStatus, page, pageSize]);
 
+  useEffect(() => {
+    setFocusedIndex(-1);
+  }, [issues]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (e.key === 'j' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setFocusedIndex(prev => Math.min(prev + 1, issues.length - 1));
+      } else if (e.key === 'k' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setFocusedIndex(prev => Math.max(prev - 1, 0));
+      } else if (e.key === 'Enter') {
+        if (focusedIndex >= 0 && focusedIndex < issues.length) {
+          setSelectedIssueId(issues[focusedIndex].id);
+        }
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [issues, focusedIndex, setSelectedIssueId]);
+
   const totalPages = Math.ceil(total / pageSize);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'j' && !e.metaKey && !e.ctrlKey) {
-      // Could implement row navigation
-    }
-  }, []);
-
   return (
-    <div className="flex flex-col h-full" onKeyDown={handleKeyDown}>
+    <div className="flex flex-col h-full">
       {/* Filters bar */}
       <div className="flex items-center gap-2 px-4 py-2 border-b border-(--color-border)">
         {/* Status filters */}
@@ -92,13 +110,13 @@ export function IssueListPage() {
               </tr>
             </thead>
             <tbody>
-              {issues.map((issue) => (
+              {issues.map((issue, index) => (
                 <tr
                   key={issue.id}
                   onClick={() => setSelectedIssueId(issue.id)}
                   className={`border-b border-(--color-border-subtle) cursor-pointer transition-colors hover:bg-(--color-surface-hover) ${
                     changedIds.has(issue.id) ? 'status-changed' : ''
-                  }`}
+                  } ${index === focusedIndex ? 'bg-(--color-surface-hover)' : ''}`}
                 >
                   <td className="px-4 py-2 text-[14px] text-(--color-text-tertiary) font-mono">
                     {issue.id}
