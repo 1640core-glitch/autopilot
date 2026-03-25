@@ -1,6 +1,6 @@
 {
-  "name": "Image Downloader",
-  "id": "figma-image-downloader",
+  "name": "Image Download",
+  "id": "figma-image-download",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",

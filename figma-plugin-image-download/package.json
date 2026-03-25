@@ -1,5 +1,5 @@
 {
-  "name": "figma-image-downloader",
+  "name": "figma-plugin-image-download",
   "version": "0.1.0",
   "scripts": {
     "build": "node esbuild.config.mjs"
