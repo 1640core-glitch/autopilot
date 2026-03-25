@@ -1,0 +1,118 @@
+figma.showUI(__html__, { width: 320, height: 360, title: 'Image Downloader' });
+
+function getSelectedFrames(): FrameNode[] {
+  var frames: FrameNode[] = [];
+  for (var i = 0; i < figma.currentPage.selection.length; i++) {
+    var n = figma.currentPage.selection[i];
+    if (n.type === 'FRAME' || n.type === 'COMPONENT') {
+      frames.push(n as FrameNode);
+    }
+  }
+  return frames;
+}
+
+function sendSelectionInfo(): void {
+  var frames = getSelectedFrames();
+  if (frames.length > 0) {
+    var names: string[] = [];
+    for (var i = 0; i < frames.length; i++) names.push(frames[i].name);
+    figma.ui.postMessage({ type: 'selection', count: frames.length, names: names });
+  } else {
+    figma.ui.postMessage({ type: 'no-selection' });
+  }
+}
+
+sendSelectionInfo();
+figma.on('selectionchange', sendSelectionInfo);
+
+interface ImageInfo {
+  hash: string;
+  nodeName: string;
+  frameName: string;
+}
+
+function collectImageFills(node: SceneNode, frameName: string, result: ImageInfo[]): void {
+  if (!node.visible) return;
+
+  if ('fills' in node) {
+    var fills = (node as GeometryMixin).fills;
+    if (Array.isArray(fills)) {
+      for (var i = 0; i < fills.length; i++) {
+        if (fills[i].type === 'IMAGE' && fills[i].visible !== false) {
+          var imgFill = fills[i] as ImagePaint;
+          if (imgFill.imageHash) {
+            result.push({
+              hash: imgFill.imageHash,
+              nodeName: node.name,
+              frameName: frameName,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  if ('children' in node) {
+    var children = (node as FrameNode).children;
+    for (var c = 0; c < children.length; c++) {
+      collectImageFills(children[c], frameName, result);
+    }
+  }
+}
+
+figma.ui.onmessage = async function (msg: any) {
+  if (msg.type !== 'export-images') return;
+
+  var frames = getSelectedFrames();
+  if (frames.length === 0) {
+    figma.ui.postMessage({ type: 'error', message: 'フレームを選択してください' });
+    return;
+  }
+
+  try {
+    var allImages: ImageInfo[] = [];
+    for (var fi = 0; fi < frames.length; fi++) {
+      collectImageFills(frames[fi], frames[fi].name, allImages);
+    }
+
+    var seenInFrame: Record<string, boolean> = {};
+    var uniqueImages: ImageInfo[] = [];
+    for (var ui = 0; ui < allImages.length; ui++) {
+      var key = allImages[ui].frameName + '::' + allImages[ui].hash;
+      if (!seenInFrame[key]) {
+        seenInFrame[key] = true;
+        uniqueImages.push(allImages[ui]);
+      }
+    }
+
+    figma.ui.postMessage({
+      type: 'image-export-start',
+      total: uniqueImages.length,
+    });
+
+    for (var ii = 0; ii < uniqueImages.length; ii++) {
+      var info = uniqueImages[ii];
+      figma.ui.postMessage({
+        type: 'progress',
+        message: '画像取得中... (' + (ii + 1) + '/' + uniqueImages.length + ') ' + info.nodeName,
+      });
+
+      var image = figma.getImageByHash(info.hash);
+      if (image) {
+        var bytes = await image.getBytesAsync();
+        figma.ui.postMessage({
+          type: 'image-data',
+          data: bytes,
+          hash: info.hash,
+          nodeName: info.nodeName,
+          frameName: info.frameName,
+        });
+      }
+    }
+
+    figma.ui.postMessage({ type: 'image-export-done' });
+  } catch (error) {
+    var errMsg = error instanceof Error ? error.message : String(error);
+    figma.ui.postMessage({ type: 'error', message: errMsg });
+  }
+};
