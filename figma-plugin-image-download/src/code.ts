@@ -1,4 +1,4 @@
-figma.showUI(__html__, { width: 320, height: 360, title: 'Image Downloader' });
+figma.showUI(__html__, { width: 360, height: 380, title: 'Image Download' });
 
 function getSelectedFrames(): FrameNode[] {
   var frames: FrameNode[] = [];

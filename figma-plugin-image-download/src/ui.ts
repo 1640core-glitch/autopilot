@@ -5,13 +5,22 @@ var statusEl = document.getElementById('status') as HTMLElement;
 var selectionInfoEl = document.getElementById('selection-info') as HTMLElement;
 var progressBar = document.getElementById('progress-bar') as HTMLElement;
 var progressBarFill = document.getElementById('progress-bar-fill') as HTMLElement;
-var formatSelect = document.getElementById('format-select') as HTMLSelectElement;
 var qualityRow = document.getElementById('quality-row') as HTMLElement;
 var qualityInput = document.getElementById('quality-input') as HTMLInputElement;
 var qualityDisplay = document.getElementById('quality-display') as HTMLElement;
 
-formatSelect.addEventListener('change', function () {
-  qualityRow.style.display = formatSelect.value === 'jpg' ? 'flex' : 'none';
+function getSelectedFormat(): 'original' | 'png' | 'jpg' {
+  var radios = document.querySelectorAll('input[name="format"]') as NodeListOf<HTMLInputElement>;
+  for (var i = 0; i < radios.length; i++) {
+    if (radios[i].checked) return radios[i].value as 'original' | 'png' | 'jpg';
+  }
+  return 'original';
+}
+
+document.querySelectorAll('input[name="format"]').forEach(function (radio) {
+  (radio as HTMLInputElement).addEventListener('change', function () {
+    qualityRow.style.display = getSelectedFormat() === 'jpg' ? 'flex' : 'none';
+  });
 });
 
 qualityInput.addEventListener('input', function () {
@@ -26,7 +35,7 @@ exportBtn.addEventListener('click', function () {
   progressBarFill.style.width = '0%';
   imageQueue = [];
   imageTotal = 0;
-  currentFormat = formatSelect.value as 'original' | 'png' | 'jpg';
+  currentFormat = getSelectedFormat();
   currentQuality = parseFloat(qualityInput.value);
   parent.postMessage(
     { pluginMessage: { type: 'export-images', format: currentFormat, quality: currentQuality } },
@@ -70,7 +79,7 @@ function detectExtension(data: Uint8Array): string {
   if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) {
     return '.jpg';
   }
-  return '.bin';
+  return '.png';
 }
 
 async function convertImage(
