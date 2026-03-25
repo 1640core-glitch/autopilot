@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { isPermissionGranted, requestPermission, sendNotification, registerActionTypes, onAction } from '@tauri-apps/plugin-notification';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { CommandPalette } from './components/CommandPalette.tsx';
@@ -13,6 +14,7 @@ import { BoardPage } from './pages/BoardPage.tsx';
 import { TreePage } from './pages/TreePage.tsx';
 import { WorkerStatusPage } from './pages/WorkerStatusPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
+import { ProjectsPage } from './pages/ProjectsPage.tsx';
 import { useAppStore } from './store/app.ts';
 import { useIssueStore } from './store/issues.ts';
 import { useSettingsStore } from './store/settings.ts';
@@ -36,6 +38,8 @@ function PageContent() {
       return <BoardPage />;
     case 'tree':
       return <TreePage />;
+    case 'projects':
+      return <ProjectsPage />;
     case 'workers':
       return <WorkerStatusPage />;
     case 'settings':
@@ -100,6 +104,7 @@ export function App() {
         case 'i': setActivePage('issues'); break;
         case 'b': setActivePage('board'); break;
         case 't': setActivePage('tree'); break;
+        case 'p': setActivePage('projects'); break;
         case 'w': setActivePage('workers'); break;
         case ',': setActivePage('settings'); break;
         case 'c': setShowIssueForm(true); break;
@@ -202,8 +207,10 @@ export function App() {
       <Sidebar />
       <div className="flex flex-col flex-1 min-w-0">
         <TopBar />
-        <main role="main" className="flex-1 overflow-hidden">
-          <PageContent />
+        <main className="flex-1 overflow-hidden">
+          <ErrorBoundary>
+            <PageContent />
+          </ErrorBoundary>
         </main>
       </div>
 
