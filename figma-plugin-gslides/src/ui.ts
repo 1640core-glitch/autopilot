@@ -185,11 +185,11 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
           : 'top';
 
         // Build text runs from segments for rich text support
-        const hasMultipleStyles = el.segments && el.segments.length > 1;
+        const hasMultipleStyles = el.segments && el.segments.length >= 1;
 
         const textOpts: any = {
           x, y, w, h,
-          fit: 'resize',
+          autoFit: false,
           align: el.align as any,
           valign,
           wrap: false,

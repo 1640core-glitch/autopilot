@@ -282,9 +282,10 @@ function getConnectorEndpointPos(endpoint: any, frameBbox: Rect): { x: number; y
   return null;
 }
 
-function estimateTextWidth(chars: string, fontSizePx: number): number {
+function estimateTextWidth(chars: string, fontSizePx: number, isBold: boolean): number {
   const lines = chars.split('\n');
   let maxW = 0;
+  const boldFactor = isBold ? 1.1 : 1.0;
   for (const line of lines) {
     let lw = 0;
     for (const ch of line) {
@@ -293,11 +294,58 @@ function estimateTextWidth(chars: string, fontSizePx: number): number {
                     (cp >= 0xF900 && cp <= 0xFAFF) ||
                     (cp >= 0xFF00 && cp <= 0xFFEF) ||
                     (cp >= 0x20000 && cp <= 0x2A6DF);
-      lw += isCJK ? fontSizePx : fontSizePx * 0.55;
+      lw += isCJK ? fontSizePx * 1.05 : fontSizePx * 0.62;
     }
     if (lw > maxW) maxW = lw;
   }
-  return maxW;
+  return maxW * boldFactor * 1.05; // 5% safety buffer
+}
+
+interface GradientStop {
+  color: RGBColor;
+  position: number;
+}
+
+function extractGradientStops(fills: readonly Paint[]): GradientStop[] | null {
+  for (const f of fills) {
+    if (f.visible === false) continue;
+    if (f.type === 'GRADIENT_LINEAR' || f.type === 'GRADIENT_RADIAL'
+      || f.type === 'GRADIENT_ANGULAR' || f.type === 'GRADIENT_DIAMOND') {
+      try {
+        const gf = f as GradientPaint;
+        if (!gf.gradientStops || !Array.isArray(gf.gradientStops)) continue;
+        return gf.gradientStops.map(s => ({
+          color: { r: s.color.r, g: s.color.g, b: s.color.b, a: s.color.a },
+          position: s.position,
+        }));
+      } catch (e) { continue; }
+    }
+  }
+  return null;
+}
+
+function interpolateColor(stops: GradientStop[], t: number): RGBColor {
+  if (stops.length === 0) return { r: 0, g: 0, b: 0, a: 1 };
+  if (stops.length === 1) return stops[0].color;
+  const clamped = Math.max(0, Math.min(1, t));
+  // Find the two stops to interpolate between
+  let low = stops[0];
+  let high = stops[stops.length - 1];
+  for (let i = 0; i < stops.length - 1; i++) {
+    if (clamped >= stops[i].position && clamped <= stops[i + 1].position) {
+      low = stops[i];
+      high = stops[i + 1];
+      break;
+    }
+  }
+  const range = high.position - low.position;
+  const factor = range > 0 ? (clamped - low.position) / range : 0;
+  return {
+    r: low.color.r + (high.color.r - low.color.r) * factor,
+    g: low.color.g + (high.color.g - low.color.g) * factor,
+    b: low.color.b + (high.color.b - low.color.b) * factor,
+    a: low.color.a + (high.color.a - low.color.a) * factor,
+  };
 }
 
 function isIconFont(family: string): boolean {
@@ -342,11 +390,115 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       return;
     }
 
-    // Gradient or non-solid fills cannot be reproduced as PPTX text color → export as image
+    // Gradient fills: create per-character color segments (pseudo-gradient)
+    // Check both node-level fills and per-character fills (figma.mixed case)
+    let gradientStops: GradientStop[] | null = null;
     const textFills = t.fills;
     if (Array.isArray(textFills) && textFills.length > 0) {
-      const visibleFills = (textFills as Paint[]).filter((f: Paint) => f.visible !== false);
-      if (visibleFills.length > 0 && visibleFills.some((f: Paint) => f.type !== 'SOLID')) {
+      gradientStops = extractGradientStops(textFills as readonly Paint[]);
+    } else if (textFills === figma.mixed) {
+      // Per-character fills: check first character for gradient
+      if (t.characters.length > 0) {
+        try {
+          const charFills = t.getRangeFills(0, 1);
+          if (Array.isArray(charFills) && charFills.every(f => f && typeof f === 'object' && 'type' in f)) {
+            gradientStops = extractGradientStops(charFills as readonly Paint[]);
+          }
+        } catch (e) { /* skip */ }
+      }
+    }
+    if (gradientStops && gradientStops.length >= 2) {
+      // Build per-character segments with interpolated colors
+      const fontSize = t.fontSize === figma.mixed ? 12 : (t.fontSize as number);
+      const fontName = t.fontName === figma.mixed
+        ? { family: 'Arial', style: 'Regular' }
+        : (t.fontName as FontName);
+      const bold = isBoldStyle(fontName.style);
+      const italic = isItalicStyle(fontName.style);
+      const rawAlign = t.textAlignHorizontal;
+      const align: TextAlign = rawAlign === 'LEFT' ? 'left'
+        : rawAlign === 'CENTER' ? 'center'
+        : rawAlign === 'RIGHT' ? 'right'
+        : rawAlign === 'JUSTIFIED' ? 'justify'
+        : 'left';
+
+      let lhValue: number | null = null;
+      if (t.lineHeight !== figma.mixed && t.lineHeight && typeof t.lineHeight === 'object') {
+        const lh = t.lineHeight as LineHeight;
+        if (lh.unit === 'PIXELS') lhValue = (lh as { unit: 'PIXELS'; value: number }).value;
+        else if (lh.unit === 'PERCENT') lhValue = fontSize * ((lh as { unit: 'PERCENT'; value: number }).value / 100);
+      }
+
+      let lsValue = 0;
+      if (t.letterSpacing !== figma.mixed && t.letterSpacing && typeof t.letterSpacing === 'object') {
+        const ls = t.letterSpacing as LetterSpacing;
+        if (ls.unit === 'PIXELS') lsValue = ls.value;
+        else if (ls.unit === 'PERCENT') lsValue = fontSize * (ls.value / 100);
+      }
+
+      const chars = t.characters;
+      const totalChars = chars.replace(/\n/g, '').length;
+      const gradSegments: TextSegment[] = [];
+      let charIndex = 0;
+      for (let ci = 0; ci < chars.length; ci++) {
+        const ch = chars[ci];
+        if (ch === '\n') {
+          gradSegments.push({ text: '\n', fontSize, fontFamily: fontName.family, bold, italic, color: gradientStops![0].color, lineHeight: lhValue, letterSpacing: lsValue });
+          continue;
+        }
+        const progress = totalChars > 1 ? charIndex / (totalChars - 1) : 0;
+        const color = interpolateColor(gradientStops!, progress);
+        // Try to merge with previous segment if same color (within threshold)
+        const prev = gradSegments.length > 0 ? gradSegments[gradSegments.length - 1] : null;
+        const sameColor = prev && prev.text !== '\n'
+          && Math.abs(prev.color.r - color.r) < 0.05
+          && Math.abs(prev.color.g - color.g) < 0.05
+          && Math.abs(prev.color.b - color.b) < 0.05;
+        if (sameColor && prev) {
+          prev.text += ch;
+        } else {
+          // Get per-character font info if available
+          let chFontSize = fontSize;
+          let chFontFamily = fontName.family;
+          let chBold = bold;
+          let chItalic = italic;
+          try {
+            const cfs = t.getRangeFontSize(ci, ci + 1);
+            if (typeof cfs === 'number') chFontSize = cfs;
+            const cfn = t.getRangeFontName(ci, ci + 1);
+            if (cfn && typeof cfn === 'object' && 'family' in cfn) {
+              const fn = cfn as FontName;
+              chFontFamily = fn.family;
+              chBold = isBoldStyle(fn.style);
+              chItalic = isItalicStyle(fn.style);
+            }
+          } catch (e) { /* use defaults */ }
+          gradSegments.push({ text: ch, fontSize: chFontSize, fontFamily: chFontFamily, bold: chBold, italic: chItalic, color, lineHeight: lhValue, letterSpacing: lsValue });
+        }
+        charIndex++;
+      }
+
+      const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
+      const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
+      const estimatedW = estimateTextWidth(chars, fontSize, bold);
+      const finalW = Math.max(w, estimatedW);
+
+      elements.push({
+        type: 'text', x, y, w: finalW, h,
+        characters: chars, fontSize, fontFamily: fontName.family,
+        bold, italic, color: gradSegments[0]?.color ?? { r: 0, g: 0, b: 0, a: 1 },
+        align, lineHeight: lhValue, letterSpacing: lsValue,
+        segments: gradSegments, opacity, textAutoResize, textAlignVertical,
+      });
+      return;
+    }
+    // Non-gradient non-solid fills (e.g., image fills) -> PNG fallback
+    if (textFills === figma.mixed || (Array.isArray(textFills) && textFills.length > 0)) {
+      let hasImageFill = false;
+      if (Array.isArray(textFills)) {
+        hasImageFill = (textFills as Paint[]).some((f: Paint) => f.visible !== false && f.type === 'IMAGE');
+      }
+      if (hasImageFill) {
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
           elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
@@ -392,7 +544,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
     const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
 
-    const estimatedW = estimateTextWidth(t.characters, fontSize);
+    const estimatedW = estimateTextWidth(t.characters, fontSize, bold);
     const finalW = Math.max(w, estimatedW);
 
     elements.push({
@@ -507,8 +659,48 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     return;
   }
 
-  // VECTOR / other shape nodes -> export as PNG
-  if (node.type === 'VECTOR' || node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
+  // VECTOR node: check if it's a simple line (2 vertices, 1 segment) -> native PPTX line
+  if (node.type === 'VECTOR') {
+    const vecNode = node as VectorNode;
+    const vn = vecNode.vectorNetwork;
+    if (vn && vn.vertices && vn.vertices.length === 2 && vn.segments && vn.segments.length === 1) {
+      // Simple line vector -> render as native line
+      const strokeInfo = getFirstSolidStroke(vecNode);
+      const lineDash = strokeDashesToLineDash((vecNode as any).strokeDashes);
+
+      let beginArrow = 'none';
+      let endArrow = 'none';
+      if (vn.vertices[0]?.strokeCap) beginArrow = figmaCapToArrowType(vn.vertices[0].strokeCap as string);
+      if (vn.vertices[1]?.strokeCap) endArrow = figmaCapToArrowType(vn.vertices[1].strokeCap as string);
+
+      const transform = (vecNode as SceneNode).absoluteTransform;
+      const flipH = transform[0][0] < -0.001;
+      const flipV = transform[1][1] < -0.001;
+
+      elements.push({
+        type: 'line',
+        x, y, w, h,
+        stroke: strokeInfo ? strokeInfo.color : null,
+        strokeWidth: strokeInfo ? strokeInfo.width : 1,
+        opacity,
+        beginArrowType: beginArrow,
+        endArrowType: endArrow,
+        flipH,
+        flipV,
+        lineDash,
+      });
+      return;
+    }
+    // Complex vector -> export as PNG
+    try {
+      const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+    } catch (e) { /* skip */ }
+    return;
+  }
+
+  // STAR / POLYGON / BOOLEAN_OPERATION -> export as PNG
+  if (node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
       elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
