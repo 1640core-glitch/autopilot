@@ -2,6 +2,14 @@ import pptxgen from 'pptxgenjs';
 
 interface RGBColor { r: number; g: number; b: number; a: number; }
 
+interface ShadowInfo {
+  color: RGBColor;
+  offsetX: number;
+  offsetY: number;
+  blur: number;
+  spread: number;
+}
+
 type TextAlign = 'left' | 'center' | 'right' | 'justify';
 
 interface TextSegment {
@@ -31,6 +39,7 @@ interface TextElement {
   opacity: number;
   textAutoResize: 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
   textAlignVertical: 'TOP' | 'CENTER' | 'BOTTOM';
+  shadow?: ShadowInfo | null;
 }
 
 interface ShapeElement {
@@ -41,6 +50,7 @@ interface ShapeElement {
   strokeWidth: number;
   cornerRadius: number;
   opacity: number;
+  shadow?: ShadowInfo | null;
 }
 
 interface ImageElement {
@@ -48,6 +58,7 @@ interface ImageElement {
   x: number; y: number; w: number; h: number;
   data: number[];
   opacity: number;
+  shadow?: ShadowInfo | null;
 }
 
 interface LineElement {
@@ -61,6 +72,7 @@ interface LineElement {
   flipH: boolean;
   flipV: boolean;
   lineDash?: string;
+  shadow?: ShadowInfo | null;
 }
 
 type SlideElement = TextElement | ShapeElement | ImageElement | LineElement;
@@ -135,6 +147,20 @@ function resolveFontFamily(fontFamily: string, text: string): string {
   return JP_FALLBACK_FONT;
 }
 
+function buildShadowOpt(shadow: ShadowInfo, scale: number): any {
+  const angle = Math.atan2(shadow.offsetY, shadow.offsetX) * (180 / Math.PI);
+  const distance = Math.sqrt(shadow.offsetX * shadow.offsetX + shadow.offsetY * shadow.offsetY) * scale * 72;
+  const blur = shadow.blur * scale * 72;
+  return {
+    type: 'outer',
+    color: rgbToHex(shadow.color),
+    blur,
+    offset: distance,
+    angle,
+    opacity: shadow.color.a,
+  };
+}
+
 async function generatePptx(slides: SlideData[]): Promise<void> {
   const pptx = new pptxgen();
 
@@ -176,7 +202,8 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         const maxFontSize = el.segments && el.segments.length > 0
           ? Math.max(...el.segments.map(seg => seg.fontSize))
           : el.fontSize;
-        const lineHeightPx = el.lineHeight ?? (maxFontSize * 1.2);
+        const minLineHeight = maxFontSize * 1.2;
+        const lineHeightPx = Math.max(el.lineHeight ?? minLineHeight, minLineHeight);
         const lineSpacingPt = Math.round(lineHeightPx * ptScale * 10) / 10;
 
         // Vertical alignment: respect Figma's textAlignVertical setting.
@@ -199,6 +226,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
           paraSpaceAfter: 0,
           margin: [0, 0, 0, 0],
         };
+        if (el.shadow) textOpts.shadow = buildShadowOpt(el.shadow, scale);
 
         if (hasMultipleStyles && el.segments) {
           const textRuns: any[] = el.segments.map(seg => ({
@@ -249,15 +277,18 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         if (el.type === 'rect' && el.cornerRadius > 0) {
           shapeOpts.rectRadius = el.cornerRadius * scale;
         }
+        if (el.shadow) shapeOpts.shadow = buildShadowOpt(el.shadow, scale);
         slide.addShape(shapeType as any, shapeOpts);
       } else if (el.type === 'image') {
         const bytes = new Uint8Array(el.data);
         const base64 = uint8ArrayToBase64(bytes);
-        slide.addImage({
+        const imageOpts: any = {
           data: `data:image/png;base64,${base64}`,
           x, y, w, h,
           transparency: el.opacity < 1 ? Math.round((1 - el.opacity) * 100) : undefined,
-        } as any);
+        };
+        if (el.shadow) imageOpts.shadow = buildShadowOpt(el.shadow, scale);
+        slide.addImage(imageOpts as any);
       } else if (el.type === 'line') {
         const lineEl = el as LineElement;
         const lx = lineEl.x * scale;
@@ -273,13 +304,15 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
           endArrowType: lineEl.endArrowType as any,
         };
         if (lineEl.lineDash) lineProps.dashType = lineEl.lineDash;
-        slide.addShape('line' as any, {
+        const lineShapeOpts: any = {
           x: lx, y: ly, w: lw, h: lh,
           line: lineProps,
           flipH: lineEl.flipH || undefined,
           flipV: lineEl.flipV || undefined,
           transparency: lineEl.opacity < 1 ? Math.round((1 - lineEl.opacity) * 100) : undefined,
-        } as any);
+        };
+        if (lineEl.shadow) lineShapeOpts.shadow = buildShadowOpt(lineEl.shadow, scale);
+        slide.addShape('line' as any, lineShapeOpts as any);
       }
     }
   }

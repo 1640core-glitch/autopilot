@@ -13,6 +13,14 @@ interface TextSegment {
   letterSpacing: number;
 }
 
+interface ShadowInfo {
+  color: RGBColor;
+  offsetX: number;
+  offsetY: number;
+  blur: number;
+  spread: number;
+}
+
 interface TextElement {
   type: 'text';
   x: number; y: number; w: number; h: number;
@@ -29,6 +37,7 @@ interface TextElement {
   opacity: number;
   textAutoResize: 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
   textAlignVertical: 'TOP' | 'CENTER' | 'BOTTOM';
+  shadow?: ShadowInfo | null;
 }
 
 interface ShapeElement {
@@ -39,6 +48,7 @@ interface ShapeElement {
   strokeWidth: number;
   cornerRadius: number;
   opacity: number;
+  shadow?: ShadowInfo | null;
 }
 
 interface ImageElement {
@@ -46,6 +56,7 @@ interface ImageElement {
   x: number; y: number; w: number; h: number;
   data: number[];
   opacity: number;
+  shadow?: ShadowInfo | null;
 }
 
 interface LineElement {
@@ -59,6 +70,7 @@ interface LineElement {
   flipH: boolean;
   flipV: boolean;
   lineDash?: string;
+  shadow?: ShadowInfo | null;
 }
 
 type SlideElement = TextElement | ShapeElement | ImageElement | LineElement;
@@ -142,6 +154,23 @@ function getCornerRadius(node: SceneNode): number {
     return (node as any).cornerRadius as number;
   }
   return 0;
+}
+
+function getDropShadow(node: SceneNode): ShadowInfo | null {
+  const effects = (node as any).effects;
+  if (!Array.isArray(effects)) return null;
+  for (const e of effects) {
+    if (e.type === 'DROP_SHADOW' && e.visible !== false) {
+      return {
+        color: { r: e.color.r, g: e.color.g, b: e.color.b, a: e.color.a },
+        offsetX: e.offset.x,
+        offsetY: e.offset.y,
+        blur: e.radius,
+        spread: e.spread ?? 0,
+      };
+    }
+  }
+  return null;
 }
 
 function isBoldStyle(style: string): boolean {
@@ -282,23 +311,34 @@ function getConnectorEndpointPos(endpoint: any, frameBbox: Rect): { x: number; y
   return null;
 }
 
-function estimateTextWidth(chars: string, fontSizePx: number, isBold: boolean): number {
-  const lines = chars.split('\n');
-  let maxW = 0;
-  const boldFactor = isBold ? 1.1 : 1.0;
-  for (const line of lines) {
-    let lw = 0;
-    for (const ch of line) {
-      const cp = ch.codePointAt(0) ?? 0;
-      const isCJK = (cp >= 0x3000 && cp <= 0x9FFF) ||
-                    (cp >= 0xF900 && cp <= 0xFAFF) ||
-                    (cp >= 0xFF00 && cp <= 0xFFEF) ||
-                    (cp >= 0x20000 && cp <= 0x2A6DF);
-      lw += isCJK ? fontSizePx * 1.05 : fontSizePx * 0.62;
+function estimateTextWidthFromSegments(segments: TextSegment[]): number {
+  // Build per-character font size map from segments
+  const charFontSizes: { ch: string; fontSize: number; bold: boolean }[] = [];
+  for (const seg of segments) {
+    for (const ch of seg.text) {
+      charFontSizes.push({ ch, fontSize: seg.fontSize, bold: seg.bold });
     }
-    if (lw > maxW) maxW = lw;
   }
-  return maxW * boldFactor * 1.05; // 5% safety buffer
+
+  // Calculate width per line
+  let maxW = 0;
+  let lw = 0;
+  for (const { ch, fontSize, bold } of charFontSizes) {
+    if (ch === '\n') {
+      if (lw > maxW) maxW = lw;
+      lw = 0;
+      continue;
+    }
+    const cp = ch.codePointAt(0) ?? 0;
+    const isCJK = (cp >= 0x3000 && cp <= 0x9FFF) ||
+                  (cp >= 0xF900 && cp <= 0xFAFF) ||
+                  (cp >= 0xFF00 && cp <= 0xFFEF) ||
+                  (cp >= 0x20000 && cp <= 0x2A6DF);
+    const boldFactor = bold ? 1.1 : 1.0;
+    lw += (isCJK ? fontSize * 1.05 : fontSize * 0.62) * boldFactor;
+  }
+  if (lw > maxW) maxW = lw;
+  return maxW * 1.05; // 5% safety buffer
 }
 
 interface GradientStop {
@@ -385,7 +425,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     if (nodeUsesIconFont(t)) {
       try {
         const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-        elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+        elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
       } catch (e) { /* skip */ }
       return;
     }
@@ -480,15 +520,21 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
 
       const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
       const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
-      const estimatedW = estimateTextWidth(chars, fontSize, bold);
+      const estimatedW = estimateTextWidthFromSegments(gradSegments);
       const finalW = Math.max(w, estimatedW);
+      let finalX = x;
+      if (finalW > w) {
+        if (align === 'center') finalX = x - (finalW - w) / 2;
+        else if (align === 'right') finalX = x - (finalW - w);
+      }
 
       elements.push({
-        type: 'text', x, y, w: finalW, h,
+        type: 'text', x: finalX, y, w: finalW, h,
         characters: chars, fontSize, fontFamily: fontName.family,
         bold, italic, color: gradSegments[0]?.color ?? { r: 0, g: 0, b: 0, a: 1 },
         align, lineHeight: lhValue, letterSpacing: lsValue,
         segments: gradSegments, opacity, textAutoResize, textAlignVertical,
+        shadow: getDropShadow(node),
       });
       return;
     }
@@ -501,7 +547,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       if (hasImageFill) {
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
         } catch (e) { /* skip */ }
         return;
       }
@@ -544,14 +590,22 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
     const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
 
-    const estimatedW = estimateTextWidth(t.characters, fontSize, bold);
+    const estimatedW = segments.length > 0
+      ? estimateTextWidthFromSegments(segments)
+      : estimateTextWidthFromSegments([{ text: t.characters, fontSize, fontFamily: fontName.family, bold, italic, color, lineHeight: lhValue, letterSpacing: lsValue }]);
     const finalW = Math.max(w, estimatedW);
+    let finalX = x;
+    if (finalW > w) {
+      if (align === 'center') finalX = x - (finalW - w) / 2;
+      else if (align === 'right') finalX = x - (finalW - w);
+    }
 
     elements.push({
-      type: 'text', x, y, w: finalW, h,
+      type: 'text', x: finalX, y, w: finalW, h,
       characters: t.characters, fontSize, fontFamily: fontName.family,
       bold, italic, color, align, lineHeight: lhValue, letterSpacing: lsValue,
       segments, opacity, textAutoResize, textAlignVertical,
+      shadow: getDropShadow(node),
     });
     return;
   }
@@ -569,13 +623,14 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         fill, stroke: strokeInfo ? strokeInfo.color : null,
         strokeWidth: strokeInfo ? strokeInfo.width : 0,
         cornerRadius, opacity,
+        shadow: getDropShadow(node),
       });
       return;
     }
     // Non-solid fills (gradient, image) -> export as PNG
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -618,6 +673,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       flipH,
       flipV,
       lineDash,
+      shadow: getDropShadow(node),
     });
     return;
   }
@@ -655,6 +711,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       flipH,
       flipV,
       lineDash,
+      shadow: getDropShadow(node),
     });
     return;
   }
@@ -688,13 +745,14 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         flipH,
         flipV,
         lineDash,
+        shadow: getDropShadow(node),
       });
       return;
     }
     // Complex vector -> export as PNG
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -703,7 +761,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   if (node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -724,19 +782,27 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
             fill, stroke: strokeInfo ? strokeInfo.color : null,
             strokeWidth: strokeInfo ? strokeInfo.width : 0,
             cornerRadius, opacity,
+            shadow: getDropShadow(node),
           });
         }
       } else if (hasAnyVisibleFill(container)) {
-        // Container has gradient/image fill -> export entire container as PNG background
-        // But still recurse children on top, so we only export the container itself
-        // We use exportAsync on the node with children hidden? No, just export as image.
-        // Actually for containers with non-solid fills, export the fill as an image
+        const childVisibility: boolean[] = [];
+        for (const child of container.children) {
+          childVisibility.push(child.visible);
+          child.visible = false;
+        }
+        // Temporarily disable effects (drop shadow, etc.) to export only the fill
+        const savedEffects = ('effects' in container) ? (container as any).effects : undefined;
+        if (savedEffects) (container as any).effects = [];
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
-          // Don't recurse children since the PNG includes everything
-          return;
-        } catch (e) { /* skip, fall through to recurse children */ }
+          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+        } catch (e) { /* skip */ } finally {
+          if (savedEffects) (container as any).effects = savedEffects;
+          for (let i = 0; i < container.children.length; i++) {
+            container.children[i].visible = childVisibility[i];
+          }
+        }
       }
     }
 
@@ -750,7 +816,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   // Fallback: export as PNG
   try {
     const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-    elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+    elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
   } catch (e) { /* skip */ }
 }
 
