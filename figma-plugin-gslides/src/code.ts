@@ -58,6 +58,7 @@ interface LineElement {
   endArrowType: string;
   flipH: boolean;
   flipV: boolean;
+  lineDash?: string;
 }
 
 type SlideElement = TextElement | ShapeElement | ImageElement | LineElement;
@@ -242,13 +243,61 @@ const ICON_FONT_FAMILIES = [
 
 function figmaCapToArrowType(cap: string): string {
   switch (cap) {
-    case 'ARROW_LINES': return 'open';
-    case 'ARROW_EQUILATERAL': return 'block';
-    case 'TRIANGLE_FILLED': return 'block';
+    case 'ARROW_LINES': return 'arrow';
+    case 'ARROW_EQUILATERAL': return 'triangle';
+    case 'TRIANGLE_FILLED': return 'triangle';
     case 'DIAMOND_FILLED': return 'diamond';
     case 'CIRCLE_FILLED': return 'oval';
     default: return 'none';
   }
+}
+
+function strokeDashesToLineDash(strokeDashes: number[] | undefined): string | undefined {
+  if (!strokeDashes || strokeDashes.length === 0) return undefined;
+  const dash = strokeDashes[0];
+  if (typeof dash !== 'number' || dash <= 0) return undefined;
+  if (dash <= 2) return 'sysDot';
+  if (dash <= 6) return 'sysDash';
+  return 'lgDash';
+}
+
+function getConnectorEndpointPos(endpoint: any, frameBbox: Rect): { x: number; y: number } | null {
+  if (!endpoint) return null;
+  if ('position' in endpoint && endpoint.position) {
+    return { x: endpoint.position.x - frameBbox.x, y: endpoint.position.y - frameBbox.y };
+  }
+  if ('endpointNodeId' in endpoint) {
+    const target = figma.getNodeById(endpoint.endpointNodeId) as SceneNode | null;
+    if (!target || !target.absoluteBoundingBox) return null;
+    const tb = target.absoluteBoundingBox;
+    const mag = endpoint.magnet ?? 'AUTO';
+    let px = tb.x + tb.width / 2;
+    let py = tb.y + tb.height / 2;
+    if (mag === 'TOP') py = tb.y;
+    else if (mag === 'BOTTOM') py = tb.y + tb.height;
+    else if (mag === 'LEFT') px = tb.x;
+    else if (mag === 'RIGHT') px = tb.x + tb.width;
+    return { x: px - frameBbox.x, y: py - frameBbox.y };
+  }
+  return null;
+}
+
+function estimateTextWidth(chars: string, fontSizePx: number): number {
+  const lines = chars.split('\n');
+  let maxW = 0;
+  for (const line of lines) {
+    let lw = 0;
+    for (const ch of line) {
+      const cp = ch.codePointAt(0) ?? 0;
+      const isCJK = (cp >= 0x3000 && cp <= 0x9FFF) ||
+                    (cp >= 0xF900 && cp <= 0xFAFF) ||
+                    (cp >= 0xFF00 && cp <= 0xFFEF) ||
+                    (cp >= 0x20000 && cp <= 0x2A6DF);
+      lw += isCJK ? fontSizePx : fontSizePx * 0.55;
+    }
+    if (lw > maxW) maxW = lw;
+  }
+  return maxW;
 }
 
 function isIconFont(family: string): boolean {
@@ -343,8 +392,11 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
     const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
 
+    const estimatedW = estimateTextWidth(t.characters, fontSize);
+    const finalW = Math.max(w, estimatedW);
+
     elements.push({
-      type: 'text', x, y, w, h,
+      type: 'text', x, y, w: finalW, h,
       characters: t.characters, fontSize, fontFamily: fontName.family,
       bold, italic, color, align, lineHeight: lhValue, letterSpacing: lsValue,
       segments, opacity, textAutoResize, textAlignVertical,
@@ -399,10 +451,9 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     }
 
     const transform = (lineNode as SceneNode).absoluteTransform;
-    const a = transform[0][0];
-    const b = transform[1][0];
-    const flipH = a < -0.001;
-    const flipV = b < -0.001;
+    const flipH = transform[0][0] < -0.001;
+    const flipV = transform[1][0] < -0.001;
+    const lineDash = strokeDashesToLineDash((lineNode as any).strokeDashes);
 
     elements.push({
       type: 'line',
@@ -414,6 +465,44 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       endArrowType,
       flipH,
       flipV,
+      lineDash,
+    });
+    return;
+  }
+
+  // CONNECTOR node -> native PPTX line with connector arrow caps
+  if (node.type === 'CONNECTOR') {
+    const connNode = node as any;
+    const strokeInfo = getFirstSolidStroke(connNode);
+    const startCap: string = connNode.connectorStartStrokeCap ?? 'NONE';
+    const endCap: string = connNode.connectorEndStrokeCap ?? 'NONE';
+
+    const startPos = getConnectorEndpointPos(connNode.connectorStart, frameBbox);
+    const endPos = getConnectorEndpointPos(connNode.connectorEnd, frameBbox);
+    let flipH = false;
+    let flipV = false;
+    if (startPos && endPos) {
+      flipH = startPos.x > endPos.x + 0.001;
+      flipV = startPos.y > endPos.y + 0.001;
+    } else {
+      const transform = (node as SceneNode).absoluteTransform;
+      flipH = transform[0][0] < -0.001;
+      flipV = transform[1][0] < -0.001;
+    }
+
+    const lineDash = strokeDashesToLineDash(connNode.strokeDashes);
+
+    elements.push({
+      type: 'line',
+      x, y, w, h,
+      stroke: strokeInfo ? strokeInfo.color : null,
+      strokeWidth: strokeInfo ? strokeInfo.width : 1,
+      opacity,
+      beginArrowType: figmaCapToArrowType(startCap),
+      endArrowType: figmaCapToArrowType(endCap),
+      flipH,
+      flipV,
+      lineDash,
     });
     return;
   }

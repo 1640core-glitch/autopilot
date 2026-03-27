@@ -60,6 +60,7 @@ interface LineElement {
   endArrowType: string;
   flipH: boolean;
   flipV: boolean;
+  lineDash?: string;
 }
 
 type SlideElement = TextElement | ShapeElement | ImageElement | LineElement;
@@ -264,14 +265,16 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         const lh = Math.max(lineEl.h * scale, 0);
         const strokeColor = lineEl.stroke ? rgbToHex(lineEl.stroke) : '000000';
         const strokeWidthPt = Math.max(Math.round(lineEl.strokeWidth * ptScale), 1);
+        const lineProps: any = {
+          color: strokeColor,
+          width: strokeWidthPt,
+          beginArrowType: lineEl.beginArrowType as any,
+          endArrowType: lineEl.endArrowType as any,
+        };
+        if (lineEl.lineDash) lineProps.dashType = lineEl.lineDash;
         slide.addShape('line' as any, {
           x: lx, y: ly, w: lw, h: lh,
-          line: {
-            color: strokeColor,
-            width: strokeWidthPt,
-            beginArrowType: lineEl.beginArrowType as any,
-            endArrowType: lineEl.endArrowType as any,
-          },
+          line: lineProps,
           flipH: lineEl.flipH || undefined,
           flipV: lineEl.flipV || undefined,
           transparency: lineEl.opacity < 1 ? Math.round((1 - lineEl.opacity) * 100) : undefined,
