@@ -406,17 +406,29 @@ function nodeUsesIconFont(t: TextNode): boolean {
   return false;
 }
 
-async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideElement[]): Promise<void> {
+async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideElement[], clipRect?: { x: number, y: number, w: number, h: number }): Promise<void> {
   if (!node.visible) return;
 
   const bbox = node.absoluteBoundingBox;
   const frameBbox = frame.absoluteBoundingBox;
   if (!bbox || !frameBbox) return;
-  const x = bbox.x - frameBbox.x;
-  const y = bbox.y - frameBbox.y;
-  const w = bbox.width;
-  const h = bbox.height;
+  let x = bbox.x - frameBbox.x;
+  let y = bbox.y - frameBbox.y;
+  let w = bbox.width;
+  let h = bbox.height;
   const opacity = getNodeOpacity(node);
+
+  if (clipRect) {
+    if (x + w <= clipRect.x || x >= clipRect.x + clipRect.w ||
+        y + h <= clipRect.y || y >= clipRect.y + clipRect.h) {
+      return;
+    }
+    const newX = Math.max(x, clipRect.x);
+    const newY = Math.max(y, clipRect.y);
+    const newW = Math.min(x + w, clipRect.x + clipRect.w) - newX;
+    const newH = Math.min(y + h, clipRect.y + clipRect.h) - newY;
+    x = newX; y = newY; w = newW; h = newH;
+  }
 
   // TEXT node
   if (node.type === 'TEXT') {
@@ -786,17 +798,29 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
           });
         }
       } else if (hasAnyVisibleFill(container)) {
+        // Check if frame clips content - if so, export entire frame as PNG
+        // to preserve clipping behavior (PPTX has no native clipping per-element)
+        const clipsContent = ('clipsContent' in container) ? (container as any).clipsContent : true;
+        if (clipsContent) {
+          // Frame clips children -> export whole frame as single PNG (preserves clipping)
+          try {
+            const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+            elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+          } catch (e) { /* skip */ }
+          return; // Don't recurse children - they're in the PNG
+        }
+        // Non-clipping frame: export background only, then recurse children
+        const containerShadow = getDropShadow(node);
         const childVisibility: boolean[] = [];
         for (const child of container.children) {
           childVisibility.push(child.visible);
           child.visible = false;
         }
-        // Temporarily disable effects (drop shadow, etc.) to export only the fill
         const savedEffects = ('effects' in container) ? (container as any).effects : undefined;
         if (savedEffects) (container as any).effects = [];
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: containerShadow });
         } catch (e) { /* skip */ } finally {
           if (savedEffects) (container as any).effects = savedEffects;
           for (let i = 0; i < container.children.length; i++) {
@@ -807,8 +831,11 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     }
 
     // Recurse children
+    const childClipRect = ('clipsContent' in container && (container as any).clipsContent)
+      ? { x, y, w, h }
+      : clipRect;
     for (const child of container.children) {
-      await traverseNode(child, frame, elements);
+      await traverseNode(child, frame, elements, childClipRect);
     }
     return;
   }
