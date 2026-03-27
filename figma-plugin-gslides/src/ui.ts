@@ -174,6 +174,16 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         // Build text runs from segments for rich text support
         const hasMultipleStyles = el.segments && el.segments.length > 1;
 
+        // Single-line detection: no hard newlines AND Figma rendered it as a single line.
+        // Uses textAutoResize=WIDTH_AND_HEIGHT (Figma auto-sized width to exact text width)
+        // or bounding-box height within 1.5x of estimated single-line height.
+        // When single-line, wrap:false prevents PPTX from reflowing due to different font
+        // metric widths (glyph widths / kerning differ between Figma and PPTX renderers).
+        const estimatedLineHeightPx = el.lineHeight ?? el.fontSize * 1.2;
+        const isSingleLine =
+          !(el.characters || '').includes('\n') &&
+          (el.textAutoResize === 'WIDTH_AND_HEIGHT' || el.h <= estimatedLineHeightPx * 1.5);
+
         // Use spAutoFit (fit:'resize') so PPTX auto-expands the text box height to fit
         // all rendered content.  PPTX font metrics (ascender/descender/line gap) differ
         // from Figma's, causing the text to require slightly more vertical space than the
@@ -185,7 +195,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
           fit: 'resize',
           align: el.align as any,
           valign,
-          wrap: true,
+          wrap: !isSingleLine,
           lineSpacing: lineSpacingPt,
           paraSpaceBefore: 0,
           paraSpaceAfter: 0,
