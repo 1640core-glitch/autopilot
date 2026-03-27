@@ -186,35 +186,12 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         // Build text runs from segments for rich text support
         const hasMultipleStyles = el.segments && el.segments.length > 1;
 
-        // Figma visual line count: compare bounding box height to line height.
-        // If Figma rendered N lines, PPTX should render the same N lines, not more.
-        // PPTX font metrics render CJK/Latin text slightly wider, causing extra wrapping.
-        // Fix: calculate Figma's visual line count and compare to hard newline count.
-        // If they match (no soft wrapping in Figma), set wrap:false to prevent PPTX
-        // from introducing soft wraps due to wider font metrics.
-        const estimatedLineHeightPx = el.lineHeight ?? el.fontSize * 1.4;
-        const figmaVisualLines = Math.max(1, Math.round(el.h / estimatedLineHeightPx));
-        const hardNewlines = ((el.characters || '').match(/\n/g) || []).length;
-        const hardLineCount = hardNewlines + 1;
-        // If Figma's visual line count matches the hard line count,
-        // there's no soft wrapping in Figma → disable wrap to prevent PPTX from adding any.
-        // Also disable wrap for WIDTH_AND_HEIGHT auto-resize (Figma auto-sizes to content).
-        const noSoftWrapInFigma =
-          el.textAutoResize === 'WIDTH_AND_HEIGHT' ||
-          figmaVisualLines <= hardLineCount;
-
-        // Use spAutoFit (fit:'resize') so PPTX auto-expands the text box height to fit
-        // all rendered content.  PPTX font metrics (ascender/descender/line gap) differ
-        // from Figma's, causing the text to require slightly more vertical space than the
-        // Figma bounding box.  spAutoFit lets PPTX determine the exact required height
-        // using its own metrics, preventing the last line from being clipped.
-        // x, y, w and font size are unchanged; only h may grow to accommodate overflow.
         const textOpts: any = {
           x, y, w, h,
           fit: 'resize',
           align: el.align as any,
           valign,
-          wrap: !noSoftWrapInFigma,
+          wrap: false,
           lineSpacing: lineSpacingPt,
           paraSpaceBefore: 0,
           paraSpaceAfter: 0,
