@@ -880,23 +880,30 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
         }
       }
     } else if (visibleFills.length > 0) {
-      // Frame has non-solid background (gradient, image) -> export frame background as image
-      // Create a temporary clone to export just the background
+      // Frame has non-solid background (gradient, image) -> export background only, then recurse children
+      const childVisibility: boolean[] = [];
+      for (const child of frame.children) {
+        childVisibility.push(child.visible);
+        child.visible = false;
+      }
+      const savedEffects = (frame as any).effects;
+      if (savedEffects) (frame as any).effects = [];
       try {
-        // Export the entire frame as a background image, then overlay elements
         const bytes = await frame.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
         backgroundImage = Array.from(bytes);
-      } catch (e) { /* skip */ }
+      } catch (e) { /* skip */ } finally {
+        if (savedEffects) (frame as any).effects = savedEffects;
+        for (let i = 0; i < frame.children.length; i++) {
+          frame.children[i].visible = childVisibility[i];
+        }
+      }
     }
   }
 
   const elements: SlideElement[] = [];
 
-  if (!backgroundImage) {
-    // Only traverse children if we didn't capture the whole frame as background
-    for (const child of frame.children) {
-      await traverseNode(child, frame, elements);
-    }
+  for (const child of frame.children) {
+    await traverseNode(child, frame, elements);
   }
 
   return { name: frame.name, width: frame.width, height: frame.height, background, backgroundImage, elements };
