@@ -50,7 +50,19 @@ interface ImageElement {
   opacity: number;
 }
 
-type SlideElement = TextElement | ShapeElement | ImageElement;
+interface LineElement {
+  type: 'line';
+  x: number; y: number; w: number; h: number;
+  stroke: RGBColor | null;
+  strokeWidth: number;
+  opacity: number;
+  beginArrowType: string;
+  endArrowType: string;
+  flipH: boolean;
+  flipV: boolean;
+}
+
+type SlideElement = TextElement | ShapeElement | ImageElement | LineElement;
 
 interface SlideData {
   name: string;
@@ -174,15 +186,22 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         // Build text runs from segments for rich text support
         const hasMultipleStyles = el.segments && el.segments.length > 1;
 
-        // Single-line detection: no hard newlines AND Figma rendered it as a single line.
-        // Uses textAutoResize=WIDTH_AND_HEIGHT (Figma auto-sized width to exact text width)
-        // or bounding-box height within 1.5x of estimated single-line height.
-        // When single-line, wrap:false prevents PPTX from reflowing due to different font
-        // metric widths (glyph widths / kerning differ between Figma and PPTX renderers).
-        const estimatedLineHeightPx = el.lineHeight ?? el.fontSize * 1.2;
-        const isSingleLine =
-          !(el.characters || '').includes('\n') &&
-          (el.textAutoResize === 'WIDTH_AND_HEIGHT' || el.h <= estimatedLineHeightPx * 1.5);
+        // Figma visual line count: compare bounding box height to line height.
+        // If Figma rendered N lines, PPTX should render the same N lines, not more.
+        // PPTX font metrics render CJK/Latin text slightly wider, causing extra wrapping.
+        // Fix: calculate Figma's visual line count and compare to hard newline count.
+        // If they match (no soft wrapping in Figma), set wrap:false to prevent PPTX
+        // from introducing soft wraps due to wider font metrics.
+        const estimatedLineHeightPx = el.lineHeight ?? el.fontSize * 1.4;
+        const figmaVisualLines = Math.max(1, Math.round(el.h / estimatedLineHeightPx));
+        const hardNewlines = ((el.characters || '').match(/\n/g) || []).length;
+        const hardLineCount = hardNewlines + 1;
+        // If Figma's visual line count matches the hard line count,
+        // there's no soft wrapping in Figma → disable wrap to prevent PPTX from adding any.
+        // Also disable wrap for WIDTH_AND_HEIGHT auto-resize (Figma auto-sizes to content).
+        const noSoftWrapInFigma =
+          el.textAutoResize === 'WIDTH_AND_HEIGHT' ||
+          figmaVisualLines <= hardLineCount;
 
         // Use spAutoFit (fit:'resize') so PPTX auto-expands the text box height to fit
         // all rendered content.  PPTX font metrics (ascender/descender/line gap) differ
@@ -195,7 +214,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
           fit: 'resize',
           align: el.align as any,
           valign,
-          wrap: !isSingleLine,
+          wrap: !noSoftWrapInFigma,
           lineSpacing: lineSpacingPt,
           paraSpaceBefore: 0,
           paraSpaceAfter: 0,
@@ -259,6 +278,26 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
           data: `data:image/png;base64,${base64}`,
           x, y, w, h,
           transparency: el.opacity < 1 ? Math.round((1 - el.opacity) * 100) : undefined,
+        } as any);
+      } else if (el.type === 'line') {
+        const lineEl = el as LineElement;
+        const lx = lineEl.x * scale;
+        const ly = lineEl.y * scale;
+        const lw = Math.max(lineEl.w * scale, 0);
+        const lh = Math.max(lineEl.h * scale, 0);
+        const strokeColor = lineEl.stroke ? rgbToHex(lineEl.stroke) : '000000';
+        const strokeWidthPt = Math.max(Math.round(lineEl.strokeWidth * ptScale), 1);
+        slide.addShape('line' as any, {
+          x: lx, y: ly, w: lw, h: lh,
+          line: {
+            color: strokeColor,
+            width: strokeWidthPt,
+            beginArrowType: lineEl.beginArrowType as any,
+            endArrowType: lineEl.endArrowType as any,
+          },
+          flipH: lineEl.flipH || undefined,
+          flipV: lineEl.flipV || undefined,
+          transparency: lineEl.opacity < 1 ? Math.round((1 - lineEl.opacity) * 100) : undefined,
         } as any);
       }
     }

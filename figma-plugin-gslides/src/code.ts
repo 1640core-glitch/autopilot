@@ -48,7 +48,19 @@ interface ImageElement {
   opacity: number;
 }
 
-type SlideElement = TextElement | ShapeElement | ImageElement;
+interface LineElement {
+  type: 'line';
+  x: number; y: number; w: number; h: number;
+  stroke: RGBColor | null;
+  strokeWidth: number;
+  opacity: number;
+  beginArrowType: string;
+  endArrowType: string;
+  flipH: boolean;
+  flipV: boolean;
+}
+
+type SlideElement = TextElement | ShapeElement | ImageElement | LineElement;
 
 interface SlideData {
   name: string;
@@ -228,6 +240,17 @@ const ICON_FONT_FAMILIES = [
   'phosphor',
 ];
 
+function figmaCapToArrowType(cap: string): string {
+  switch (cap) {
+    case 'ARROW_LINES': return 'open';
+    case 'ARROW_EQUILATERAL': return 'block';
+    case 'TRIANGLE_FILLED': return 'block';
+    case 'DIAMOND_FILLED': return 'diamond';
+    case 'CIRCLE_FILLED': return 'oval';
+    default: return 'none';
+  }
+}
+
 function isIconFont(family: string): boolean {
   return ICON_FONT_FAMILIES.includes(family.toLowerCase());
 }
@@ -268,6 +291,19 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
       } catch (e) { /* skip */ }
       return;
+    }
+
+    // Gradient or non-solid fills cannot be reproduced as PPTX text color → export as image
+    const textFills = t.fills;
+    if (Array.isArray(textFills) && textFills.length > 0) {
+      const visibleFills = (textFills as Paint[]).filter((f: Paint) => f.visible !== false);
+      if (visibleFills.length > 0 && visibleFills.some((f: Paint) => f.type !== 'SOLID')) {
+        try {
+          const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+        } catch (e) { /* skip */ }
+        return;
+      }
     }
 
     const fontSize = t.fontSize === figma.mixed ? 12 : (t.fontSize as number);
@@ -340,8 +376,50 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     return;
   }
 
-  // LINE / VECTOR / other shape nodes -> export as PNG
-  if (node.type === 'LINE' || node.type === 'VECTOR' || node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
+  // LINE node -> native PPTX line with arrow support
+  if (node.type === 'LINE') {
+    const lineNode = node as LineNode;
+    const strokeInfo = getFirstSolidStroke(lineNode as unknown as MinimalStrokesMixin);
+
+    let beginArrowType = 'none';
+    let endArrowType = 'none';
+    const strokeCap = (lineNode as any).strokeCap;
+    if (strokeCap !== figma.mixed) {
+      const t = figmaCapToArrowType(strokeCap as string);
+      beginArrowType = t;
+      endArrowType = t;
+    } else {
+      const vn = (lineNode as any).vectorNetwork;
+      if (vn && vn.vertices && vn.vertices.length >= 2) {
+        const v0Cap = vn.vertices[0]?.strokeCap;
+        const v1Cap = vn.vertices[vn.vertices.length - 1]?.strokeCap;
+        if (v0Cap) beginArrowType = figmaCapToArrowType(v0Cap as string);
+        if (v1Cap) endArrowType = figmaCapToArrowType(v1Cap as string);
+      }
+    }
+
+    const transform = (lineNode as SceneNode).absoluteTransform;
+    const a = transform[0][0];
+    const b = transform[1][0];
+    const flipH = a < -0.001;
+    const flipV = b < -0.001;
+
+    elements.push({
+      type: 'line',
+      x, y, w, h,
+      stroke: strokeInfo ? strokeInfo.color : null,
+      strokeWidth: strokeInfo ? strokeInfo.width : 1,
+      opacity,
+      beginArrowType,
+      endArrowType,
+      flipH,
+      flipV,
+    });
+    return;
+  }
+
+  // VECTOR / other shape nodes -> export as PNG
+  if (node.type === 'VECTOR' || node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
       elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
