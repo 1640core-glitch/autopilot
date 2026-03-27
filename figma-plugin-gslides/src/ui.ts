@@ -171,11 +171,12 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
 
       if (el.type === 'text') {
         // Line spacing: derive absolute pt value from Figma's explicit lineHeight,
-        // or fall back to the bounding-box height divided by the number of hard-newline
-        // lines.  Providing an explicit value avoids PPTX default single-spacing, which
-        // uses font-specific metrics that differ from Figma's.
-        const newlineCount = Math.max(1, (el.characters || '').split('\n').length);
-        const lineHeightPx = el.lineHeight ?? (el.h / newlineCount);
+        // or fall back to maxFontSize * 1.2 (Figma's AUTO line height convention).
+        // Use max font size across segments to handle mixed font sizes in a single node.
+        const maxFontSize = el.segments && el.segments.length > 0
+          ? Math.max(...el.segments.map(seg => seg.fontSize))
+          : el.fontSize;
+        const lineHeightPx = el.lineHeight ?? (maxFontSize * 1.2);
         const lineSpacingPt = Math.round(lineHeightPx * ptScale * 10) / 10;
 
         // Vertical alignment: respect Figma's textAlignVertical setting.
