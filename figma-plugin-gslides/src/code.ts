@@ -658,7 +658,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     // Non-solid fills (gradient, image) -> export as PNG
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -821,7 +821,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
           // Frame clips children -> export whole frame as single PNG (preserves clipping)
           try {
             const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-            elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+            elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
           } catch (e) { /* skip */ }
           return; // Don't recurse children - they're in the PNG
         }
@@ -836,7 +836,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         if (savedEffects) (container as any).effects = [];
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: containerShadow });
+          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: containerShadow });
         } catch (e) { /* skip */ } finally {
           if (savedEffects) (container as any).effects = savedEffects;
           for (let i = 0; i < container.children.length; i++) {
@@ -859,7 +859,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   // Fallback: export as PNG
   try {
     const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-    elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+    elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
   } catch (e) { /* skip */ }
 }
 
