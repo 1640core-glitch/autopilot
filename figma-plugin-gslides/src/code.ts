@@ -213,6 +213,39 @@ function extractTextSegments(t: TextNode): TextSegment[] {
   return segments;
 }
 
+const ICON_FONT_FAMILIES = [
+  'font awesome 5 free',
+  'font awesome 5 brands',
+  'font awesome 5 pro',
+  'font awesome 6 free',
+  'font awesome 6 pro',
+  'font awesome 6 brands',
+  'material icons',
+  'material symbols outlined',
+  'material symbols rounded',
+  'material symbols sharp',
+  'ionicons',
+  'phosphor',
+];
+
+function isIconFont(family: string): boolean {
+  return ICON_FONT_FAMILIES.includes(family.toLowerCase());
+}
+
+function nodeUsesIconFont(t: TextNode): boolean {
+  if (t.fontName !== figma.mixed) {
+    return isIconFont((t.fontName as FontName).family);
+  }
+  const len = t.characters.length;
+  for (let i = 0; i < len; i++) {
+    const fn = t.getRangeFontName(i, i + 1);
+    if (fn && typeof fn === 'object' && 'family' in fn) {
+      if (isIconFont((fn as FontName).family)) return true;
+    }
+  }
+  return false;
+}
+
 async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideElement[]): Promise<void> {
   if (!node.visible) return;
 
@@ -228,6 +261,15 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   // TEXT node
   if (node.type === 'TEXT') {
     const t = node as TextNode;
+
+    if (nodeUsesIconFont(t)) {
+      try {
+        const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+        elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity });
+      } catch (e) { /* skip */ }
+      return;
+    }
+
     const fontSize = t.fontSize === figma.mixed ? 12 : (t.fontSize as number);
     const fontName = t.fontName === figma.mixed
       ? { family: 'Arial', style: 'Regular' }
