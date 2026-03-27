@@ -174,11 +174,15 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         // Build text runs from segments for rich text support
         const hasMultipleStyles = el.segments && el.segments.length > 1;
 
-        // Use noAutofit (omit autoFit) so the text box stays at the exact Figma
-        // bounding-box dimensions.  a:spAutoFit would let PPTX recalculate the height
-        // using its own font metrics, which diverge from Figma's and cause misalignment.
+        // Use spAutoFit (fit:'resize') so PPTX auto-expands the text box height to fit
+        // all rendered content.  PPTX font metrics (ascender/descender/line gap) differ
+        // from Figma's, causing the text to require slightly more vertical space than the
+        // Figma bounding box.  spAutoFit lets PPTX determine the exact required height
+        // using its own metrics, preventing the last line from being clipped.
+        // x, y, w and font size are unchanged; only h may grow to accommodate overflow.
         const textOpts: any = {
           x, y, w, h,
+          fit: 'resize',
           align: el.align as any,
           valign,
           wrap: true,
