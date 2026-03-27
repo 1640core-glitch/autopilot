@@ -226,7 +226,7 @@ function extractTextSegments(t: TextNode): TextSegment[] {
     const bold = isBoldStyle(fn.style);
     const italic = isItalicStyle(fn.style);
 
-    // Find end of this run (same style)
+    // Find end of this run (same style and color)
     let j = i + 1;
     while (j < len) {
       const nextFs = t.getRangeFontSize(j, j + 1);
@@ -235,6 +235,13 @@ function extractTextSegments(t: TextNode): TextSegment[] {
       if (!nextFn || typeof nextFn !== 'object' || !('family' in nextFn)) break;
       const nfn = nextFn as FontName;
       if (nfn.family !== fn.family || nfn.style !== fn.style) break;
+      const nextFills = t.getRangeFills(j, j + 1);
+      if (Array.isArray(nextFills) && nextFills.length > 0 && nextFills[0].type === 'SOLID') {
+        const nsp = nextFills[0] as SolidPaint;
+        if (Math.abs(nsp.color.r - color.r) >= 0.01 ||
+            Math.abs(nsp.color.g - color.g) >= 0.01 ||
+            Math.abs(nsp.color.b - color.b) >= 0.01) break;
+      }
       j++;
     }
 
@@ -418,6 +425,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   let h = bbox.height;
   const opacity = getNodeOpacity(node);
 
+  const origX = x; const origY = y; const origW = w; const origH = h;
   if (clipRect) {
     if (x + w <= clipRect.x || x >= clipRect.x + clipRect.w ||
         y + h <= clipRect.y || y >= clipRect.y + clipRect.h) {
@@ -437,7 +445,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     if (nodeUsesIconFont(t)) {
       try {
         const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-        elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+        elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
       } catch (e) { /* skip */ }
       return;
     }
@@ -559,7 +567,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       if (hasImageFill) {
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-          elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
         } catch (e) { /* skip */ }
         return;
       }
@@ -574,6 +582,14 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     if (Array.isArray(fills) && fills.length > 0 && fills[0].type === 'SOLID') {
       const s = fills[0] as SolidPaint;
       color = { r: s.color.r, g: s.color.g, b: s.color.b, a: s.opacity ?? 1 };
+    } else if (fills === figma.mixed && t.characters.length > 0) {
+      try {
+        const charFills = t.getRangeFills(0, 1);
+        if (Array.isArray(charFills) && charFills.length > 0 && charFills[0].type === 'SOLID') {
+          const s = charFills[0] as SolidPaint;
+          color = { r: s.color.r, g: s.color.g, b: s.color.b, a: s.opacity ?? 1 };
+        }
+      } catch (e) { /* skip */ }
     }
     const bold = isBoldStyle(fontName.style);
     const italic = isItalicStyle(fontName.style);
@@ -764,7 +780,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     // Complex vector -> export as PNG
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -773,7 +789,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   if (node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-      elements.push({ type: 'image', x, y, w, h, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
