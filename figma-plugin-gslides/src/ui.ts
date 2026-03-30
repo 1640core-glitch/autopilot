@@ -123,7 +123,7 @@ const GOOGLE_SLIDES_SAFE_FONTS = new Set([
   'Poppins', 'Noto Sans', 'Noto Sans JP', 'Noto Serif', 'Noto Serif JP',
   'Source Sans Pro', 'PT Sans', 'PT Serif', 'Ubuntu', 'Playfair Display',
   'Merriweather', 'Nunito', 'Rubik', 'Work Sans', 'Inter', 'DM Sans',
-  'Orbitron', 'Bebas Neue', 'Zen Dots',
+  'Orbitron', 'Bebas Neue',
   // Japanese fonts
   'M PLUS 1p', 'M PLUS Rounded 1c', 'Kosugi', 'Kosugi Maru',
   'Sawarabi Gothic', 'Sawarabi Mincho', 'Shippori Mincho',
@@ -132,7 +132,7 @@ const GOOGLE_SLIDES_SAFE_FONTS = new Set([
 ]);
 
 // Fallback font for alphanumeric text when original font is unavailable
-const ALPHA_NUM_FALLBACK_FONT = 'Zen Dots';
+const ALPHA_NUM_FALLBACK_FONT = 'Orbitron';
 // Fallback for Japanese text
 const JP_FALLBACK_FONT = 'Noto Sans JP';
 
@@ -292,6 +292,7 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
 
   for (const el of slides[0].elements) {
     if (el.type === 'ellipse') continue;
+    if (el.type === 'text' && el.segments.length > 1) continue;
     const presentInAll = slides.slice(1).every(s => s.elements.some(e => elementsMatch(el, e)));
     if (presentInAll) masterInfo.masterElements.push(el);
   }
