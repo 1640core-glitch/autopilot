@@ -147,6 +147,15 @@ function resolveFontFamily(fontFamily: string, text: string): string {
   return JP_FALLBACK_FONT;
 }
 
+function calcParaLineSpacingPt(segs: TextSegment[], ptScale: number): number {
+  let maxLhPx = 0;
+  for (const seg of segs) {
+    const lhPx = seg.lineHeight ?? (seg.fontSize * 1.2);
+    if (lhPx > maxLhPx) maxLhPx = lhPx;
+  }
+  return Math.round(maxLhPx * ptScale * 0.95 * 10) / 10;
+}
+
 function buildShadowOpt(shadow: ShadowInfo, scale: number): any {
   // OOXML dir: clockwise from East (right). atan2 gives math angle (CCW from East).
   // Convert: negate to make clockwise, then normalize to 0-359.
@@ -252,18 +261,55 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         if (el.shadow) textOpts.shadow = buildShadowOpt(el.shadow, scale);
 
         if (hasMultipleStyles && el.segments) {
-          const textRuns: any[] = el.segments.map(seg => ({
-            text: seg.text,
-            options: {
-              fontSize: Math.round(seg.fontSize * ptScale * 10) / 10,
-              fontFace: resolveFontFamily(seg.fontFamily, seg.text),
-              bold: seg.bold,
-              italic: seg.italic,
-              color: rgbToHex(seg.color),
-              charSpacing: seg.letterSpacing > 0 ? Math.round(seg.letterSpacing * ptScale * 100) / 100 : undefined,
-              transparency: Math.round((1 - el.opacity) * 100) || undefined,
-            },
-          }));
+          // Split each segment at newlines to identify paragraph boundaries.
+          // A "piece" is a sub-string of a segment; isBreak=true means a new
+          // paragraph starts after this piece.
+          const pieces: Array<{ text: string; seg: TextSegment; isBreak: boolean }> = [];
+          for (const seg of el.segments) {
+            const parts = seg.text.split('\n');
+            parts.forEach((part, i) => {
+              pieces.push({ text: part, seg, isBreak: i < parts.length - 1 });
+            });
+          }
+
+          // Group pieces into paragraphs separated by newlines.
+          const paragraphs: Array<Array<{ text: string; seg: TextSegment }>> = [];
+          let currentPara: Array<{ text: string; seg: TextSegment }> = [];
+          for (const piece of pieces) {
+            currentPara.push({ text: piece.text, seg: piece.seg });
+            if (piece.isBreak) {
+              paragraphs.push(currentPara);
+              currentPara = [];
+            }
+          }
+          if (currentPara.length > 0) paragraphs.push(currentPara);
+
+          // Build text runs with per-paragraph lineSpacing derived from the
+          // maximum font size (or explicit lineHeight) within each paragraph.
+          const textRuns: any[] = [];
+          const lastParaIdx = paragraphs.length - 1;
+          for (let pi = 0; pi < paragraphs.length; pi++) {
+            const para = paragraphs[pi];
+            const paraLineSpacingPt = calcParaLineSpacingPt(para.map(p => p.seg), ptScale);
+            const lastRunIdx = para.length - 1;
+            for (let ri = 0; ri < para.length; ri++) {
+              const { text, seg } = para[ri];
+              textRuns.push({
+                text,
+                options: {
+                  fontSize: Math.round(seg.fontSize * ptScale * 10) / 10,
+                  fontFace: resolveFontFamily(seg.fontFamily, seg.text),
+                  bold: seg.bold,
+                  italic: seg.italic,
+                  color: rgbToHex(seg.color),
+                  charSpacing: seg.letterSpacing > 0 ? Math.round(seg.letterSpacing * ptScale * 100) / 100 : undefined,
+                  transparency: Math.round((1 - el.opacity) * 100) || undefined,
+                  lineSpacing: paraLineSpacingPt,
+                  breakLine: ri === lastRunIdx && pi !== lastParaIdx,
+                },
+              });
+            }
+          }
 
           slide.addText(textRuns, textOpts);
         } else {
