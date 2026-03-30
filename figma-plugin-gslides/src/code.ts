@@ -930,6 +930,23 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       }
     }
 
+    // Independent stroke output: when fill is non-solid (or absent), stroke is not included
+    // in the rect above (hasSolidFillOnly path). Output a transparent-fill rect for the stroke.
+    if ('strokes' in container && !hasSolidFillOnly(container)) {
+      const strokeInfo = getFirstSolidStroke(container as any);
+      if (strokeInfo) {
+        const cornerRadius = getCornerRadius(node);
+        elements.push({
+          type: 'rect', x, y, w, h,
+          fill: null,
+          stroke: strokeInfo.color,
+          strokeWidth: strokeInfo.width,
+          cornerRadius, opacity,
+          shadow: null,
+        });
+      }
+    }
+
     // Recurse children
     const childClipRect = ('clipsContent' in container && (container as any).clipsContent)
       ? { x, y, w, h }
