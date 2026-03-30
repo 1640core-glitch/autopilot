@@ -212,6 +212,9 @@ function extractTextSegments(t: TextNode): TextSegment[] {
     if (fills.length > 0 && fills[0].type === 'SOLID') {
       const sp = fills[0] as SolidPaint;
       color = { r: sp.color.r, g: sp.color.g, b: sp.color.b, a: sp.opacity ?? 1 };
+    } else {
+      const gradStops = extractGradientStops(fills as readonly Paint[]);
+      if (gradStops && gradStops.length > 0) color = gradStops[0].color;
     }
     let lhValue: number | null = null;
     if (t.lineHeight !== figma.mixed && t.lineHeight && typeof t.lineHeight === 'object') {
@@ -256,6 +259,9 @@ function extractTextSegments(t: TextNode): TextSegment[] {
     if (Array.isArray(fills) && fills.length > 0 && fills[0].type === 'SOLID') {
       const sp = fills[0] as SolidPaint;
       color = { r: sp.color.r, g: sp.color.g, b: sp.color.b, a: sp.opacity ?? 1 };
+    } else if (Array.isArray(fills) && fills.length > 0) {
+      const gradStops = extractGradientStops(fills as readonly Paint[]);
+      if (gradStops && gradStops.length > 0) color = gradStops[0].color;
     }
 
     let lhValue: number | null = null;
@@ -428,11 +434,18 @@ function extractGradientStops(fills: readonly Paint[]): GradientStop[] | null {
       || f.type === 'GRADIENT_ANGULAR' || f.type === 'GRADIENT_DIAMOND') {
       try {
         const gf = f as GradientPaint;
-        if (!gf.gradientStops || !Array.isArray(gf.gradientStops)) continue;
-        return gf.gradientStops.map(s => ({
-          color: { r: s.color.r, g: s.color.g, b: s.color.b, a: s.color.a },
-          position: s.position,
-        }));
+        const rawStops = gf.gradientStops;
+        if (!rawStops || !(rawStops.length >= 1)) continue;
+        const stops: GradientStop[] = [];
+        for (let i = 0; i < rawStops.length; i++) {
+          const s = rawStops[i];
+          const c = s.color;
+          stops.push({
+            color: { r: c.r, g: c.g, b: c.b, a: c.a },
+            position: s.position,
+          });
+        }
+        if (stops.length >= 1) return stops;
       } catch (e) { continue; }
     }
   }
@@ -541,7 +554,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         } catch (e) { /* skip */ }
       }
     }
-    if (gradientStops && gradientStops.length >= 2) {
+    if (gradientStops && gradientStops.length >= 1) {
       // Build per-character segments with interpolated colors
       const fontSize = t.fontSize === figma.mixed ? 12 : (t.fontSize as number);
       const fontName = t.fontName === figma.mixed
