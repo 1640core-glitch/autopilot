@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>OAuth Callback</title></head>
+<body>
+<p>認証中... このウィンドウは自動的に閉じます。</p>
+<script>
+const code = new URLSearchParams(location.search).get('code');
+const error = new URLSearchParams(location.search).get('error');
+if (window.opener) {
+  window.opener.postMessage({ type: 'oauth-callback', code: code || null, error: error || null }, '*');
+  window.close();
+} else {
+  document.body.innerText = 'エラー: openerが見つかりません。ウィンドウを手動で閉じてください。';
+}
+</script>
+</body>
+</html>

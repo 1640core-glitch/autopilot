@@ -5,5 +5,13 @@
   "main": "dist/code.js",
   "ui": "dist/ui.html",
   "editorType": ["figma"],
-  "networkAccess": { "allowedDomains": ["none"] }
+  "networkAccess": {
+    "allowedDomains": [
+      "https://accounts.google.com",
+      "https://oauth2.googleapis.com",
+      "https://slides.googleapis.com",
+      "https://www.googleapis.com",
+      "https://drive.googleapis.com"
+    ]
+  }
 }

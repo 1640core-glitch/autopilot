@@ -52,6 +52,41 @@
     #export-btn:active:not(:disabled) { background: #0a85e0; }
     #export-btn:disabled { opacity: 0.5; cursor: default; }
 
+    #auth-btn {
+      width: 100%;
+      padding: 10px 0;
+      background: #0d99ff;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-family: Inter, system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      margin-bottom: 8px;
+    }
+
+    #auth-btn:hover:not(:disabled) { background: #1aa3ff; }
+    #auth-btn:active:not(:disabled) { background: #0a85e0; }
+    #auth-btn:disabled { opacity: 0.5; cursor: default; }
+
+    #auth-status {
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    #disconnect-btn {
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 11px;
+      cursor: pointer;
+      text-decoration: underline;
+      margin-bottom: 14px;
+    }
+
     #status {
       margin-top: 10px;
       font-size: 12px;
@@ -82,10 +117,16 @@
   <div id="selection-info">フレームを選択してください</div>
 
   <div class="description">
-    選択したフレームをPPTX形式でエクスポートします。Google SlidesにインポートしてGoogle Slidesに変換できます。
+    選択したフレームをGoogle Slides APIで直接プレゼンテーションとして生成します。
   </div>
 
-  <button id="export-btn" disabled>Export to PPTX (.pptx)</button>
+  <div id="auth-section">
+    <button id="auth-btn">Googleに接続</button>
+    <div id="auth-status">未認証</div>
+    <button id="disconnect-btn" style="display:none">接続を解除</button>
+  </div>
+
+  <button id="export-btn" disabled>Export to Google Slides</button>
   <div id="progress-bar"><div id="progress-bar-fill"></div></div>
   <div id="status"></div>
 </body>
