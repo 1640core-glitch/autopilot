@@ -148,16 +148,19 @@ function resolveFontFamily(fontFamily: string, text: string): string {
 }
 
 function buildShadowOpt(shadow: ShadowInfo, scale: number): any {
-  const angle = Math.atan2(shadow.offsetY, shadow.offsetX) * (180 / Math.PI);
+  // OOXML dir: clockwise from East (right). atan2 gives math angle (CCW from East).
+  // Convert: negate to make clockwise, then normalize to 0-359.
+  const rawAngle = Math.atan2(shadow.offsetY, shadow.offsetX) * (180 / Math.PI);
+  const angle = ((rawAngle % 360) + 360) % 360;
   const distance = Math.sqrt(shadow.offsetX * shadow.offsetX + shadow.offsetY * shadow.offsetY) * scale * 72;
   const blur = shadow.blur * scale * 72;
   return {
     type: 'outer',
     color: rgbToHex(shadow.color),
-    blur,
-    offset: distance,
-    angle,
-    opacity: shadow.color.a,
+    blur: Math.round(blur * 10) / 10,
+    offset: Math.round(distance * 10) / 10,
+    angle: Math.round(angle),
+    opacity: Math.min(1, Math.max(0, shadow.color.a)),
   };
 }
 
@@ -196,16 +199,6 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
       const h = Math.max(el.h * scale, 0.01);
 
       if (el.type === 'text') {
-        // Line spacing: derive absolute pt value from Figma's explicit lineHeight,
-        // or fall back to maxFontSize * 1.2 (Figma's AUTO line height convention).
-        // Use max font size across segments to handle mixed font sizes in a single node.
-        const maxFontSize = el.segments && el.segments.length > 0
-          ? Math.max(...el.segments.map(seg => seg.fontSize))
-          : el.fontSize;
-        const minLineHeight = maxFontSize * 1.2;
-        const lineHeightPx = Math.max(el.lineHeight ?? minLineHeight, minLineHeight);
-        const lineSpacingPt = Math.round(lineHeightPx * ptScale * 10) / 10;
-
         // Vertical alignment: respect Figma's textAlignVertical setting.
         const valign: 'top' | 'middle' | 'bottom' =
           el.textAlignVertical === 'CENTER' ? 'middle'
@@ -215,12 +208,40 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         // Build text runs from segments for rich text support
         const hasMultipleStyles = el.segments && el.segments.length >= 1;
 
+        // Enable word wrap for fixed-width text (NONE/HEIGHT/TRUNCATE).
+        // Only disable wrap for WIDTH_AND_HEIGHT where the box grows with content.
+        const shouldWrap = el.textAutoResize !== 'WIDTH_AND_HEIGHT';
+
+        // Google Slides enforces minimum internal padding (~0.05" per side)
+        // on text boxes even when PPTX specifies zero insets. Compensate by
+        // widening the box and shifting x to keep text visually aligned.
+        // An additional 3% font-metrics buffer accounts for metric differences
+        // between the original font and Noto Sans JP substitution.
+        const insetPad = shouldWrap ? 0.1 : 0;
+        const fontMetricsBuf = shouldWrap ? w * 0.03 : 0;
+        const totalBuf = insetPad + fontMetricsBuf;
+        let textX = x;
+        let textW = w;
+        if (shouldWrap) {
+          textW = w + totalBuf;
+          // Adjust x based on alignment so visible text position stays correct
+          if (el.align === 'center') textX = x - totalBuf / 2;
+          else if (el.align === 'right') textX = x - totalBuf;
+          // left/justify: keep x as-is, extend rightward
+        }
+
+        // Line spacing: always set explicitly to match Figma.
+        // Figma AUTO lineHeight ≈ fontSize * 1.2. Use el.fontSize (not max
+        // across segments) to avoid inflating spacing for mixed-size text.
+        const lineHeightPx = el.lineHeight ?? (el.fontSize * 1.2);
+        const lineSpacingPt = Math.round(lineHeightPx * ptScale * 10) / 10;
+
         const textOpts: any = {
-          x, y, w, h,
+          x: textX, y, w: textW, h,
           autoFit: false,
           align: el.align as any,
           valign,
-          wrap: false,
+          wrap: shouldWrap,
           lineSpacing: lineSpacingPt,
           paraSpaceBefore: 0,
           paraSpaceAfter: 0,
@@ -321,6 +342,9 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
   await pptx.writeFile({ fileName });
 }
 
+// Streaming slide collection for incremental export
+let pendingSlides: SlideData[] = [];
+
 window.addEventListener('message', async (event: MessageEvent) => {
   const msg = event.data.pluginMessage;
   if (!msg) return;
@@ -342,6 +366,31 @@ window.addEventListener('message', async (event: MessageEvent) => {
     case 'progress':
       statusEl.textContent = msg.message;
       break;
+    case 'export-start':
+      pendingSlides = [];
+      break;
+    case 'export-slide': {
+      const slide = msg.slide as SlideData;
+      pendingSlides.push(slide);
+      statusEl.textContent = `受信済み: ${pendingSlides.length}/${msg.totalSlides}`;
+      break;
+    }
+    case 'export-done': {
+      statusEl.textContent = 'PPTX生成中...';
+      try {
+        await generatePptx(pendingSlides);
+        statusEl.textContent = `${pendingSlides.length}スライドをエクスポート完了`;
+        statusEl.style.color = '#80ff80';
+      } catch (e) {
+        statusEl.textContent = e instanceof Error ? e.message : String(e);
+        statusEl.style.color = '#ff8080';
+      }
+      pendingSlides = [];
+      exportBtn.disabled = false;
+      progressBar.style.display = 'none';
+      break;
+    }
+    // Legacy: support old single-message export for backward compat
     case 'export-data': {
       const slides = msg.slides as SlideData[];
       statusEl.textContent = 'PPTX生成中...';

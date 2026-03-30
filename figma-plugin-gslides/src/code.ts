@@ -86,6 +86,19 @@ interface SlideData {
 
 figma.showUI(__html__, { width: 360, height: 480, title: 'Export to Google Slides' });
 
+// Yield to event loop to prevent sandbox timeout on heavy processing
+function yieldToMain(): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+let yieldCounter = 0;
+async function maybeYield(): Promise<void> {
+  yieldCounter++;
+  if (yieldCounter % 20 === 0) {
+    await yieldToMain();
+  }
+}
+
 function getSelectedFrames(): FrameNode[] {
   return figma.currentPage.selection.filter(
     n => n.type === 'FRAME' || n.type === 'COMPONENT' || n.type === 'INSTANCE'
@@ -190,6 +203,42 @@ function extractTextSegments(t: TextNode): TextSegment[] {
   const len = t.characters.length;
   if (len === 0) return segments;
 
+  // Fast path: uniform style across whole text (no mixed properties)
+  if (t.fontSize !== figma.mixed && t.fontName !== figma.mixed && t.fills !== figma.mixed) {
+    const fs = t.fontSize as number;
+    const fn = t.fontName as FontName;
+    let color: RGBColor = { r: 0, g: 0, b: 0, a: 1 };
+    const fills = t.fills as Paint[];
+    if (fills.length > 0 && fills[0].type === 'SOLID') {
+      const sp = fills[0] as SolidPaint;
+      color = { r: sp.color.r, g: sp.color.g, b: sp.color.b, a: sp.opacity ?? 1 };
+    }
+    let lhValue: number | null = null;
+    if (t.lineHeight !== figma.mixed && t.lineHeight && typeof t.lineHeight === 'object') {
+      const lh = t.lineHeight as LineHeight;
+      if (lh.unit === 'PIXELS') lhValue = (lh as { unit: 'PIXELS'; value: number }).value;
+      else if (lh.unit === 'PERCENT') lhValue = fs * ((lh as { unit: 'PERCENT'; value: number }).value / 100);
+    }
+    let lsValue = 0;
+    if (t.letterSpacing !== figma.mixed && t.letterSpacing && typeof t.letterSpacing === 'object') {
+      const ls = t.letterSpacing as LetterSpacing;
+      if (ls.unit === 'PIXELS') lsValue = ls.value;
+      else if (ls.unit === 'PERCENT') lsValue = fs * (ls.value / 100);
+    }
+    segments.push({
+      text: t.characters,
+      fontSize: fs,
+      fontFamily: fn.family,
+      bold: isBoldStyle(fn.style),
+      italic: isItalicStyle(fn.style),
+      color,
+      lineHeight: lhValue,
+      letterSpacing: lsValue,
+    });
+    return segments;
+  }
+
+  // Mixed styles: use binary search to find run boundaries efficiently
   let i = 0;
   while (i < len) {
     const fontSize = t.getRangeFontSize(i, i + 1);
@@ -226,24 +275,43 @@ function extractTextSegments(t: TextNode): TextSegment[] {
     const bold = isBoldStyle(fn.style);
     const italic = isItalicStyle(fn.style);
 
-    // Find end of this run (same style and color)
-    let j = i + 1;
-    while (j < len) {
-      const nextFs = t.getRangeFontSize(j, j + 1);
-      const nextFn = t.getRangeFontName(j, j + 1);
-      if (typeof nextFs !== 'number' || nextFs !== fs) break;
-      if (!nextFn || typeof nextFn !== 'object' || !('family' in nextFn)) break;
-      const nfn = nextFn as FontName;
-      if (nfn.family !== fn.family || nfn.style !== fn.style) break;
-      const nextFills = t.getRangeFills(j, j + 1);
-      if (Array.isArray(nextFills) && nextFills.length > 0 && nextFills[0].type === 'SOLID') {
-        const nsp = nextFills[0] as SolidPaint;
-        if (Math.abs(nsp.color.r - color.r) >= 0.01 ||
-            Math.abs(nsp.color.g - color.g) >= 0.01 ||
-            Math.abs(nsp.color.b - color.b) >= 0.01) break;
+    // Binary search for the end of this uniform run
+    // Check if range [i, candidate) is uniform by querying getRangeFontSize/Name/Fills
+    // If it returns a non-mixed value matching our start, the whole range is uniform
+    let lo = i + 1;
+    let hi = len;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >>> 1; // ceil
+      let uniform = true;
+      const rangeFs = t.getRangeFontSize(i, mid);
+      if (typeof rangeFs !== 'number' || rangeFs !== fs) { uniform = false; }
+      if (uniform) {
+        const rangeFn = t.getRangeFontName(i, mid);
+        if (!rangeFn || typeof rangeFn !== 'object' || !('family' in rangeFn)) {
+          uniform = false;
+        } else {
+          const rfn = rangeFn as FontName;
+          if (rfn.family !== fn.family || rfn.style !== fn.style) uniform = false;
+        }
       }
-      j++;
+      if (uniform) {
+        const rangeFills = t.getRangeFills(i, mid);
+        if (Array.isArray(rangeFills) && rangeFills.length > 0 && rangeFills[0].type === 'SOLID') {
+          const nsp = rangeFills[0] as SolidPaint;
+          if (Math.abs(nsp.color.r - color.r) >= 0.01 ||
+              Math.abs(nsp.color.g - color.g) >= 0.01 ||
+              Math.abs(nsp.color.b - color.b) >= 0.01) uniform = false;
+        } else if (rangeFills === figma.mixed) {
+          uniform = false;
+        }
+      }
+      if (uniform) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
     }
+    const j = lo;
 
     segments.push({
       text: t.characters.substring(i, j),
@@ -415,6 +483,7 @@ function nodeUsesIconFont(t: TextNode): boolean {
 
 async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideElement[], clipRect?: { x: number, y: number, w: number, h: number }): Promise<void> {
   if (!node.visible) return;
+  await maybeYield();
 
   const bbox = node.absoluteBoundingBox;
   const frameBbox = frame.absoluteBoundingBox;
@@ -436,6 +505,11 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     const newW = Math.min(x + w, clipRect.x + clipRect.w) - newX;
     const newH = Math.min(y + h, clipRect.y + clipRect.h) - newY;
     x = newX; y = newY; w = newW; h = newH;
+    // TEXT nodes: preserve original x/w so the wrap width is not narrowed by the
+    // clip rect. The parent auto-layout frame may be smaller than the text box
+    // after fill-width expansion, and we must not let that shrink the text width
+    // (which would cause extra line breaks in Google Slides / PPTX).
+    if (node.type === 'TEXT') { x = origX; w = origW; }
   }
 
   // TEXT node
@@ -540,12 +614,17 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
 
       const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
       const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
-      const estimatedW = estimateTextWidthFromSegments(gradSegments);
-      const finalW = Math.max(w, estimatedW);
+      // Only expand width for WIDTH_AND_HEIGHT mode (text box grows with content).
+      // For NONE/HEIGHT/TRUNCATE the width is fixed by the parent — use bbox width as-is.
+      let finalW = w;
       let finalX = x;
-      if (finalW > w) {
-        if (align === 'center') finalX = x - (finalW - w) / 2;
-        else if (align === 'right') finalX = x - (finalW - w);
+      if (textAutoResize === 'WIDTH_AND_HEIGHT') {
+        const estimatedW = estimateTextWidthFromSegments(gradSegments);
+        finalW = Math.max(w, estimatedW);
+        if (finalW > w) {
+          if (align === 'center') finalX = x - (finalW - w) / 2;
+          else if (align === 'right') finalX = x - (finalW - w);
+        }
       }
 
       elements.push({
@@ -618,14 +697,19 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
     const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
 
-    const estimatedW = segments.length > 0
-      ? estimateTextWidthFromSegments(segments)
-      : estimateTextWidthFromSegments([{ text: t.characters, fontSize, fontFamily: fontName.family, bold, italic, color, lineHeight: lhValue, letterSpacing: lsValue }]);
-    const finalW = Math.max(w, estimatedW);
+    // Only expand width for WIDTH_AND_HEIGHT mode (text box grows with content).
+    // For NONE/HEIGHT/TRUNCATE the width is fixed by the parent — use bbox width as-is.
+    let finalW = w;
     let finalX = x;
-    if (finalW > w) {
-      if (align === 'center') finalX = x - (finalW - w) / 2;
-      else if (align === 'right') finalX = x - (finalW - w);
+    if (textAutoResize === 'WIDTH_AND_HEIGHT') {
+      const estimatedW = segments.length > 0
+        ? estimateTextWidthFromSegments(segments)
+        : estimateTextWidthFromSegments([{ text: t.characters, fontSize, fontFamily: fontName.family, bold, italic, color, lineHeight: lhValue, letterSpacing: lsValue }]);
+      finalW = Math.max(w, estimatedW);
+      if (finalW > w) {
+        if (align === 'center') finalX = x - (finalW - w) / 2;
+        else if (align === 'right') finalX = x - (finalW - w);
+      }
     }
 
     elements.push({
@@ -917,12 +1001,19 @@ figma.ui.onmessage = async (msg: any) => {
     return;
   }
   try {
-    const slides: SlideData[] = [];
-    for (const frame of frames) {
-      figma.ui.postMessage({ type: 'progress', message: `処理中: ${frame.name}` });
-      slides.push(await buildSlideData(frame));
+    yieldCounter = 0;
+    const totalFrames = frames.length;
+    // Stream slides one by one to avoid accumulating all PNG data in memory
+    figma.ui.postMessage({ type: 'export-start', totalSlides: totalFrames });
+    for (let idx = 0; idx < totalFrames; idx++) {
+      const frame = frames[idx];
+      figma.ui.postMessage({ type: 'progress', message: `処理中 (${idx + 1}/${totalFrames}): ${frame.name}` });
+      const slide = await buildSlideData(frame);
+      figma.ui.postMessage({ type: 'export-slide', slide, index: idx, totalSlides: totalFrames });
+      // Yield after each slide to let GC reclaim memory
+      await yieldToMain();
     }
-    figma.ui.postMessage({ type: 'export-data', slides });
+    figma.ui.postMessage({ type: 'export-done', totalSlides: totalFrames });
   } catch (e) {
     figma.ui.postMessage({ type: 'error', message: e instanceof Error ? e.message : String(e) });
   }
