@@ -233,8 +233,10 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         // Line spacing: always set explicitly to match Figma.
         // Figma AUTO lineHeight ≈ fontSize * 1.2. Use el.fontSize (not max
         // across segments) to avoid inflating spacing for mixed-size text.
+        // 0.95 factor compensates for PPTX spcPts/font-metrics interaction
+        // that renders wider than Figma, especially for CJK fonts.
         const lineHeightPx = el.lineHeight ?? (el.fontSize * 1.2);
-        const lineSpacingPt = Math.round(lineHeightPx * ptScale * 10) / 10;
+        const lineSpacingPt = Math.round(lineHeightPx * ptScale * 0.95 * 10) / 10;
 
         const textOpts: any = {
           x: textX, y, w: textW, h,
