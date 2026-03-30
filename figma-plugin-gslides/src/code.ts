@@ -1012,7 +1012,19 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
 
 figma.ui.onmessage = async (msg: any) => {
   if (msg.type !== 'start-export') return;
-  const frames = getSelectedFrames();
+  const frames = getSelectedFrames().sort((a, b) => {
+    const numA = parseInt(a.name.match(/\d+/)?.[0] ?? '', 10);
+    const numB = parseInt(b.name.match(/\d+/)?.[0] ?? '', 10);
+    const hasNumA = !isNaN(numA);
+    const hasNumB = !isNaN(numB);
+    if (hasNumA && hasNumB) {
+      return numA !== numB ? numA - numB : a.name.localeCompare(b.name);
+    }
+    if (!hasNumA && !hasNumB) {
+      return a.name.localeCompare(b.name);
+    }
+    return hasNumA ? -1 : 1;
+  });
   if (frames.length === 0) {
     figma.ui.postMessage({ type: 'error', message: 'フレームを選択してください' });
     return;
