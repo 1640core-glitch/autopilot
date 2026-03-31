@@ -516,9 +516,17 @@ section {
 }
 
 /* ─── Company Info ─── */
+#company > .reveal,
+#company > .company-table,
+#company > .company-cta {
+  max-width: 800px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .company-table {
   margin-top: 3rem;
-  max-width: 700px;
 }
 
 .company-row {
@@ -619,6 +627,110 @@ section {
   color: var(--light-gray);
 }
 
+/* ─── Legal Page ─── */
+.legal-page {
+  position: relative;
+  z-index: 1;
+  padding: 10rem 8vw 8rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.legal-page .legal-updated {
+  font-size: 0.85rem;
+  color: var(--light-gray);
+  margin-bottom: 2rem;
+}
+
+.legal-page .legal-intro {
+  font-size: 0.92rem;
+  color: var(--light-gray);
+  line-height: 2;
+  font-weight: 300;
+  margin-bottom: 3rem;
+}
+
+.legal-page h3 {
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin-top: 3rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.legal-page h4 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-top: 2rem;
+  margin-bottom: 0.8rem;
+}
+
+.legal-page p {
+  font-size: 0.92rem;
+  color: var(--light-gray);
+  line-height: 2;
+  font-weight: 300;
+  margin-bottom: 1rem;
+}
+
+.legal-page ul {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 1rem;
+}
+
+.legal-page ul li {
+  font-size: 0.92rem;
+  color: var(--light-gray);
+  line-height: 2;
+  font-weight: 300;
+  padding-left: 1.2em;
+  position: relative;
+}
+
+.legal-page ul li::before {
+  content: '–';
+  position: absolute;
+  left: 0;
+  color: rgba(255,255,255,0.3);
+}
+
+.legal-page ul ul li {
+  padding-left: 1.5em;
+}
+
+.legal-page ul ul li::before {
+  content: '·';
+}
+
+.legal-page .legal-contact {
+  margin-top: 3rem;
+  padding: 2rem;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 2px;
+}
+
+.legal-page .legal-contact p {
+  margin-bottom: 0.3rem;
+}
+
+.legal-page a {
+  color: var(--white);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.3s;
+}
+
+.legal-page a:hover {
+  color: var(--light-gray);
+}
+
+@media (max-width: 640px) {
+  .legal-page { padding: 8rem 6vw 6rem; }
+  .legal-page h3 { font-size: 1.05rem; }
+}
+
 /* ─── Contact ─── */
 .contact {
   position: relative;
@@ -662,9 +774,10 @@ footer {
   letter-spacing: 0.15em;
 }
 
-.footer-nav {
+.footer-right {
   display: flex;
-  gap: 1.5rem;
+  align-items: center;
+  gap: 2rem;
 }
 
 .footer-nav-link {
@@ -676,7 +789,7 @@ footer {
 }
 
 .footer-nav-link:hover {
-  color: var(--white);
+  color: #fff;
 }
 
 .footer-copy {
