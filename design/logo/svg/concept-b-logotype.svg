@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="hellas-logotype" role="img" viewBox="0 0 240 81">
+  <title>Hellas</title>
+  <rect width="240" height="81" fill="#0B1F3A"/>
+  <text id="hellas-wordmark"
+        x="120" y="53"
+        text-anchor="middle"
+        font-family="'Neue Haas Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+        font-size="48"
+        font-weight="500"
+        letter-spacing="0"
+        fill="#EDE9E3">HELLAS</text>
+</svg>
