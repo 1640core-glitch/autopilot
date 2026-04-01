@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="hellas-logomark" role="img" viewBox="0 0 120 150">
+  <title>Hellas</title>
+  <rect width="120" height="150" fill="#E6E1D8"/>
+  <g id="hellas-symbol" transform="translate(20, 20) scale(0.8)">
+    <rect width="100" height="100" fill="#0E0E0E"/>
+    <rect x="8" y="6" width="84" height="88" fill="#1A1A1A"/>
+    <rect x="8" y="13" width="84" height="1" fill="#7A6545"/>
+    <rect x="8" y="15.5" width="84" height="0.5" fill="#7A6545"/>
+    <rect x="8" y="85.5" width="84" height="0.5" fill="#7A6545"/>
+    <rect x="8" y="86" width="84" height="1" fill="#7A6545"/>
+    <rect x="25" y="15" width="10" height="70" fill="#E6E1D8"/>
+    <rect x="65" y="15" width="10" height="70" fill="#E6E1D8"/>
+    <rect x="35" y="45" width="30" height="10" fill="#E6E1D8"/>
+  </g>
+  <text id="hellas-wordmark"
+        x="60" y="126"
+        text-anchor="middle"
+        font-family="'IBM Plex Mono', 'Courier New', Courier, monospace"
+        font-size="14"
+        font-weight="400"
+        letter-spacing="0.04em"
+        textLength="47"
+        lengthAdjust="spacing"
+        fill="#0E0E0E">HELLAS</text>
+</svg>
