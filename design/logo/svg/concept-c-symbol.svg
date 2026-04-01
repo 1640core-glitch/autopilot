@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!--
+    CONCEPT C: LOGOS — The Inscription
+    Base unit: U = 10px (1 modular grid cell)
+    Letterform: 5U × 7U (50px × 70px), centered at (50, 50)
+    Grid:
+      Left vertical:  column 1 (x=25–35), rows 1–7 (y=15–85) = 1U × 7U
+      Right vertical: column 5 (x=65–75), rows 1–7 (y=15–85) = 1U × 7U
+      Crossbar:       columns 2–4 (x=35–65), rows 3.5–4.5 (y=45–55) = 3U × 1U
+      (Crossbar at optical center of 7U height = 3.5U from top = y=50, ±0.5U)
+    Mono-weight constraint: all stroke widths = U = 10px (no variation)
+    Inscription rules: double horizontal rule at top and bottom (Oxidized Bronze)
+    Stele field: lifted black background (#1A1A1A) behind inscription area
+    Colors: Carbon #0E0E0E (bg) / Travertine #E6E1D8 (mark) / Oxidized Bronze #7A6545 (rules)
+  -->
+
+  <!-- Background: Carbon -->
+  <rect width="100" height="100" fill="#0E0E0E"/>
+
+  <!-- Stele field (stone tablet surface — Lifted Black) -->
+  <rect x="8" y="6" width="84" height="88" fill="#1A1A1A"/>
+
+  <!-- Inscription boundary — double rule, top (Oxidized Bronze) -->
+  <!-- Primary rule: 1px | Secondary rule: 0.5px, offset 2.5px below primary -->
+  <rect x="8" y="13" width="84" height="1" fill="#7A6545"/>
+  <rect x="8" y="15.5" width="84" height="0.5" fill="#7A6545"/>
+
+  <!-- Inscription boundary — double rule, bottom -->
+  <rect x="8" y="85.5" width="84" height="0.5" fill="#7A6545"/>
+  <rect x="8" y="86" width="84" height="1" fill="#7A6545"/>
+
+  <!-- H lettermark — filled rects, strict modular 5U×7U grid -->
+  <!-- All stroke widths = U = 10px (mono-weight: no exceptions) -->
+
+  <!-- Left vertical: column 1, rows 1–7 (x=25–35, y=15–85) -->
+  <rect x="25" y="15" width="10" height="70" fill="#E6E1D8"/>
+
+  <!-- Right vertical: column 5, rows 1–7 (x=65–75, y=15–85) -->
+  <rect x="65" y="15" width="10" height="70" fill="#E6E1D8"/>
+
+  <!-- Crossbar: columns 2–4, centered at optical midpoint (y=45–55 = rows 3.5–4.5) -->
+  <!-- Width: 3U = 30px | Height: 1U = 10px -->
+  <rect x="35" y="45" width="30" height="10" fill="#E6E1D8"/>
+</svg>

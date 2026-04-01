@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!--
+    CONCEPT A: STOA — The Colonnade
+    Base unit: U = 20px (column stroke width)
+    Mark width: (2+φ)U = 72px | Mark height: φ²U = 52px
+    Crossbar: 0.618U from baseline (bottom), height 0.382U
+    Entasis: cubic bezier, ~1.5% max lateral deviation at column midpoint
+    Colors: Marble #F5F2ED (bg) / Anthracite #1C1C1E (mark)
+  -->
+
+  <!-- Background: Marble -->
+  <rect width="100" height="100" fill="#F5F2ED"/>
+
+  <!-- Stylobate (base platform): full-width ground line -->
+  <rect x="11" y="76" width="78" height="4" fill="#1C1C1E"/>
+
+  <!-- Left column — cubic bezier entasis (base 20px, top 17px wide, ~1.5% bulge) -->
+  <!-- Path: bottom-left → cubic to top-left → top-right → cubic back to bottom-right -->
+  <path d="M 14,76 C 13.5,56 13.5,36 15.5,24 L 32.5,24 C 34.5,36 34.5,56 34,76 Z" fill="#1C1C1E"/>
+
+  <!-- Right column — bilateral mirror of left -->
+  <path d="M 66,76 C 65.5,56 65.5,36 67.5,24 L 84.5,24 C 86.5,36 86.5,56 86,76 Z" fill="#1C1C1E"/>
+
+  <!-- Abacus (capital plate) — left: 26px wide, 2.5px high, centered on column -->
+  <rect x="11" y="21.5" width="26" height="2.5" fill="#1C1C1E"/>
+
+  <!-- Abacus (capital plate) — right: mirror of left -->
+  <rect x="63" y="21.5" width="26" height="2.5" fill="#1C1C1E"/>
+
+  <!-- Crossbar at golden section: bottom at 76−(0.618×20)=63.64, top at 63.64−(0.382×20)=56 -->
+  <!-- x-span: inner column edges (34 to 66 = φU = 32px) -->
+  <rect x="34" y="56" width="32" height="8" fill="#1C1C1E"/>
+</svg>
