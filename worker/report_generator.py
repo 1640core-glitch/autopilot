@@ -15,7 +15,22 @@ _API_URL = os.getenv("ISSUES_API_URL", "")
 _API_USER = os.getenv("ISSUES_API_USER", "")
 _API_PASS = os.getenv("ISSUES_API_PASS", "")
 
-REJECT_KEYWORDS = ["差し戻し", "reject", "差し戻す", "リジェクト", "rejected"]
+def _load_reject_keywords() -> list:
+    import ast as _ast
+    path = Path(__file__).parent.parent / "mcp" / "issues_server.py"
+    try:
+        tree = _ast.parse(path.read_text(encoding="utf-8"))
+        for node in _ast.walk(tree):
+            if isinstance(node, _ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, _ast.Name) and target.id == "REJECT_KEYWORDS":
+                        return _ast.literal_eval(node.value)
+    except Exception:
+        pass
+    return ["差し戻し", "reject", "差し戻す", "リジェクト", "rejected"]
+
+
+REJECT_KEYWORDS = _load_reject_keywords()
 
 
 def _sql(sql: str) -> dict:
@@ -58,6 +73,10 @@ def _duration(created_at: str, updated_at: str) -> str:
         return "?"
 
 
+def _escape_pipe(text: str) -> str:
+    return text.replace("|", "｜")
+
+
 def _build_tree_lines(issue_id: int, all_issues: dict, indent: int) -> list:
     lines = []
     if issue_id not in all_issues:
@@ -65,7 +84,8 @@ def _build_tree_lines(issue_id: int, all_issues: dict, indent: int) -> list:
     issue = all_issues[issue_id]
     dur = _duration(issue.get("created_at", ""), issue.get("updated_at", ""))
     prefix = "  " * indent
-    lines.append(f"{prefix}{issue_id} [{issue.get('agent_type', '')}] {issue.get('title', '')} ({dur})")
+    title = _escape_pipe(issue.get("title", ""))
+    lines.append(f"{prefix}{issue_id} [{issue.get('agent_type', '')}] {title} ({dur})")
     children = sorted(iid for iid, iss in all_issues.items() if iss.get("parent_id") == issue_id)
     for child_id in children:
         lines.extend(_build_tree_lines(child_id, all_issues, indent + 1))
@@ -88,24 +108,39 @@ def generate_process_report(root_issue_id: int) -> str:
         visited: set = set()
 
         while queue:
-            current_id = queue.popleft()
-            if current_id in visited:
+            batch_ids = []
+            while queue:
+                cid = queue.popleft()
+                if cid not in visited:
+                    visited.add(cid)
+                    batch_ids.append(cid)
+
+            if not batch_ids:
                 continue
-            visited.add(current_id)
 
-            issue_result = _sql(
+            ids_str = ", ".join(str(i) for i in batch_ids)
+            batch_result = _sql(
                 f"SELECT id, title, agent_type, status, created_at, updated_at, parent_id "
-                f"FROM issues WHERE id = {int(current_id)}"
+                f"FROM issues WHERE id IN ({ids_str})"
             )
-            if issue_result.get("success") and issue_result.get("data"):
-                all_issues[current_id] = issue_result["data"][0]
+            fetched_ids: set = set()
+            if batch_result.get("success") and batch_result.get("data"):
+                for issue in batch_result["data"]:
+                    all_issues[issue["id"]] = issue
+                    fetched_ids.add(issue["id"])
 
-            children_result = _sql(f"SELECT id FROM issues WHERE parent_id = {int(current_id)}")
-            if children_result.get("success") and children_result.get("data"):
-                for child in children_result["data"]:
-                    child_id = child["id"]
-                    if child_id not in visited:
-                        queue.append(child_id)
+            for mid in batch_ids:
+                if mid not in fetched_ids:
+                    print(f"[report_generator] WARNING: issue #{mid} not found, skipping")
+
+            if fetched_ids:
+                fetched_str = ", ".join(str(i) for i in fetched_ids)
+                children_result = _sql(f"SELECT id FROM issues WHERE parent_id IN ({fetched_str})")
+                if children_result.get("success") and children_result.get("data"):
+                    for child in children_result["data"]:
+                        child_id = child["id"]
+                        if child_id not in visited:
+                            queue.append(child_id)
 
         issue_reject_counts: dict = {}
         issue_last_comment: dict = {}
@@ -125,7 +160,11 @@ def generate_process_report(root_issue_id: int) -> str:
         applied_count = 0
         if reflections_path.exists():
             with open(reflections_path, "r", encoding="utf-8") as f:
-                reflections_data = json.load(f)
+                try:
+                    reflections_data = json.load(f)
+                except json.JSONDecodeError:
+                    print(f"[report_generator] WARNING: reflections.json is malformed, skipping")
+                    reflections_data = {}
             entries = reflections_data.get("entries", [])
             issue_ids_in_tree = set(all_issues.keys())
             applied_count = sum(1 for e in entries if e.get("issue_id") in issue_ids_in_tree)
@@ -141,7 +180,7 @@ def generate_process_report(root_issue_id: int) -> str:
             dur = _duration(issue.get("created_at", ""), issue.get("updated_at", ""))
             reject_cnt = issue_reject_counts.get(iid, 0)
             last_comment = issue_last_comment.get(iid, "")
-            preview = last_comment[:100] if last_comment else ""
+            preview = _escape_pipe(last_comment[:100]) if last_comment else ""
             phase_rows.append(f"| {idx} | {issue.get('agent_type', '')} | {dur} | {reject_cnt} | {preview} |")
 
         root_created = root.get("created_at", "")
