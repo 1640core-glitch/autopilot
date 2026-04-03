@@ -23,6 +23,7 @@ export interface Issue {
   workingDir: string;
   agentType?: AgentType;
   parentId?: string;
+  activity?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +44,7 @@ export function mapDbIssue(row: Record<string, string>): Issue {
     workingDir: row.working_dir,
     agentType: (row.agent_type as AgentType) || undefined,
     parentId: row.parent_id || undefined,
+    activity: row.activity || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
