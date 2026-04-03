@@ -402,6 +402,21 @@ def close_issue(issue_id: int) -> str:
             )
             _execute_sql(reflection_sql)
 
+        if agent_type == "pm":
+            try:
+                import sys as _sys
+                _worker_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "worker")
+                if _worker_dir not in _sys.path:
+                    _sys.path.insert(0, _worker_dir)
+                from report_generator import generate_process_report
+                report = generate_process_report(issue_id)
+                _execute_sql(
+                    f"INSERT INTO issue_comments (issue_id, body) "
+                    f"VALUES ({int(issue_id)}, '{_escape(report)}')"
+                )
+            except Exception:
+                pass
+
     return json.dumps(resp, ensure_ascii=False)
 
 
