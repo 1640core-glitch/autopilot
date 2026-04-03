@@ -78,6 +78,11 @@ ROLE_AGENT_TYPES = {
 }
 
 
+def _strip_ansi(text: str) -> str:
+    import re
+    return re.sub(r'\x1b\[[0-9;]*[A-Za-z]|\x1b[()][AB012]|\x1b[=>]|\r', '', text)
+
+
 def load_agent_module(agent_type: str):
     agent_path = AGENTS_DIR / f"{agent_type}.py"
     if not agent_path.exists():
@@ -366,9 +371,13 @@ class AutonomousWorker:
     def _convert_pm_phase_line(self, line: str) -> Optional[str]:
         import re
         if 'PM_PHASE: PIPELINE_EXEC' in line:
-            ids = re.findall(r'#?(\d+)', line)
+            child_match = re.search(r'子イシュー[：:]\s*(.*)', line)
+            if child_match:
+                ids = re.findall(r'#(\d+)', child_match.group(1))
+            else:
+                ids = re.findall(r'#(\d+)', line)
             id_str = ', '.join(f'#{i}' for i in ids) if ids else ''
-            return f"タスクをサブチームに割り振りました（子イシュー: {id_str}）"
+            return _strip_ansi(f"タスクをサブチームに割り振りました（子イシュー: {id_str}）")
         if 'PM_PHASE: REVIEW' in line:
             return "成果物をレビュー中"
         if 'PM_PHASE: COMPLETED' in line:
@@ -377,13 +386,14 @@ class AutonomousWorker:
 
     def _infer_module_context(self, file_path: str) -> str:
         import re
-        if '/src/auth' in file_path or '\\src\\auth' in file_path:
-            return '認証モジュール'
         comp_match = re.search(r'[/\\]components[/\\]([^/\\]+)', file_path)
         if comp_match:
             return f'{comp_match.group(1)}コンポーネント'
         if '.test.' in file_path or '.spec.' in file_path:
             return 'テストコード'
+        parts = re.split(r'[/\\]', file_path.rstrip('/\\'))
+        if len(parts) >= 2 and parts[-2]:
+            return f'{parts[-2]}モジュール'
         return Path(file_path).name
 
     def _format_tool_log(self, tool_name: str, tool_input: Dict[str, Any]) -> str:
@@ -421,7 +431,7 @@ class AutonomousWorker:
         return f'''  [Tool: {tool_name}] (params: {param_count})'''
 
     def _format_tool_log_feed(self, tool_name: str, tool_input: Dict[str, Any], truncate) -> str:
-        command = tool_input.get("command", "")
+        command = _strip_ansi(tool_input.get("command", ""))
         first_token = command.split()[0] if command.split() else ""
 
         if tool_name == "Bash":
@@ -464,6 +474,18 @@ class AutonomousWorker:
 
         if tool_name in ("mcp__pm__activate_issue", "mcp__pm__approve_issue", "mcp__pm__reject_issue"):
             return f"イシュー #{tool_input.get('issue_id', '')} のステータスを更新中"
+
+        if tool_name == "WebSearch":
+            return _strip_ansi(f"Web検索中: {tool_input.get('query', '')}")
+
+        if tool_name == "WebFetch":
+            return _strip_ansi(f"Webページ取得中: {tool_input.get('url', '')}")
+
+        if tool_name == "mcp__figma__get_design_context":
+            return "デザインコンテキスト取得中"
+
+        if tool_name == "mcp__figma__get_screenshot":
+            return "スクリーンショット取得中"
 
         param_count = len(tool_input) if isinstance(tool_input, dict) else 0
         return f"コマンドを実行中: {tool_name} (params: {param_count})"
