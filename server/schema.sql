@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS issues (
   updated_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
 
+-- NOTE: SQLite does not support ALTER TABLE ... IF NOT EXISTS.
+-- Before executing the statement below, check if the column already exists:
+--   SELECT COUNT(*) FROM pragma_table_info('issues') WHERE name='activity';
+-- Only run ALTER TABLE if the result is 0 (column does not exist yet).
 ALTER TABLE issues ADD COLUMN activity TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_status ON issues(status);

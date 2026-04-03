@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import sys
+import time
 import traceback
 from datetime import datetime
 from enum import Enum
@@ -50,8 +51,12 @@ _TOOL_ACTIVITY_MAP = {
     "Write": "ファイル編集中",
     "Grep": "コード検索中",
     "Glob": "ファイル探索中",
+    "WebSearch": "ウェブ検索中",
+    "WebFetch": "ウェブ取得中",
     "mcp__pm__create_issue": "サブタスク作成中",
+    "mcp__pm__activate_issue": "イシュー起動中",
     "mcp__pm__approve_issue": "レビュー承認中",
+    "mcp__pm__reject_issue": "レビュー差し戻し中",
     "mcp__db__post_comment": "報告投稿中",
 }
 
@@ -120,6 +125,7 @@ class AutonomousWorker:
         self.idle_count = 0
         self.fast_poll_remaining = 0
         self._last_interval: Optional[int] = None
+        self._last_activity_update: float = 0.0
         # ロール指定時は対象 agent_type を絞る
         if role and role in ROLE_AGENT_TYPES:
             self.agent_type_filter: Optional[List[str]] = ROLE_AGENT_TYPES[role]
@@ -230,6 +236,7 @@ class AutonomousWorker:
             self.log(f"Worker Error: {e}")
             traceback.print_exc()
             self._post_error_comment(issue_id, e)
+            self._update_activity(issue_id, None)
             await self.update_status_to_review(issue_id)
             self.reset_memory()
             self.log_transition(WorkerState.WORKING, WorkerState.POLLING, "(Error)")
@@ -462,12 +469,20 @@ class AutonomousWorker:
         return f"コマンドを実行中: {tool_name} (params: {param_count})"
 
     def _update_activity(self, issue_id: int, message: Optional[str]) -> None:
+        if message is not None:
+            now = time.monotonic()
+            if now - self._last_activity_update < 1.0:
+                return
+            self._last_activity_update = now
         if message is None:
             sql = f"UPDATE issues SET activity = NULL WHERE id = {issue_id}"
         else:
             escaped = message.replace("'", "''")
             sql = f"UPDATE issues SET activity = '{escaped}' WHERE id = {issue_id}"
-        _execute_db_query(sql)
+        try:
+            _execute_db_query(sql)
+        except Exception as e:
+            self.log(f"Activity update failed (ignored): {e}")
 
     def _find_claude_md(self, working_dir: str) -> str:
         home_dir = Path.home()
