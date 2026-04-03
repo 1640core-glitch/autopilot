@@ -7,9 +7,12 @@ CREATE TABLE IF NOT EXISTS issues (
   working_dir TEXT,
   parent_id INTEGER,
   autonomous INTEGER DEFAULT 0,
+  activity TEXT,
   created_at TEXT DEFAULT (datetime('now', 'localtime')),
   updated_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
+
+ALTER TABLE issues ADD COLUMN activity TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_status ON issues(status);
 CREATE INDEX IF NOT EXISTS idx_parent_id ON issues(parent_id);

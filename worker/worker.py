@@ -28,6 +28,11 @@ _mp.parse_message = _tolerant_parse
 
 load_dotenv(Path(__file__).parent / ".env")
 
+os.environ.setdefault("CLAUDE_CODE_STREAM_CLOSE_TIMEOUT", "600000")
+
+# Unset CLAUDECODE to avoid nested session detection when launching Claude CLI
+os.environ.pop("CLAUDECODE", None)
+
 AGENTS_DIR = Path(os.environ.get("AGENTS_DIR", "")) if os.environ.get("AGENTS_DIR") else Path(__file__).parent / "agents"
 DB_API_URL = os.environ["ISSUES_API_URL"]
 DB_API_USER = os.environ["ISSUES_API_USER"]
@@ -37,6 +42,18 @@ POLLING_INTERVAL_NORMAL = 30
 POLLING_INTERVAL_SLOW = 60
 FAST_POLL_COUNT = 6
 IDLE_THRESHOLD_FOR_SLOW = 10
+
+_TOOL_ACTIVITY_MAP = {
+    "Bash": "コマンド実行中",
+    "Read": "ファイル読み込み中",
+    "Edit": "ファイル編集中",
+    "Write": "ファイル編集中",
+    "Grep": "コード検索中",
+    "Glob": "ファイル探索中",
+    "mcp__pm__create_issue": "サブタスク作成中",
+    "mcp__pm__approve_issue": "レビュー承認中",
+    "mcp__db__post_comment": "報告投稿中",
+}
 
 # ロール別 agent_type マッピング
 ROLE_AGENT_TYPES = {
@@ -236,6 +253,7 @@ class AutonomousWorker:
         agent = module.Agent
 
         self.log(f"Invoking {agent.NAME}...")
+        self._update_activity(issue_id, "エージェント起動中...")
 
         body = self.current_issue.get('body', '')
         worker_prompt = self._build_worker_prompt(issue_id, working_dir, agent.PROMPT, agent, body)
@@ -312,6 +330,9 @@ class AutonomousWorker:
                 elif isinstance(block, ToolUseBlock):
                     log_msg = self._format_tool_log(block.name, block.input)
                     self.log(log_msg)
+                    activity = _TOOL_ACTIVITY_MAP.get(block.name)
+                    if activity and self.current_issue:
+                        self._update_activity(self.current_issue['id'], activity)
 
     def _format_tool_log(self, tool_name: str, tool_input: Dict[str, Any]) -> str:
         def truncate(value: str, max_len: int = 100) -> str:
@@ -343,6 +364,14 @@ class AutonomousWorker:
 
         param_count = len(tool_input) if isinstance(tool_input, dict) else 0
         return f'''  [Tool: {tool_name}] (params: {param_count})'''
+
+    def _update_activity(self, issue_id: int, message: Optional[str]) -> None:
+        if message is None:
+            sql = f"UPDATE issues SET activity = NULL WHERE id = {issue_id}"
+        else:
+            escaped = message.replace("'", "''")
+            sql = f"UPDATE issues SET activity = '{escaped}' WHERE id = {issue_id}"
+        _execute_db_query(sql)
 
     def _find_claude_md(self, working_dir: str) -> str:
         home_dir = Path.home()
@@ -454,6 +483,7 @@ mcp__db__post_comment: Issue にコメントを投稿
 
     async def submit(self):
         issue_id = self.current_issue['id']
+        self._update_activity(issue_id, None)
         if self._check_has_unfinished_children(issue_id):
             self._update_status_to_suspended(issue_id)
         else:
