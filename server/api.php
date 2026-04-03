@@ -9,10 +9,17 @@ $DB_PATH = __DIR__ . '/tasks.db';
 // === GET /api/reflections ===
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $reflections_path = __DIR__ . '/../worker/reflections.json';
+    $empty = json_encode(['entries' => []]);
     if (file_exists($reflections_path)) {
-        echo file_get_contents($reflections_path);
+        $contents = file_get_contents($reflections_path);
+        $decoded = json_decode($contents, true);
+        if (!is_array($decoded) || !array_key_exists('entries', $decoded)) {
+            echo $empty;
+        } else {
+            echo $contents;
+        }
     } else {
-        echo json_encode([]);
+        echo $empty;
     }
     exit;
 }

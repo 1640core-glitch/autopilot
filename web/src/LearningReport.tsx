@@ -68,6 +68,7 @@ export function LearningReport({ onClose }: Props) {
 
   const [historyIssues, setHistoryIssues] = useState<ReflectionIssue[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyPage, setHistoryPage] = useState(20);
 
   const [weeklyStats, setWeeklyStats] = useState<WeeklyRejectStat[]>([]);
   const [trendLoading, setTrendLoading] = useState(false);
@@ -82,7 +83,18 @@ export function LearningReport({ onClose }: Props) {
       const res = await fetch(API_URL, { method: 'GET', credentials: 'include' });
       if (!res.ok) throw new Error('Failed to fetch reflections');
       const data: ReflectionsData = await res.json();
-      setReflections(data.entries ?? []);
+      const validated = (data.entries ?? []).filter(
+        (e) =>
+          e.id !== undefined &&
+          e.id !== null &&
+          e.issue_id !== undefined &&
+          e.issue_id !== null &&
+          e.severity !== undefined &&
+          e.severity !== null &&
+          e.affected_agent !== undefined &&
+          e.affected_agent !== null
+      );
+      setReflections(validated);
     } catch {
       setReflectionsError('reflections.json の取得に失敗しました');
       setReflections([]);
@@ -95,10 +107,11 @@ export function LearningReport({ onClose }: Props) {
     setHistoryLoading(true);
     try {
       const result = await executeQuery<Record<string, string>[]>(
-        "SELECT id, title, body, created_at FROM issues WHERE agent_type='reflection' ORDER BY id DESC LIMIT 100"
+        "SELECT id, title, body, created_at FROM issues WHERE agent_type='reflection' ORDER BY id DESC"
       );
       if (result.success && result.data) {
         setHistoryIssues(result.data as unknown as ReflectionIssue[]);
+        setHistoryPage(20);
       }
     } finally {
       setHistoryLoading(false);
@@ -268,7 +281,7 @@ export function LearningReport({ onClose }: Props) {
               {!historyLoading && historyIssues.length === 0 && (
                 <p className="text-sm text-(--color-muted-foreground) py-4 text-center">振り返りイシューなし</p>
               )}
-              {historyIssues.map((issue) => (
+              {historyIssues.slice(0, historyPage).map((issue) => (
                 <div key={issue.id} className="p-3 rounded-lg border border-(--color-border) space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium">#{issue.id} {issue.title}</span>
@@ -279,6 +292,16 @@ export function LearningReport({ onClose }: Props) {
                   )}
                 </div>
               ))}
+              {!historyLoading && historyIssues.length > historyPage && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    onClick={() => setHistoryPage((p) => p + 20)}
+                    className="px-4 py-2 rounded-lg text-sm bg-(--color-muted) hover:bg-(--color-border) transition-colors"
+                  >
+                    もっと見る ({historyIssues.length - historyPage} 件)
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
