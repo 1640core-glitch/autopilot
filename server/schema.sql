@@ -46,6 +46,15 @@ CREATE TABLE IF NOT EXISTS issue_links (
 CREATE INDEX IF NOT EXISTS idx_links_prev_id ON issue_links(prev_id);
 CREATE INDEX IF NOT EXISTS idx_links_next_id ON issue_links(next_id);
 
+-- Reflection Applied Tracking Table
+CREATE TABLE IF NOT EXISTS issue_reflections_applied (
+  id INTEGER PRIMARY KEY,
+  issue_id INTEGER NOT NULL,
+  reflection_ids TEXT NOT NULL,
+  applied_at TEXT DEFAULT (datetime("now", "localtime"))
+);
+CREATE INDEX IF NOT EXISTS idx_ira_issue_id ON issue_reflections_applied(issue_id);
+
 -- Worker Pool Instances Table
 CREATE TABLE IF NOT EXISTS instances (
   id INTEGER PRIMARY KEY,

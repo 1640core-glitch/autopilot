@@ -6,6 +6,17 @@ $DB_PATH = __DIR__ . '/tasks.db';
 
 // === 認証は .htaccess (Basic認証) で行う ===
 
+// === GET /api/reflections ===
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $reflections_path = __DIR__ . '/../worker/reflections.json';
+    if (file_exists($reflections_path)) {
+        echo file_get_contents($reflections_path);
+    } else {
+        echo json_encode([]);
+    }
+    exit;
+}
+
 // === リクエスト処理 ===
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);

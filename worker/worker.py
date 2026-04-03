@@ -534,6 +534,11 @@ class AutonomousWorker:
                         lines.append(f"   改善提案: {entry.get('prompt_suggestion', '')}")
                         lines.append("")
                     reflections_section = "\n".join(lines)
+                    reflection_ids = ",".join(str(e.get("id", "")) for e in top if e.get("id") is not None)
+                    if reflection_ids:
+                        _execute_db_query(
+                            f"INSERT INTO issue_reflections_applied (issue_id, reflection_ids) VALUES ({int(issue_id)}, '{reflection_ids}')"
+                        )
         except Exception:
             pass
 

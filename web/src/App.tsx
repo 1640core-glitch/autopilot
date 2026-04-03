@@ -8,6 +8,7 @@ import { IssueList } from './components/IssueList';
 import { IssueDetail } from './components/IssueDetail';
 import { IssueForm } from './components/IssueForm';
 import { IssueBoard } from './components/IssueBoard';
+import { LearningReport } from './LearningReport';
 
 const REFRESH_INTERVAL = 15;
 
@@ -15,6 +16,7 @@ function App() {
   const { theme, toggle } = useTheme();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [showLearning, setShowLearning] = useState(false);
 
   const {
     page,
@@ -110,6 +112,12 @@ function App() {
           <h1 className="text-xl font-bold whitespace-nowrap">Tasks Dashboard</h1>
           <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
             <button
+              onClick={() => setShowLearning(true)}
+              className="px-3 py-2 rounded-lg bg-(--color-muted) hover:bg-(--color-border) transition-colors flex-shrink-0 whitespace-nowrap"
+            >
+              Learning
+            </button>
+            <button
               onClick={() => setShowForm(true)}
               className="px-3 py-2 rounded-lg bg-(--color-accent) text-white hover:opacity-90 transition-colors flex-shrink-0 whitespace-nowrap"
             >
@@ -201,6 +209,10 @@ function App() {
             onClose={() => setShowForm(false)}
             onCreate={loadIssues}
           />
+        )}
+
+        {showLearning && (
+          <LearningReport onClose={() => setShowLearning(false)} />
         )}
       </main>
     </div>
