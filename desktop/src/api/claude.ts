@@ -108,25 +108,34 @@ export function buildMessages(
 
 export const INSTANT_DELEGATION_RESPONSE = '承知しました。チームに委譲しました。他にご要望はありますか?';
 
+export const MAX_TITLE_LENGTH = 60;
+
 export function extractIssueParams(input: string): { title: string; body: string; agent_type: string } {
+  if (!input.trim()) {
+    return { title: '', body: input, agent_type: 'dev' };
+  }
+
   let title = input;
-  const punctIdx = input.search(/[。\n]/);
+  const punctIdx = input.search(/[。！？\n]/);
   if (punctIdx !== -1) {
     title = input.slice(0, punctIdx);
   }
-  if (title.length > 60) {
-    title = title.slice(0, 60);
+  const chars = Array.from(title);
+  if (chars.length > MAX_TITLE_LENGTH) {
+    title = chars.slice(0, MAX_TITLE_LENGTH).join('');
   }
   title = title.trim();
 
   let agent_type = 'dev';
   if (/設計|architect/i.test(input)) {
     agent_type = 'architect';
+  } else if (/分析|analyst/i.test(input)) {
+    agent_type = 'analyst';
   } else if (/調査|research/i.test(input)) {
     agent_type = 'research';
   } else if (/レビュー|review/i.test(input)) {
     agent_type = 'review';
-  } else if (/PM|企画|計画/i.test(input)) {
+  } else if (/PM|企画|計画|管理/i.test(input)) {
     agent_type = 'pm';
   }
 

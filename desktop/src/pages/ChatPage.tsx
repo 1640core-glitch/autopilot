@@ -244,7 +244,20 @@ export function ChatPage() {
 
     try {
       if (instantMode) {
+        if (!workingDir) {
+          addMessage({ id: nextId.current++, role: 'assistant', content: 'プロジェクトが選択されていません。左サイドバーからプロジェクトを選択してください。' });
+          return;
+        }
+
         const params = extractIssueParams(text);
+
+        if (!params.title) {
+          addMessage({ id: nextId.current++, role: 'assistant', content: 'タスクの内容を入力してください。' });
+          return;
+        }
+
+        addMessage({ id: nextId.current++, role: 'assistant', content: `${params.title} を ${params.agent_type} タイプで作成します` });
+
         const issueId = await createIssue({
           title: params.title,
           body: params.body,
