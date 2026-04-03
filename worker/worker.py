@@ -55,6 +55,17 @@ _TOOL_ACTIVITY_MAP = {
     "mcp__db__post_comment": "報告投稿中",
 }
 
+AGENT_DISPLAY_NAMES = {
+    "dev": "開発チーム",
+    "dev_frontend": "フロントエンド開発チーム",
+    "analyst": "分析チーム",
+    "pm": "プロジェクトマネージャー",
+    "review": "品質管理チーム",
+    "architect": "アーキテクトチーム",
+    "research": "リサーチチーム",
+    "reflection": "振り返りチーム",
+}
+
 # ロール別 agent_type マッピング
 ROLE_AGENT_TYPES = {
     "pm": ["pm"],
@@ -101,10 +112,11 @@ class WorkerState(Enum):
 
 
 class AutonomousWorker:
-    def __init__(self, role: Optional[str] = None):
+    def __init__(self, role: Optional[str] = None, feed_mode: bool = False):
         self.state = WorkerState.POLLING
         self.current_issue: Optional[Dict[str, Any]] = None
         self.role = role
+        self.feed_mode = feed_mode
         self.idle_count = 0
         self.fast_poll_remaining = 0
         self._last_interval: Optional[int] = None
@@ -127,9 +139,14 @@ class AutonomousWorker:
         self.state = to_state
 
     def log(self, message: str):
-        timestamp = self._get_timestamp()
-        label = self.state.value
-        print(f"[{timestamp}][{label}] {message}")
+        if self.feed_mode:
+            agent_type = self.current_issue.get('agent_type', '') if self.current_issue else ''
+            display_name = AGENT_DISPLAY_NAMES.get(agent_type, agent_type)
+            print(f"{display_name} > {message}")
+        else:
+            timestamp = self._get_timestamp()
+            label = self.state.value
+            print(f"[{timestamp}][{label}] {message}")
 
     def _get_poll_interval(self) -> int:
         if self.fast_poll_remaining > 0:
@@ -326,7 +343,12 @@ class AutonomousWorker:
             for block in message.content:
                 if isinstance(block, TextBlock):
                     for line in block.text.split('\n'):
-                        self.log(f"  {line}")
+                        if self.feed_mode:
+                            feed_msg = self._convert_pm_phase_line(line)
+                            if feed_msg is not None:
+                                self.log(feed_msg)
+                        else:
+                            self.log(f"  {line}")
                 elif isinstance(block, ToolUseBlock):
                     log_msg = self._format_tool_log(block.name, block.input)
                     self.log(log_msg)
@@ -334,11 +356,37 @@ class AutonomousWorker:
                     if activity and self.current_issue:
                         self._update_activity(self.current_issue['id'], activity)
 
+    def _convert_pm_phase_line(self, line: str) -> Optional[str]:
+        import re
+        if 'PM_PHASE: PIPELINE_EXEC' in line:
+            ids = re.findall(r'#?(\d+)', line)
+            id_str = ', '.join(f'#{i}' for i in ids) if ids else ''
+            return f"タスクをサブチームに割り振りました（子イシュー: {id_str}）"
+        if 'PM_PHASE: REVIEW' in line:
+            return "成果物をレビュー中"
+        if 'PM_PHASE: COMPLETED' in line:
+            return "全タスクが完了しました"
+        return None
+
+    def _infer_module_context(self, file_path: str) -> str:
+        import re
+        if '/src/auth' in file_path or '\\src\\auth' in file_path:
+            return '認証モジュール'
+        comp_match = re.search(r'[/\\]components[/\\]([^/\\]+)', file_path)
+        if comp_match:
+            return f'{comp_match.group(1)}コンポーネント'
+        if '.test.' in file_path or '.spec.' in file_path:
+            return 'テストコード'
+        return Path(file_path).name
+
     def _format_tool_log(self, tool_name: str, tool_input: Dict[str, Any]) -> str:
         def truncate(value: str, max_len: int = 100) -> str:
             if len(value) > max_len:
                 return value[:max_len] + "..."
             return value
+
+        if self.feed_mode:
+            return self._format_tool_log_feed(tool_name, tool_input, truncate)
 
         dispatch_table = {
             "Bash": lambda: f'''  [Tool: Bash] command="{truncate(tool_input.get("command", ""))}"''',
@@ -364,6 +412,54 @@ class AutonomousWorker:
 
         param_count = len(tool_input) if isinstance(tool_input, dict) else 0
         return f'''  [Tool: {tool_name}] (params: {param_count})'''
+
+    def _format_tool_log_feed(self, tool_name: str, tool_input: Dict[str, Any], truncate) -> str:
+        command = tool_input.get("command", "")
+        first_token = command.split()[0] if command.split() else ""
+
+        if tool_name == "Bash":
+            if first_token in ("npm",):
+                sub = command.split()[1] if len(command.split()) > 1 else ""
+                run_target = command.split()[2] if len(command.split()) > 2 else ""
+                if sub == "run" and run_target == "build":
+                    return "ビルドを実行中"
+                if sub == "run" and run_target == "test":
+                    return "テストを実行中"
+            if first_token == "pytest":
+                return "テストを実行中"
+            if first_token == "git":
+                return "バージョン管理操作"
+            if first_token in ("ls", "find"):
+                return "ファイル構造を確認中"
+            return f"コマンドを実行中: {truncate(command, 60)}"
+
+        if tool_name in ("Read", "Write", "Edit"):
+            file_path = tool_input.get("file_path", "")
+            module = self._infer_module_context(file_path)
+            if tool_name == "Read":
+                return f"{module}を確認中"
+            return f"{module}を編集中"
+
+        if tool_name == "Grep":
+            return f"コードを検索中: {tool_input.get('pattern', '')}"
+
+        if tool_name == "Glob":
+            return f"ファイルを探索中: {tool_input.get('pattern', '')}"
+
+        if tool_name in ("mcp__db__get_issue", "mcp__db__get_issue_comments"):
+            return f"イシュー #{tool_input.get('issue_id', '')} を確認中"
+
+        if tool_name == "mcp__db__post_comment":
+            return f"イシュー #{tool_input.get('issue_id', '')} に報告を投稿中"
+
+        if tool_name == "mcp__pm__create_issue":
+            return f"タスク「{truncate(tool_input.get('title', ''), 30)}」を作成中"
+
+        if tool_name in ("mcp__pm__activate_issue", "mcp__pm__approve_issue", "mcp__pm__reject_issue"):
+            return f"イシュー #{tool_input.get('issue_id', '')} のステータスを更新中"
+
+        param_count = len(tool_input) if isinstance(tool_input, dict) else 0
+        return f"コマンドを実行中: {tool_name} (params: {param_count})"
 
     def _update_activity(self, issue_id: int, message: Optional[str]) -> None:
         if message is None:
@@ -555,12 +651,18 @@ def parse_args():
         default=None,
         help="ワーカーのロール。pm=PM担当のみ、dev=作業担当のみ。未指定で全種別処理",
     )
+    parser.add_argument(
+        "--feed",
+        action="store_true",
+        default=False,
+        help="チームメンバーの活動報告形式でツール呼び出しログを出力する",
+    )
     return parser.parse_args()
 
 
 async def main():
     args = parse_args()
-    worker = AutonomousWorker(role=args.role)
+    worker = AutonomousWorker(role=args.role, feed_mode=args.feed)
 
     role_label = f" (role={args.role})" if args.role else ""
     print(f"=== Autonomous Worker Started{role_label} ===")
