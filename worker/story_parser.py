@@ -378,7 +378,7 @@ def parse_workflow_story(root_issue_id: int) -> dict:
 
         child_issues = [
             iss for iid, iss in sorted(all_issues.items())
-            if iss.get("parent_id") == root_issue_id and iss.get("agent_type") != "pm"
+            if str(iss.get("parent_id")) == str(root_issue_id) and iss.get("agent_type") != "pm"
         ]
 
         phases: list = []
