@@ -6,20 +6,38 @@ import { useAppStore } from '../store/app.ts';
 import { useIssueStore } from '../store/issues.ts';
 import { useToastStore } from '../store/toast.ts';
 import { StatusBadge } from '../components/StatusBadge.tsx';
+import { ProcessReport } from '../components/ProcessReport.tsx';
 import { updateIssueStatus, addComment } from '../api/issues.ts';
 import { formatDateTime, formatRelative } from '../utils/date.ts';
-import { AGENT_TYPE_LABELS } from '../utils/status.ts';
+import { AGENT_TYPE_LABELS, STATUS_LABELS } from '../utils/status.ts';
 import type { IssueStatus } from '../types/issue.ts';
 
+const ALL_STATUSES: IssueStatus[] = ['pending', 'assigned', 'review', 'suspended', 'backlog', 'closed'];
+import { useTranslatedTitle, useTranslatedTitles } from '../hooks/useTranslatedTitle.ts';
+
 export function IssueDetailPage() {
-  const { selectedIssueId, setSelectedIssueId } = useAppStore();
+  const { selectedIssueId, setSelectedIssueId, issueReportTabPending, clearIssueReportTabPending } = useAppStore();
   const { selectedIssue: issue, selectedComments: comments, childIssues, detailLoading, loadIssueDetail, loadIssues } = useIssueStore();
   const { addToast } = useToastStore();
   const [commentText, setCommentText] = useState('');
   const [rejectReason, setRejectReason] = useState('');
+  const issueTitle = useTranslatedTitle(issue?.title ?? '');
+  const childTitles = useTranslatedTitles(childIssues.map((c) => c.title));
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'detail' | 'report'>('detail');
+
+  useEffect(() => {
+    setActiveTab('detail');
+  }, [selectedIssueId]);
+
+  useEffect(() => {
+    if (issueReportTabPending && issue && issue.agentType === 'pm' && issue.status === 'closed') {
+      setActiveTab('report');
+      clearIssueReportTabPending();
+    }
+  }, [issueReportTabPending, issue, clearIssueReportTabPending]);
 
   useEffect(() => {
     if (selectedIssueId) {
@@ -135,10 +153,38 @@ export function IssueDetailPage() {
         {/* Title */}
         <div className="px-6 pt-4 pb-2">
           <h2 className="text-lg font-semibold text-(--color-text-primary) leading-tight">
-            {issue.title}
+            {issueTitle}
           </h2>
         </div>
 
+        {/* Tabs — show レポートタブ only for PM closed issues */}
+        {issue.agentType === 'pm' && issue.status === 'closed' && (
+          <div className="px-6 pb-0 border-b border-(--color-border)">
+            <div className="flex gap-0">
+              {(['detail', 'report'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`px-4 py-2 text-[13px] font-medium border-b-2 transition-colors ${
+                    activeTab === tab
+                      ? 'border-(--color-accent) text-(--color-accent)'
+                      : 'border-transparent text-(--color-text-tertiary) hover:text-(--color-text-secondary)'
+                  }`}
+                >
+                  {tab === 'detail' ? '詳細' : 'レポート'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Report tab content */}
+        {activeTab === 'report' && issue.agentType === 'pm' && issue.status === 'closed' ? (
+          <div className="px-6 pt-6">
+            <ProcessReport issueId={issue.id} />
+          </div>
+        ) : (
+          <>
         {/* Body */}
         <div className="px-6 pb-6">
           <div className="prose prose-sm max-w-none dark:prose-invert text-[14px] text-(--color-text-secondary)">
@@ -163,7 +209,7 @@ export function IssueDetailPage() {
                 >
                   <StatusBadge status={child.status} />
                   <span className="text-(--color-text-tertiary) font-mono text-[12px]">#{child.id}</span>
-                  <span className="text-(--color-text-primary) truncate">{child.title}</span>
+                  <span className="text-(--color-text-primary) truncate">{childTitles(child.title)}</span>
                 </button>
               ))}
             </div>
@@ -204,7 +250,7 @@ export function IssueDetailPage() {
                 <button
                   onClick={handleAddComment}
                   disabled={!commentText.trim()}
-                  className="px-3 py-1 rounded-md text-[14px] font-medium bg-(--color-accent) text-white hover:bg-(--color-accent-hover) disabled:opacity-40 transition-colors"
+                  className="px-3 py-1 rounded-md text-[14px] font-medium btn-accent text-white disabled:opacity-40 transition-colors"
                 >
                   Comment
                 </button>
@@ -212,6 +258,8 @@ export function IssueDetailPage() {
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* Sidebar metadata */}
@@ -219,9 +267,30 @@ export function IssueDetailPage() {
         <div className="p-4 space-y-4">
           <div>
             <label className="text-[12px] font-medium text-(--color-text-tertiary) uppercase tracking-wider">Status</label>
-            <div className="mt-1">
-              <StatusBadge status={issue.status} size="md" />
-            </div>
+            <select
+              value={issue.status}
+              onChange={async (e) => {
+                const newStatus = e.target.value as IssueStatus;
+                if (newStatus === issue.status) return;
+                setActionLoading(true);
+                try {
+                  await updateIssueStatus(issue.id, newStatus);
+                  addToast(`#${issue.id} → ${STATUS_LABELS[newStatus]}`, 'success');
+                  loadIssueDetail(issue.id);
+                  loadIssues({ isBackground: true });
+                } catch (err) {
+                  addToast(err instanceof Error ? err.message : 'Failed to update status', 'error');
+                } finally {
+                  setActionLoading(false);
+                }
+              }}
+              disabled={actionLoading}
+              className="mt-1 w-full px-2 py-1 rounded-md text-[13px] bg-(--color-background) border border-(--color-border) text-(--color-text-primary) outline-none focus:border-(--color-accent) disabled:opacity-50"
+            >
+              {ALL_STATUSES.map((s) => (
+                <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="text-[12px] font-medium text-(--color-text-tertiary) uppercase tracking-wider">Agent Type</label>
@@ -260,15 +329,18 @@ export function IssueDetailPage() {
       {/* Approve dialog */}
       {showApproveDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={() => setShowApproveDialog(false)}>
-          <div className="absolute inset-0 bg-(--color-overlay)" />
+          <div className="absolute inset-0 bg-(--color-overlay) backdrop-blur-sm" />
           <div
             role="dialog"
             aria-label="Approve issue"
             className="relative bg-(--color-card) border border-(--color-border) rounded-xl p-6 w-full max-w-md shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-sm font-semibold text-(--color-text-primary) mb-3">このイシューをクローズしますか?</h3>
-            <div className="flex justify-end gap-2 mt-3">
+            <h3 className="text-sm font-semibold text-(--color-text-primary) mb-2">Approve Issue #{issue.id}?</h3>
+            <p className="text-[14px] text-(--color-text-secondary) mb-4">
+              This will close the issue and mark it as completed. This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2">
               <button
                 onClick={() => setShowApproveDialog(false)}
                 className="px-3 py-1.5 rounded-md text-[14px] text-(--color-text-secondary) hover:bg-(--color-surface-hover) transition-colors"
@@ -290,14 +362,15 @@ export function IssueDetailPage() {
       {/* Reject dialog */}
       {showRejectDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={() => setShowRejectDialog(false)}>
-          <div className="absolute inset-0 bg-(--color-overlay)" />
+          <div className="absolute inset-0 bg-(--color-overlay) backdrop-blur-sm" />
           <div
             role="dialog"
-            aria-label="Reject issue"
+            aria-modal="true"
+            aria-labelledby="reject-dialog-title"
             className="relative bg-(--color-card) border border-(--color-border) rounded-xl p-6 w-full max-w-md shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-sm font-semibold text-(--color-text-primary) mb-3">Reject Issue #{issue.id}</h3>
+            <h3 id="reject-dialog-title" className="text-sm font-semibold text-(--color-text-primary) mb-3">Reject Issue #{issue.id}</h3>
             <textarea
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}

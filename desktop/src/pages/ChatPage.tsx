@@ -47,7 +47,7 @@ interface TrackedIssueData {
 }
 
 export function ChatPage() {
-  const { navigateToIssue } = useAppStore();
+  const { navigateToIssue, navigateToIssueReport } = useAppStore();
   const { loadIssues } = useIssueStore();
   const { addToast } = useToastStore();
   const {
@@ -138,9 +138,11 @@ export function ChatPage() {
   useEffect(() => {
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout>;
+    const abortController = new AbortController();
+    const { signal } = abortController;
 
     const poll = async () => {
-      if (cancelled) return;
+      if (cancelled || signal.aborted) return;
 
       const entries = Array.from(trackedIssues.current.entries());
       for (const [issueId, prevData] of entries) {
@@ -149,7 +151,7 @@ export function ChatPage() {
             fetchIssue(issueId),
             fetchChildIssues(issueId),
           ]);
-          if (cancelled) return;
+          if (cancelled || signal.aborted) return;
           if (!issue) continue;
 
           const newChildren: ChildIssueState[] = children.map((c) => ({
@@ -191,6 +193,7 @@ export function ChatPage() {
             if (issue.status === 'closed') {
               try {
                 const comments = await fetchComments(issueId);
+                if (cancelled || signal.aborted) return;
                 if (comments.length > 0) {
                   const lastComment = comments[comments.length - 1];
                   const completionMsg: Message = {
@@ -198,12 +201,14 @@ export function ChatPage() {
                     role: 'assistant',
                     content: lastComment.body,
                     issueId,
+                    agentType: issue.agentType,
                   };
                   addMessage(completionMsg);
                 }
               } catch {
                 // ignore
               }
+              trackedIssues.current.delete(issueId);
             }
           } else {
             trackedIssues.current.set(issueId, {
@@ -217,20 +222,27 @@ export function ChatPage() {
         }
       }
 
-      setLiveTrackedIssues(Object.fromEntries(trackedIssues.current.entries()));
+      const next = Object.fromEntries(trackedIssues.current.entries());
+      setLiveTrackedIssues((prev) => {
+        if (JSON.stringify(prev) === JSON.stringify(next)) return prev;
+        return next;
+      });
 
-      if (!cancelled) {
+      if (!cancelled && !signal.aborted) {
         const hasActive = Array.from(trackedIssues.current.values()).some(
           (data) => data.status !== 'closed'
         );
         const delay = hasActive && trackedIssues.current.size > 0 ? 3000 : 15000;
+        if (import.meta.env.DEV) {
+          console.debug(`[poll] next interval: ${delay}ms (tracked: ${trackedIssues.current.size})`);
+        }
         timeoutId = setTimeout(poll, delay);
       }
     };
 
     const initialDelay = trackedIssues.current.size > 0 ? 3000 : 15000;
     timeoutId = setTimeout(poll, initialDelay);
-    return () => { cancelled = true; clearTimeout(timeoutId); };
+    return () => { cancelled = true; abortController.abort(); clearTimeout(timeoutId); };
   }, [addToast, addMessage, setLiveTrackedIssues]);
 
   const handleSend = useCallback(async () => {
@@ -535,12 +547,22 @@ export function ChatPage() {
                   >
                     {renderMessageContent(msg)}
                     {msg.issueId && (
-                      <button
-                        onClick={() => navigateToIssue(msg.issueId!)}
-                        className="mt-2 block text-[13px] underline opacity-80 hover:opacity-100"
-                      >
-                        #{msg.issueId} を表示 →
-                      </button>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          onClick={() => navigateToIssue(msg.issueId!)}
+                          className="text-[13px] underline opacity-80 hover:opacity-100"
+                        >
+                          #{msg.issueId} を表示 →
+                        </button>
+                        {msg.agentType === 'pm' && (
+                          <button
+                            onClick={() => navigateToIssueReport(msg.issueId!)}
+                            className="text-[13px] px-2 py-0.5 rounded-md bg-(--color-accent) text-white opacity-90 hover:opacity-100 font-medium"
+                          >
+                            レポートを見る
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -593,7 +615,7 @@ export function ChatPage() {
                                 #{child.id}
                               </button>
                               <span className="text-(--color-text-tertiary)">
-                                {child.agentType ?? statusLabel(child.status)}
+                                {child.agentType ?? (child.status ? statusLabel(child.status) : '不明')}
                                 {child.activity ? ` / ${child.activity}` : ''}
                               </span>
                             </div>

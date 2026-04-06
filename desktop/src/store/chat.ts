@@ -6,6 +6,7 @@ interface Message {
   role: 'user' | 'assistant' | 'status';
   content: string;
   issueId?: string;
+  agentType?: string;
   statusType?: 'created' | 'updated' | 'error';
 }
 
@@ -15,13 +16,14 @@ interface ChatSession {
   messages: Message[];
   createdAt: number;
   updatedAt: number;
+  projectId?: string;
 }
 
 interface ChatState {
   sessions: ChatSession[];
   activeSessionId: string | null;
   migrated: boolean;
-  createSession: () => string;
+  createSession: (projectId?: string) => string;
   switchSession: (id: string) => void;
   deleteSession: (id: string) => void;
   renameSession: (id: string, title: string) => void;
@@ -35,13 +37,14 @@ function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-function createNewSession(): ChatSession {
+function createNewSession(projectId?: string): ChatSession {
   return {
     id: generateId(),
     title: '新規チャット',
     messages: [],
     createdAt: Date.now(),
     updatedAt: Date.now(),
+    projectId,
   };
 }
 
@@ -64,8 +67,8 @@ export const useChatStore = create<ChatState>()(
       activeSessionId: null,
       migrated: false,
 
-      createSession: () => {
-        const session = createNewSession();
+      createSession: (projectId?: string) => {
+        const session = createNewSession(projectId);
         set((state) => ({
           sessions: [session, ...state.sessions],
           activeSessionId: session.id,
