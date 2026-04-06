@@ -444,7 +444,119 @@ def parse_workflow_story(root_issue_id: int) -> dict:
             },
         })
 
-        return {"phases": phases}
+        return _convert_to_frontend_format(phases, all_issues, issue_comments)
 
     except Exception as e:
         return {"error": f"#{root_issue_id}: {e}"}
+
+
+def _convert_to_frontend_format(phases: list, all_issues: dict, issue_comments: dict) -> dict:
+    """Convert internal phases list to WorkflowStoryData format expected by frontend."""
+    pm_phase = next((p for p in phases if p["type"] == "pm_interpretation"), None)
+    team_phase = next((p for p in phases if p["type"] == "team_formation"), None)
+    final_phase = next((p for p in phases if p["type"] == "final_result"), None)
+
+    # pm_interpretation
+    pm_content = pm_phase["content"] if pm_phase else {}
+    policies = []
+    if pm_content.get("strategy"):
+        policies.append(pm_content["strategy"])
+    if pm_content.get("decomposition_reason"):
+        policies.append(pm_content["decomposition_reason"])
+    pm_interpretation = {
+        "user_instruction": pm_content.get("original_instruction", ""),
+        "policies": policies,
+    }
+
+    # team
+    team_content = team_phase["content"] if team_phase else {}
+    team_tasks = []
+    for t in team_content.get("tasks", []):
+        team_tasks.append({
+            "id": int(t["id"]) if isinstance(t["id"], str) else t["id"],
+            "title": t.get("title", ""),
+            "body": t.get("body_summary", ""),
+            "agent_type": t.get("agent_type", ""),
+            "status": "closed",
+            "duration_seconds": 0,
+            "reject_count": 0,
+        })
+    team = {
+        "total": len(team_tasks),
+        "tasks": team_tasks,
+    }
+
+    # execution - group worker_execution phases
+    exec_workers = []
+    for p in phases:
+        if p["type"] == "worker_execution":
+            c = p.get("content", {})
+            d = c.get("deliverable", {})
+            exec_workers.append({
+                "id": int(p["issue_id"]) if isinstance(p.get("issue_id"), str) else p.get("issue_id", 0),
+                "title": c.get("task_title", ""),
+                "body": c.get("task_body_summary", ""),
+                "agent_type": p.get("agent_type", ""),
+                "status": "closed",
+                "duration_seconds": c.get("duration_seconds", 0),
+                "reject_count": 0,
+                "commits": [{"hash": d["commit"], "files": d.get("files_changed", []), "summary": d.get("summary", "")}] if d.get("commit") else [],
+                "changed_files": d.get("files_changed", []),
+                "summary": d.get("summary", ""),
+            })
+    execution = {"phases": [{"workers": exec_workers}]} if exec_workers else {"phases": []}
+
+    # reviews
+    reviews = []
+    for p in phases:
+        if p["type"] == "review":
+            c = p.get("content", {})
+            approved = c.get("result") == "approved"
+            review_entry = {
+                "task_id": int(p["issue_id"]) if isinstance(p.get("issue_id"), str) else p.get("issue_id", 0),
+                "task_title": "",
+                "approved": approved,
+                "review_comment": c.get("comment_preview", ""),
+            }
+            if not approved:
+                review_entry["reject_reason"] = c.get("comment_preview", "")
+            reviews.append(review_entry)
+
+    # outcome
+    final_content = final_phase["content"] if final_phase else {}
+    total_dur = final_content.get("total_duration", "0h")
+    # Parse duration string to seconds
+    dur_seconds = 0
+    h_match = re.search(r"(\d+)h", str(total_dur))
+    m_match = re.search(r"(\d+)m", str(total_dur))
+    if h_match:
+        dur_seconds += int(h_match.group(1)) * 3600
+    if m_match:
+        dur_seconds += int(m_match.group(1)) * 60
+
+    commits = []
+    for d in final_content.get("final_deliverables", []):
+        commits.append({
+            "hash": d.get("commit", ""),
+            "issue_id": int(d["issue_id"]) if isinstance(d.get("issue_id"), str) else d.get("issue_id", 0),
+            "summary": d.get("summary", ""),
+        })
+
+    outcome = {
+        "metrics": {
+            "total_tasks": final_content.get("total_issues", 0),
+            "total_duration_seconds": dur_seconds,
+            "total_rejects": final_content.get("total_rejects", 0),
+            "reflections_count": final_content.get("learnings_accumulated", 0),
+        },
+        "commits": commits,
+        "evaluation": "",
+    }
+
+    return {
+        "pm_interpretation": pm_interpretation,
+        "team": team,
+        "execution": execution,
+        "reviews": reviews,
+        "outcome": outcome,
+    }
