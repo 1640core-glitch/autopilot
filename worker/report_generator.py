@@ -92,6 +92,191 @@ def _build_tree_lines(issue_id: int, all_issues: dict, indent: int) -> list:
     return lines
 
 
+def _duration_seconds(created_at: str, updated_at: str) -> int:
+    try:
+        fmt = "%Y-%m-%d %H:%M:%S"
+        t1 = datetime.strptime(created_at[:19], fmt)
+        t2 = datetime.strptime(updated_at[:19], fmt)
+        delta = t2 - t1
+        total = int(delta.total_seconds())
+        return max(total, 0)
+    except Exception:
+        return 0
+
+
+def _build_tree_node(
+    issue_id: int,
+    all_issues: dict,
+    issue_reject_counts: dict,
+    issue_last_comment: dict,
+) -> dict:
+    if issue_id not in all_issues:
+        return {}
+    issue = all_issues[issue_id]
+    children_ids = sorted(
+        iid for iid, iss in all_issues.items() if iss.get("parent_id") == issue_id
+    )
+    last_comment = issue_last_comment.get(issue_id, "")
+    return {
+        "id": issue_id,
+        "title": issue.get("title", ""),
+        "agent_type": issue.get("agent_type", ""),
+        "status": issue.get("status", ""),
+        "parent_id": issue.get("parent_id"),
+        "created_at": issue.get("created_at", ""),
+        "updated_at": issue.get("updated_at", ""),
+        "duration_seconds": _duration_seconds(
+            issue.get("created_at", ""), issue.get("updated_at", "")
+        ),
+        "reject_count": issue_reject_counts.get(issue_id, 0),
+        "last_comment_preview": last_comment[:100] if last_comment else "",
+        "children": [
+            _build_tree_node(cid, all_issues, issue_reject_counts, issue_last_comment)
+            for cid in children_ids
+        ],
+    }
+
+
+def generate_process_report_json(root_issue_id: int) -> dict:
+    try:
+        root_result = _sql(
+            f"SELECT id, title, agent_type, status, created_at, updated_at, parent_id "
+            f"FROM issues WHERE id = {int(root_issue_id)}"
+        )
+        if not root_result.get("success") or not root_result.get("data"):
+            return {"error": f"Issue #{root_issue_id} not found"}
+
+        root = root_result["data"][0]
+
+        all_issues: dict = {}
+        queue: deque = deque([root_issue_id])
+        visited: set = set()
+
+        while queue:
+            batch_ids = []
+            while queue:
+                cid = queue.popleft()
+                if cid not in visited:
+                    visited.add(cid)
+                    batch_ids.append(cid)
+
+            if not batch_ids:
+                continue
+
+            ids_str = ", ".join(str(i) for i in batch_ids)
+            batch_result = _sql(
+                f"SELECT id, title, agent_type, status, created_at, updated_at, parent_id "
+                f"FROM issues WHERE id IN ({ids_str})"
+            )
+            fetched_ids: set = set()
+            if batch_result.get("success") and batch_result.get("data"):
+                for issue in batch_result["data"]:
+                    all_issues[issue["id"]] = issue
+                    fetched_ids.add(issue["id"])
+
+            if fetched_ids:
+                fetched_str = ", ".join(str(i) for i in fetched_ids)
+                children_result = _sql(
+                    f"SELECT id FROM issues WHERE parent_id IN ({fetched_str})"
+                )
+                if children_result.get("success") and children_result.get("data"):
+                    for child in children_result["data"]:
+                        child_id = child["id"]
+                        if child_id not in visited:
+                            queue.append(child_id)
+
+        issue_reject_counts: dict = {}
+        issue_last_comment: dict = {}
+        issue_reject_comments: dict = {}
+
+        for iid in all_issues:
+            comments_result = _sql(
+                f"SELECT body, created_at FROM issue_comments "
+                f"WHERE issue_id = {int(iid)} ORDER BY id"
+            )
+            comments = []
+            if comments_result.get("success") and comments_result.get("data"):
+                comments = comments_result["data"]
+            reject_comments = [c for c in comments if _has_reject(c.get("body", ""))]
+            issue_reject_counts[iid] = len(reject_comments)
+            issue_last_comment[iid] = comments[-1].get("body", "") if comments else ""
+            issue_reject_comments[iid] = reject_comments
+
+        reflections_path = Path(__file__).parent / "reflections.json"
+        applied_count = 0
+        if reflections_path.exists():
+            with open(reflections_path, "r", encoding="utf-8") as f:
+                try:
+                    reflections_data = json.load(f)
+                except json.JSONDecodeError:
+                    reflections_data = {}
+            entries = reflections_data.get("entries", [])
+            issue_ids_in_tree = set(all_issues.keys())
+            applied_count = sum(1 for e in entries if e.get("issue_id") in issue_ids_in_tree)
+
+        root_node = {
+            "id": root["id"],
+            "title": root.get("title", ""),
+            "agent_type": root.get("agent_type", ""),
+            "status": root.get("status", ""),
+        }
+
+        root_children_ids = sorted(
+            iid for iid, iss in all_issues.items() if iss.get("parent_id") == root_issue_id
+        )
+        tree = [
+            _build_tree_node(cid, all_issues, issue_reject_counts, issue_last_comment)
+            for cid in root_children_ids
+        ]
+
+        agents_used: dict = {}
+        for iss in all_issues.values():
+            at = iss.get("agent_type", "")
+            agents_used[at] = agents_used.get(at, 0) + 1
+
+        stats = {
+            "total_issues": len(all_issues),
+            "total_duration_seconds": sum(
+                _duration_seconds(iss.get("created_at", ""), iss.get("updated_at", ""))
+                for iss in all_issues.values()
+            ),
+            "total_rejects": sum(issue_reject_counts.values()),
+            "reflections_applied": applied_count,
+            "agents_used": agents_used,
+        }
+
+        timeline = [
+            {
+                "id": iss["id"],
+                "agent_type": iss.get("agent_type", ""),
+                "start": iss.get("created_at", ""),
+                "end": iss.get("updated_at", ""),
+                "status": iss.get("status", ""),
+            }
+            for iss in sorted(all_issues.values(), key=lambda x: x.get("created_at", ""))
+        ]
+
+        rejects = []
+        for iid, rcs in issue_reject_comments.items():
+            for rc in rcs:
+                rejects.append({
+                    "issue_id": iid,
+                    "reason_preview": rc.get("body", "")[:100],
+                    "rejected_at": rc.get("created_at", ""),
+                })
+
+        return {
+            "root": root_node,
+            "tree": tree,
+            "stats": stats,
+            "timeline": timeline,
+            "rejects": rejects,
+        }
+
+    except Exception as e:
+        return {"error": f"#{root_issue_id}: {e}"}
+
+
 def generate_process_report(root_issue_id: int) -> str:
     try:
         root_result = _sql(
