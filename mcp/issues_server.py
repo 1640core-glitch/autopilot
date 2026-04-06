@@ -433,6 +433,22 @@ def close_issue(issue_id: int) -> str:
             except Exception:
                 pass
 
+        if agent_type == "pm":
+            try:
+                import sys as _sys
+                _worker_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "worker")
+                if _worker_dir not in _sys.path:
+                    _sys.path.insert(0, _worker_dir)
+                from story_parser import parse_workflow_story
+                story = parse_workflow_story(issue_id)
+                story_body = "[WORKFLOW_STORY_JSON]\n" + json.dumps(story, ensure_ascii=False)
+                _execute_sql(
+                    f"INSERT INTO issue_comments (issue_id, body) "
+                    f"VALUES ({int(issue_id)}, '{_escape(story_body)}')"
+                )
+            except Exception:
+                pass
+
     return json.dumps(resp, ensure_ascii=False)
 
 
