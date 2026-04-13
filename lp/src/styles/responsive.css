@@ -1,0 +1,9 @@
+@media(max-width:768px){
+  .wall-grid{grid-template-columns:1fr;}
+  .card-grid.three,.cta-steps,.comp-cards{grid-template-columns:1fr;}
+  .card-grid.two,.stat-grid,.cost-row,.fit-grid,.feat-body,.arch-grid,.feat-bottom{grid-template-columns:1fr;}
+  .nav-links a:not(.nav-cta){display:none;}
+}
+@media(max-width:480px){
+  .hero-btns,.cta-btns{flex-direction:column;align-items:center;}
+}

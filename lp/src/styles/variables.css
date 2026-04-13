@@ -1,0 +1,11 @@
+:root{
+  --bg:#050508;--bg2:#0a0a10;--bg3:#0e0e16;
+  --glass:rgba(255,255,255,.018);--glass-h:rgba(255,255,255,.04);
+  --text:#e4e4ed;--text-2:rgba(255,255,255,.5);--text-3:rgba(255,255,255,.25);
+  --cyan:#00d4aa;--cyan-dim:rgba(0,212,170,.07);--cyan-border:rgba(0,212,170,.18);
+  --blue:#3d7ef7;--blue-dim:rgba(61,126,247,.07);--blue-border:rgba(61,126,247,.18);
+  --red:#f43f5e;--red-dim:rgba(244,63,94,.06);--red-border:rgba(244,63,94,.15);
+  --border:rgba(255,255,255,.055);
+  --grad:linear-gradient(135deg,#3d7ef7 0%,#00d4aa 100%);
+  --f-ja:'Noto Sans JP',sans-serif;--f-en:'Sora',sans-serif;--f-mono:'DM Mono',monospace;
+}
