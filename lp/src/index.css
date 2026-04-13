@@ -346,11 +346,20 @@ footer .copy{font-size:.68rem;color:var(--text-3);}
 .feat-slide.active{display:block;}
 @keyframes fadeSlide{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
+.nav-ham{display:none;flex-direction:column;justify-content:space-between;width:22px;height:16px;background:none;border:none;cursor:pointer;padding:0;flex-shrink:0;}
+.nav-ham span{display:block;width:100%;height:2px;background:var(--text-2);border-radius:1px;transition:transform .3s,opacity .3s;}
+nav.open .nav-ham span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+nav.open .nav-ham span:nth-child(2){opacity:0;}
+nav.open .nav-ham span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
 @media(max-width:768px){
   .wall-grid{grid-template-columns:1fr;}
   .card-grid.three,.cta-steps,.comp-cards{grid-template-columns:1fr;}
   .card-grid.two,.stat-grid,.cost-row,.fit-grid,.feat-body,.arch-grid,.feat-bottom{grid-template-columns:1fr;}
   .nav-links a:not(.nav-cta){display:none;}
+  .nav-ham{display:flex;}
+  nav.open .nav-links{position:fixed;top:45px;left:0;right:0;display:flex;flex-direction:column;background:rgba(5,5,8,.96);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);padding:1rem clamp(1.2rem,4vw,2.5rem);gap:.5rem;z-index:199;}
+  nav.open .nav-links a:not(.nav-cta){display:block;padding:.4rem 0;border-bottom:1px solid var(--border);font-size:.88rem;}
+  nav.open .nav-links .nav-cta{display:block;text-align:center;margin-top:.3rem;}
 }
 @media(max-width:480px){
   .hero-btns,.cta-btns{flex-direction:column;align-items:center;}
