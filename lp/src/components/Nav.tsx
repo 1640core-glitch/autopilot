@@ -1,6 +1,18 @@
+import { useState, useEffect } from 'react'
+
 function Nav() {
+  const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 0)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   return (
-    <nav>
+    <nav className={scrolled ? 'scrolled' : ''}>
       <div className="inner">
         <div className="nav-logo"><img src="/images/logo-nav.png" alt="Hellas" /></div>
         <div className="nav-links">

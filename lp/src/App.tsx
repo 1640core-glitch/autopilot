@@ -1,4 +1,5 @@
 import './index.css'
+import { useScrollReveal } from './hooks/useScrollReveal'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
 import ProblemSection from './components/ProblemSection'
@@ -14,6 +15,8 @@ import FaqSection from './components/FaqSection'
 import Footer from './components/Footer'
 
 function App() {
+  useScrollReveal()
+
   return (
     <>
       <Nav />

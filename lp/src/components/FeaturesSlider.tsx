@@ -1,7 +1,25 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef, type RefObject } from 'react'
+import { useCanvasAnimation } from '../hooks/useCanvasAnimation'
+
+type CanvasType = 'cycle' | 'timeline' | 'tree'
+
+function CanvasAnimator({ type }: { type: CanvasType }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useCanvasAnimation(canvasRef as RefObject<HTMLCanvasElement>, type)
+  return <canvas ref={canvasRef} className="feat-canvas" />
+}
 
 function FeaturesSlider() {
   const [activeSlide, setActiveSlide] = useState(0)
+  const slidesRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const container = slidesRef.current
+    if (!container) return
+    const activeEl = container.querySelector(`.feat-slide[data-slide="${activeSlide}"]`)
+    if (!activeEl) return
+    activeEl.querySelectorAll('.rv').forEach((el) => el.classList.add('v'))
+  }, [activeSlide])
 
   return (
     <section className="bg-alt zone-blue feat-slider-section" id="features">
@@ -11,7 +29,7 @@ function FeaturesSlider() {
           <button className={`feat-tab${activeSlide === 1 ? ' active' : ''}`} data-idx="1" onClick={() => setActiveSlide(1)}><span className="ft-num">2</span> 24時間フルオート開発</button>
           <button className={`feat-tab${activeSlide === 2 ? ' active' : ''}`} data-idx="2" onClick={() => setActiveSlide(2)}><span className="ft-num">3</span> 無限分割アーキテクチャ</button>
         </div>
-        <div className="feat-slides">
+        <div className="feat-slides" ref={slidesRef}>
 
           {/* Slide 1: 自己改善エンジン */}
           <div className={`feat-slide${activeSlide === 0 ? ' active' : ''}`} data-slide="0">
@@ -28,7 +46,7 @@ function FeaturesSlider() {
                 <div className="feat-row"><span className="feat-label">ベネフィット</span><div className="feat-desc">人間のチームなら「教育」「引き継ぎ」「ナレッジ共有」に膨大な時間がかかる。<br />Hellasは<strong>教育コストゼロ</strong>で、<strong>勝手に育つ開発チーム</strong>です。</div></div>
               </div>
               <div className="feat-visual rv rv-d2">
-                <canvas className="feat-canvas" data-type="cycle"></canvas>
+                <CanvasAnimator type="cycle" />
               </div>
             </div>
             <div className="feat-bottom rv">
@@ -52,7 +70,7 @@ function FeaturesSlider() {
                 <div className="feat-row"><span className="feat-label">ベネフィット</span><div className="feat-desc">他のAIツールは「あなたが指示を出し続ける」必要がある。<br /><strong>Hellasは指示を出す側もAI</strong>。あなたは経営判断と意思決定に集中できる。</div></div>
               </div>
               <div className="feat-visual rv rv-d2">
-                <canvas className="feat-canvas" data-type="timeline"></canvas>
+                <CanvasAnimator type="timeline" />
               </div>
             </div>
             <div className="feat-bottom rv">
@@ -76,7 +94,7 @@ function FeaturesSlider() {
                 <div className="feat-row"><span className="feat-label">ベネフィット</span><div className="feat-desc">他のAIツールは「小さい仕事は得意だけど大きくなると破綻する」。<br />Hellasは<strong>プロジェクトの規模に上限がない</strong>。やりたいことが大きくてもそのまま任せられる。</div></div>
               </div>
               <div className="feat-visual rv rv-d2">
-                <canvas className="feat-canvas" data-type="tree"></canvas>
+                <CanvasAnimator type="tree" />
               </div>
             </div>
             <div className="feat-bottom rv">
