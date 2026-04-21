@@ -24,6 +24,7 @@ define('RECAPTCHA_SECRET_KEY', '');
 
 define('MAIL_FROM', 'noreply@new-chain-lab.com');
 define('MAIL_FROM_NAME', SITE_NAME);
+define('ADMIN_EMAIL', 'admin@new-chain-lab.com');
 
 define('APP_ROOT', dirname(__FILE__));
 define('PUBLIC_ROOT', dirname(__FILE__) . '/../public');

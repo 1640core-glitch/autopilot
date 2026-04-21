@@ -126,6 +126,35 @@ function generatePasscode(int $length = 6): string
     return str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
 }
 
+function sendContactNotificationEmail(array $data): bool
+{
+    $subject = '【' . SITE_NAME . '】お問い合わせがありました';
+    $body    = 'お問い合わせを受け付けました。' . "\n\n"
+        . '氏名: ' . $data['name'] . "\n"
+        . '会社名/組織名: ' . $data['company'] . "\n"
+        . '役職: ' . ($data['position'] !== '' ? $data['position'] : '（未入力）') . "\n"
+        . 'メールアドレス: ' . $data['email'] . "\n"
+        . '電話番号: ' . $data['phone'] . "\n"
+        . 'お問い合わせの種類: ' . $data['inquiry_type'] . "\n"
+        . 'お問い合わせ内容:' . "\n" . ($data['message'] !== '' ? $data['message'] : '（未入力）') . "\n\n"
+        . '---' . "\n"
+        . SITE_NAME . "\n"
+        . SITE_URL;
+
+    $headers = implode("\r\n", [
+        'From: ' . MAIL_FROM_NAME . ' <' . MAIL_FROM . '>',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: base64',
+    ]);
+
+    return mail(
+        ADMIN_EMAIL,
+        '=?UTF-8?B?' . base64_encode($subject) . '?=',
+        base64_encode($body),
+        $headers
+    );
+}
+
 function getCategories(string $type = ''): array
 {
     if ($type !== '') {
