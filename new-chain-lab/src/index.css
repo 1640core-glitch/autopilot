@@ -603,25 +603,47 @@ main {
 /* ===== Case Filters ===== */
 .case-filters {
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  gap: 12px;
   margin-bottom: 20px;
 }
 
-.case-filter-select {
-  padding: 10px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-family: var(--font-sans);
-  background: #fff;
-  min-width: 200px;
-  color: var(--color-text);
-  transition: border-color 0.2s;
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.case-filter-select:focus {
-  outline: none;
+.filter-group-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-light);
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.filter-tag-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  font-size: 0.8125rem;
+  font-family: var(--font-sans);
+  background: var(--color-bg-alt);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.filter-tag-btn:hover {
   border-color: var(--color-accent);
+  background: #EFF6FF;
+}
+
+.filter-tag-btn.active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
 }
 
 .case-count {
@@ -1017,12 +1039,12 @@ main {
 
   /* Case filters: stack */
   .case-filters {
-    flex-direction: column;
     gap: 10px;
   }
 
-  .case-filter-select {
-    min-width: 100%;
+  .filter-tag-btn {
+    font-size: 0.75rem;
+    padding: 5px 12px;
   }
 
   /* Detail */
