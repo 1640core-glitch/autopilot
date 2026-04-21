@@ -479,6 +479,54 @@ main {
   object-fit: cover;
 }
 
+.case-card-cover {
+  height: 160px;
+  overflow: hidden;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(135deg, #334155, #0F172A);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.case-card-cover img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.case-card-cover::after {
+  content: attr(data-type);
+  position: absolute;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  letter-spacing: 0.03em;
+  z-index: 0;
+}
+
+.case-card-cover[data-type="データの管理"] {
+  background: linear-gradient(135deg, #3B82F6, #1E40AF);
+}
+
+.case-card-cover[data-type="データの記録"] {
+  background: linear-gradient(135deg, #0891B2, #164E63);
+}
+
+.case-card-cover[data-type="価値の移転"] {
+  background: linear-gradient(135deg, #7C3AED, #4C1D95);
+}
+
+.case-card-cover[data-type="価値の証明"] {
+  background: linear-gradient(135deg, #059669, #064E3B);
+}
+
 .case-card-body {
   padding: 20px 22px 22px;
 }
