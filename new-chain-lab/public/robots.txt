@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin/
+Disallow: /registration
+
+Sitemap: https://new-chain-lab.com/sitemap.xml

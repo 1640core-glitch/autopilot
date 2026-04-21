@@ -39,6 +39,10 @@ $canRead       = $member || !$requiresLogin;
 
 $pageTitle       = SITE_NAME . ' | ' . $article['title'];
 $pageDescription = mb_substr(strip_tags((string)$article['body']), 0, 160);
+$ogType          = 'article';
+$ogImage         = ($article['thumbnail_url'] !== '' && $article['thumbnail_url'] !== null)
+    ? $article['thumbnail_url']
+    : OGP_DEFAULT_IMAGE;
 
 require TEMPLATE_ROOT . '/header.php';
 ?>

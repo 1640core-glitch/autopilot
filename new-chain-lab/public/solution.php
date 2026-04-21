@@ -60,6 +60,11 @@ $currentSolutionSlug = $slug;
 
 $pageTitle       = SITE_NAME . ' | ソリューション別事例一覧 - ' . $solution['name'];
 $pageDescription = $solution['name'] . 'に関するWeb3・ブロックチェーン事例一覧です。';
+$breadcrumbs     = [
+    ['name' => 'TOP', 'url' => SITE_URL . '/'],
+    ['name' => '事例一覧', 'url' => SITE_URL . '/case'],
+    ['name' => $solution['name'], 'url' => SITE_URL . '/solution/' . $solution['slug']],
+];
 
 require TEMPLATE_ROOT . '/header.php';
 ?>

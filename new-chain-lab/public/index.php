@@ -41,6 +41,7 @@ $featuredArticles = DB::fetchAll(
 
 $pageTitle       = SITE_NAME . ' | Web3事業のアイデアサイト';
 $pageDescription = SITE_DESCRIPTION;
+$isHomePage      = true;
 
 require TEMPLATE_ROOT . '/header.php';
 ?>

@@ -2,15 +2,18 @@
 
 define('DB_HOST', 'localhost');
 define('DB_PORT', '3306');
-define('DB_NAME', 'newchainlab');
-define('DB_USER', 'newchainlab_user');
-define('DB_PASS', '');
+define('DB_NAME', 'XSERVER_DB_NAME_HERE');
+define('DB_USER', 'XSERVER_DB_USER_HERE');
+define('DB_PASS', 'XSERVER_DB_PASS_HERE');
 define('DB_CHARSET', 'utf8mb4');
 
 define('SITE_NAME', 'NEW CHAIN LAB');
 define('SITE_TAGLINE', 'Web3事業のアイデアサイト');
 define('SITE_URL', 'https://new-chain-lab.com');
 define('SITE_DESCRIPTION', 'ブロックチェーンの専門家集団であるアーリーワークスがWeb3・ブロックチェーンを活用した新規事業のアイデアを提供するサイトです。');
+
+define('GTM_CONTAINER_ID', '');
+define('OGP_DEFAULT_IMAGE', SITE_URL . '/assets/images/og-default.jpg');
 
 define('OPERATOR_NAME', '株式会社CRESTIO');
 define('OPERATOR_NAME_EN', 'CRESTIO Inc.');

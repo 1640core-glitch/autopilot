@@ -60,6 +60,11 @@ $currentCategorySlug = $slug;
 
 $pageTitle       = SITE_NAME . ' | カテゴリ別事例一覧 - ' . $category['name'];
 $pageDescription = $category['name'] . 'に関するWeb3・ブロックチェーン事例一覧です。';
+$breadcrumbs     = [
+    ['name' => 'TOP', 'url' => SITE_URL . '/'],
+    ['name' => '事例一覧', 'url' => SITE_URL . '/case'],
+    ['name' => $category['name'], 'url' => SITE_URL . '/category/' . $category['slug']],
+];
 
 require TEMPLATE_ROOT . '/header.php';
 ?>
