@@ -1,0 +1,11 @@
+Options -Indexes
+RewriteEngine On
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+RewriteRule ^$                          index.php [L]
+RewriteRule ^articles/?$               articles/index.php [L]
+RewriteRule ^categories/?$             categories/index.php [L]
+RewriteRule ^members/?$                members/index.php [L]
+RewriteRule ^contacts/?$               contacts/index.php [L]

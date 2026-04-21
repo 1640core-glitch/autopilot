@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS articles (
     is_featured TINYINT(1) NOT NULL DEFAULT 0,
     is_top5 TINYINT(1) NOT NULL DEFAULT 0,
     requires_login TINYINT(1) NOT NULL DEFAULT 0,
+    status ENUM('published', 'draft') NOT NULL DEFAULT 'draft',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_slug (slug),

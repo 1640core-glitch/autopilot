@@ -1,0 +1,8 @@
+<?php
+
+require_once __DIR__ . '/includes/auth.php';
+
+adminSessionStart();
+$_SESSION = [];
+session_destroy();
+redirect('/admin/login.php');

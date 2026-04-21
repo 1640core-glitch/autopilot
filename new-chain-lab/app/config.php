@@ -22,3 +22,7 @@ define('PASSCODE_LIFETIME', 600);
 define('APP_ROOT', dirname(__FILE__));
 define('PUBLIC_ROOT', dirname(__FILE__) . '/../public');
 define('TEMPLATE_ROOT', dirname(__FILE__) . '/templates');
+
+// Admin credentials (default: admin / password — change before production)
+define('ADMIN_USER', 'admin');
+define('ADMIN_PASSWORD_HASH', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi');
