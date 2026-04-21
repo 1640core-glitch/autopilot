@@ -269,3 +269,346 @@ ul {
     font-size: 12px;
     color: #94A3B8;
 }
+
+/* Page Hero */
+.page-hero {
+    background-color: var(--color-text);
+    padding: 56px 24px;
+    text-align: center;
+}
+
+.page-hero-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+}
+
+.page-hero-title {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: 0.1em;
+}
+
+/* Section Common */
+.section-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 64px 24px;
+}
+
+/* About: Message */
+.about-message {
+    background-color: var(--color-bg-light);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.about-message-text {
+    font-size: 16px;
+    line-height: 2;
+    color: var(--color-text);
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+/* About: Features */
+.about-features {
+    background-color: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 32px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.feature-item:last-child {
+    border-bottom: none;
+}
+
+.feature-number {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--color-primary);
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+    width: 56px;
+    line-height: 1;
+    padding-top: 4px;
+}
+
+.feature-body {
+    flex: 1;
+}
+
+.feature-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 8px;
+    line-height: 1.5;
+}
+
+.feature-tags {
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+/* About: GLS */
+.about-gls {
+    background-color: var(--color-bg-light);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.gls-content {
+    display: flex;
+    gap: 64px;
+    align-items: center;
+}
+
+.gls-text {
+    flex: 1;
+}
+
+.gls-title {
+    font-size: clamp(18px, 2.5vw, 24px);
+    font-weight: 800;
+    color: var(--color-text);
+    margin-bottom: 16px;
+    line-height: 1.5;
+}
+
+.gls-desc {
+    font-size: 15px;
+    color: var(--color-text-muted);
+    line-height: 1.9;
+    margin-bottom: 24px;
+}
+
+.gls-specs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.gls-spec-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+}
+
+.gls-spec-label {
+    color: var(--color-text-muted);
+    width: 100px;
+    flex-shrink: 0;
+}
+
+.gls-spec-value {
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.gls-image {
+    flex-shrink: 0;
+    width: 320px;
+}
+
+.gls-gif {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+}
+
+/* About: CTA */
+.about-cta {
+    background-color: var(--color-bg);
+}
+
+.cta-links {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.cta-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 12px 28px;
+    border-radius: 9999px;
+    transition: opacity 0.2s, background-color 0.2s;
+}
+
+.cta-link--primary {
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+}
+
+.cta-link--primary:hover {
+    background-color: var(--color-primary-dark);
+}
+
+.cta-link--secondary {
+    background-color: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-primary);
+}
+
+.cta-link--secondary:hover {
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+}
+
+/* Policy Pages */
+.policy-page {
+    background-color: var(--color-bg);
+}
+
+.policy-content {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.policy-date {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    margin-bottom: 40px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.policy-block {
+    margin-bottom: 56px;
+}
+
+.policy-block-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--color-text);
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--color-primary);
+}
+
+.policy-block-lead {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    line-height: 1.9;
+    margin-bottom: 24px;
+}
+
+/* Policy: ordered list */
+.policy-ol {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.policy-ol-item {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 14px;
+    line-height: 1.9;
+    color: var(--color-text);
+}
+
+.policy-ol-item:last-child {
+    border-bottom: none;
+}
+
+.policy-ol-number {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--color-primary);
+    flex-shrink: 0;
+    width: 36px;
+    line-height: 1;
+    padding-top: 2px;
+}
+
+/* Policy: definition list */
+.policy-dl {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.policy-dl-item {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.policy-dl-item:last-child {
+    border-bottom: none;
+}
+
+.policy-dl-item dt {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 8px;
+}
+
+.policy-dl-item dd {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    line-height: 1.9;
+}
+
+.policy-dl-item dd a {
+    color: var(--color-primary);
+    text-decoration: underline;
+}
+
+.policy-operator {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+}
+
+/* Terms (security-policy) */
+.terms-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.terms-item {
+    padding: 24px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.terms-item:last-child {
+    border-bottom: none;
+}
+
+.terms-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 12px;
+}
+
+.terms-body {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    line-height: 1.9;
+}
