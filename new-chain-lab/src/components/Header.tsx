@@ -31,6 +31,7 @@ export default function Header() {
         </div>
       </header>
 
+      <div className={`mobile-overlay${open ? ' open' : ''}`} onClick={() => setOpen(false)} />
       <nav className={`mobile-nav${open ? ' open' : ''}`}>
         <NavLink to="/service" onClick={() => setOpen(false)}>SERVICE</NavLink>
         <NavLink to="/case" onClick={() => setOpen(false)}>CASE</NavLink>
