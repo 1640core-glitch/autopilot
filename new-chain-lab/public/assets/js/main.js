@@ -6,8 +6,34 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    initHamburgerMenu();
     initHeroCarousel();
 });
+
+function initHamburgerMenu() {
+    var toggle = document.querySelector('.nav-toggle');
+    var nav    = document.querySelector('.site-nav');
+    if (!toggle || !nav) return;
+
+    toggle.addEventListener('click', function () {
+        nav.classList.toggle('is-open');
+        toggle.classList.toggle('is-open');
+    });
+
+    nav.querySelectorAll('.nav-list a').forEach(function (link) {
+        link.addEventListener('click', function () {
+            nav.classList.remove('is-open');
+            toggle.classList.remove('is-open');
+        });
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!nav.contains(e.target) && !toggle.contains(e.target)) {
+            nav.classList.remove('is-open');
+            toggle.classList.remove('is-open');
+        }
+    });
+}
 
 function initHeroCarousel() {
     var carousel = document.getElementById('heroCarousel');

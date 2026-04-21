@@ -88,6 +88,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             </ul>
             <a href="/registration" class="btn-register">会員登録</a>
         </nav>
+        <button class="nav-toggle" aria-label="メニュー">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
     </div>
 </header>
 <main class="site-main">
