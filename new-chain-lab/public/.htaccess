@@ -10,6 +10,7 @@ RewriteRule ^contact$            contact.php [L]
 RewriteRule ^registration$       registration.php [L]
 RewriteRule ^privacy-policy$     privacy-policy.php [L]
 RewriteRule ^security-policy$    security-policy.php [L]
+RewriteRule ^case/([^/]+)$       case-detail.php?slug=$1 [L,QSA]
 RewriteRule ^solution/([^/]+)$   solution.php?slug=$1 [L,QSA]
 RewriteRule ^category/([^/]+)$   category.php?slug=$1 [L,QSA]
 

@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS members (
     email VARCHAR(255) NOT NULL UNIQUE,
     phone VARCHAR(50) DEFAULT NULL,
     purpose TEXT DEFAULT NULL,
+    remarks TEXT DEFAULT NULL,
     passcode VARCHAR(8) DEFAULT NULL,
     passcode_expires_at DATETIME DEFAULT NULL,
     is_verified TINYINT(1) NOT NULL DEFAULT 0,

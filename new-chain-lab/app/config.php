@@ -16,8 +16,14 @@ define('OPERATOR_NAME', '株式会社CRESTIO');
 define('OPERATOR_NAME_EN', 'CRESTIO Inc.');
 define('OPERATOR_YEAR', '2025');
 
-define('SESSION_LIFETIME', 86400);
-define('PASSCODE_LIFETIME', 600);
+define('SESSION_LIFETIME', 2592000);
+define('PASSCODE_LIFETIME', 900);
+
+define('RECAPTCHA_SITE_KEY', '');
+define('RECAPTCHA_SECRET_KEY', '');
+
+define('MAIL_FROM', 'noreply@new-chain-lab.com');
+define('MAIL_FROM_NAME', SITE_NAME);
 
 define('APP_ROOT', dirname(__FILE__));
 define('PUBLIC_ROOT', dirname(__FILE__) . '/../public');

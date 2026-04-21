@@ -39,11 +39,10 @@ function sessionStart(): void
 
 function getLoggedInMember(): array|false
 {
-    sessionStart();
-    if (empty($_SESSION['member_token'])) {
+    $token = $_COOKIE['member_token'] ?? '';
+    if ($token === '') {
         return false;
     }
-    $token = $_SESSION['member_token'];
     $row = DB::fetchOne(
         'SELECT m.* FROM sessions s JOIN members m ON m.id = s.member_id
          WHERE s.token = ? AND s.expires_at > NOW() AND m.is_verified = 1',
@@ -52,11 +51,69 @@ function getLoggedInMember(): array|false
     return $row ?: false;
 }
 
+function is_logged_in(): bool
+{
+    return getLoggedInMember() !== false;
+}
+
+function get_current_member(): array|false
+{
+    return getLoggedInMember();
+}
+
 function requireLogin(): void
 {
     if (!getLoggedInMember()) {
         redirect('/registration');
     }
+}
+
+function sendPasscodeEmail(string $email, string $name, string $passcode): bool
+{
+    $subject = '【' . SITE_NAME . '】パスコードのご案内';
+    $body    = $name . ' 様' . "\n\n"
+        . SITE_NAME . 'へのご登録ありがとうございます。' . "\n\n"
+        . '以下の6桁パスコードを入力して、会員登録を完了してください。' . "\n\n"
+        . 'パスコード: ' . $passcode . "\n\n"
+        . '※このパスコードは' . (PASSCODE_LIFETIME / 60) . '分間有効です。' . "\n\n"
+        . '---' . "\n"
+        . SITE_NAME . "\n"
+        . SITE_URL;
+
+    $headers = implode("\r\n", [
+        'From: ' . MAIL_FROM_NAME . ' <' . MAIL_FROM . '>',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: base64',
+    ]);
+
+    return mail(
+        $email,
+        '=?UTF-8?B?' . base64_encode($subject) . '?=',
+        base64_encode($body),
+        $headers
+    );
+}
+
+function verifyRecaptcha(string $token): bool
+{
+    if (RECAPTCHA_SECRET_KEY === '' || $token === '') {
+        return false;
+    }
+    $payload = http_build_query(['secret' => RECAPTCHA_SECRET_KEY, 'response' => $token]);
+    $ctx     = stream_context_create([
+        'http' => [
+            'method'  => 'POST',
+            'header'  => 'Content-Type: application/x-www-form-urlencoded',
+            'content' => $payload,
+            'timeout' => 5,
+        ],
+    ]);
+    $result = @file_get_contents('https://www.google.com/recaptcha/api/siteverify', false, $ctx);
+    if ($result === false) {
+        return false;
+    }
+    $json = json_decode($result, true);
+    return isset($json['success']) && $json['success'] === true && ($json['score'] ?? 0) >= 0.5;
 }
 
 function generateToken(int $length = 64): string
