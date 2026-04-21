@@ -1,0 +1,24 @@
+<?php
+
+define('DB_HOST', 'localhost');
+define('DB_PORT', '3306');
+define('DB_NAME', 'newchainlab');
+define('DB_USER', 'newchainlab_user');
+define('DB_PASS', '');
+define('DB_CHARSET', 'utf8mb4');
+
+define('SITE_NAME', 'NEW CHAIN LAB');
+define('SITE_TAGLINE', 'Web3事業のアイデアサイト');
+define('SITE_URL', 'https://new-chain-lab.com');
+define('SITE_DESCRIPTION', 'ブロックチェーンの専門家集団であるアーリーワークスがWeb3・ブロックチェーンを活用した新規事業のアイデアを提供するサイトです。');
+
+define('OPERATOR_NAME', '株式会社CRESTIO');
+define('OPERATOR_NAME_EN', 'CRESTIO Inc.');
+define('OPERATOR_YEAR', '2025');
+
+define('SESSION_LIFETIME', 86400);
+define('PASSCODE_LIFETIME', 600);
+
+define('APP_ROOT', dirname(__FILE__));
+define('PUBLIC_ROOT', dirname(__FILE__) . '/../public');
+define('TEMPLATE_ROOT', dirname(__FILE__) . '/templates');
