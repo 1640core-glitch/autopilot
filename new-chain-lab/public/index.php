@@ -50,7 +50,7 @@ require TEMPLATE_ROOT . '/header.php';
 <section class="home-hero">
     <div class="home-hero-lottie">
         <lottie-player
-            src=""
+            src="/assets/lottie/nIihGOU1op.lottie"
             background="transparent"
             speed="1"
             loop
