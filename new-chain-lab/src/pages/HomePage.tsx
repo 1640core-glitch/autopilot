@@ -7,21 +7,21 @@ const SLIDES = [
     label: 'Blockchain Use Cases',
     title: 'NEW CHAIN LAB',
     subtitle:
-      'Web3・ブロックチェーン技術の活用事例を集めたアイデアサイト。\n業界別・課題別に、実践的なユースケースを紹介します。',
+      'Web3とブロックチェーンの社会実装を進めるアーリーワークスが、\n新規事業開発に役立つ100以上のユースケースを公開しています。',
     className: 'hero-slide-1',
   },
   {
-    label: 'Decentralized Solutions',
-    title: 'EXPLORE WEB3',
+    label: 'Web3 × Business',
+    title: 'USE CASE LIBRARY',
     subtitle:
-      'サプライチェーンから金融まで、ブロックチェーンが変える\nビジネスの可能性を探る。',
+      '業界別・課題別に整理されたユースケースで、\nあなたのビジネスへの適用イメージを具体化します。',
     className: 'hero-slide-2',
   },
   {
     label: 'Real-World Adoption',
     title: 'BUILD THE FUTURE',
     subtitle:
-      '実際の導入事例をもとに、あなたのビジネスへの適用を\n具体的にイメージできるヒントを提供します。',
+      'サプライチェーン、金融、医療、エネルギーなど\n多様な業界でのブロックチェーン社会実装事例を紹介。',
     className: 'hero-slide-3',
   },
 ]
@@ -97,7 +97,7 @@ export default function HomePage() {
           <div className="stats-grid">
             <div className="stat-item">
               <span className="stat-number">{published.length}</span>
-              <span className="stat-label">公開事例</span>
+              <span className="stat-label">公開ユースケース</span>
             </div>
             <div className="stat-item">
               <span className="stat-number">
