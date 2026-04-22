@@ -1,0 +1,270 @@
+@import '@fontsource/roboto/300.css';
+@import '@fontsource/roboto/400.css';
+@import '@fontsource/roboto/700.css';
+@import '@fontsource/noto-sans-jp/300.css';
+@import '@fontsource/noto-sans-jp/400.css';
+@import '@fontsource/noto-sans-jp/700.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #888;
+}
+
+#root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── App canvas ─────────────────────────────────── */
+
+.app {
+  position: relative;
+  width: 1024px;
+  height: 600px;
+  overflow: hidden;
+  font-weight: var(--font-weight, 400);
+  user-select: none;
+  cursor: default;
+}
+
+.app--light {
+  background: rgba(255, 255, 255, 0.93);
+  color: #222;
+}
+
+.app--dark {
+  background: rgba(0, 0, 0, 0.93);
+  color: #eee;
+}
+
+/* ── Time display (center) ──────────────────────── */
+
+.time-display {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  line-height: 1;
+}
+
+.time-number {
+  font-family: 'Roboto', sans-serif;
+  font-weight: inherit;
+}
+
+.time-kanji {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: inherit;
+}
+
+.time-hm {
+  font-size: 204px;
+}
+
+.time-hm-kanji {
+  font-size: 102px;
+}
+
+.time-sec {
+  font-size: 96px;
+}
+
+.time-sec-kanji {
+  font-size: 96px;
+}
+
+/* ── Date display (bottom-left) ─────────────────── */
+
+.date-display {
+  position: absolute;
+  bottom: 32px;
+  left: 40px;
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  line-height: 1;
+}
+
+.date-number {
+  font-family: 'Roboto', sans-serif;
+  font-size: 48px;
+  font-weight: inherit;
+}
+
+.date-kanji {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 24px;
+  font-weight: inherit;
+}
+
+.date-dow {
+  font-size: 24px;
+  margin-left: 4px;
+}
+
+/* ── Weather display (top-right) ────────────────── */
+
+.weather-display {
+  position: absolute;
+  top: 32px;
+  right: 40px;
+}
+
+.weather-text {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 28px;
+  font-weight: inherit;
+}
+
+/* ── Temperature & humidity (bottom-right) ──────── */
+
+.temp-humid-display {
+  position: absolute;
+  bottom: 32px;
+  right: 40px;
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  line-height: 1;
+}
+
+.th-number {
+  font-family: 'Roboto', sans-serif;
+  font-size: 48px;
+  font-weight: inherit;
+}
+
+.th-label {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 24px;
+  font-weight: inherit;
+}
+
+.th-spacer {
+  display: inline-block;
+  width: 24px;
+}
+
+/* ── Gear button (top-left) ─────────────────────── */
+
+.gear-button {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: transparent;
+  font-size: 32px;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.gear-button--visible {
+  opacity: 0.7;
+  pointer-events: auto;
+}
+
+.gear-button:hover {
+  opacity: 1;
+}
+
+/* ── Settings overlay ───────────────────────────── */
+
+.settings-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.settings-panel {
+  position: relative;
+  background: #fff;
+  color: #222;
+  width: 360px;
+  padding: 40px;
+  border-radius: 0;
+}
+
+.settings-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #222;
+}
+
+.settings-title {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  margin-bottom: 24px;
+}
+
+.settings-section {
+  margin-bottom: 24px;
+}
+
+.settings-label {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  margin-bottom: 10px;
+  color: #555;
+}
+
+.settings-row {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-btn {
+  flex: 1;
+  padding: 8px 0;
+  border: 1px solid #ccc;
+  background: transparent;
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  color: #222;
+}
+
+.settings-btn--active {
+  background: #222;
+  color: #fff;
+  border-color: #222;
+}
