@@ -13,6 +13,8 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/case" element={<CasePage />} />
         <Route path="/case/:slug" element={<CaseDetailPage />} />
+        <Route path="/category/:slug" element={<CasePage filterType="category" />} />
+        <Route path="/solution/:slug" element={<CasePage filterType="solution" />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
       </Route>
