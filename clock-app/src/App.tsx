@@ -5,6 +5,7 @@ import { TimeDisplay } from './components/TimeDisplay';
 import { DateDisplay } from './components/DateDisplay';
 import { WeatherDisplay } from './components/WeatherDisplay';
 import { TempHumidDisplay } from './components/TempHumidDisplay';
+import { Clock } from './components/Clock';
 import { GearButton } from './components/GearButton';
 import { SettingsPanel } from './components/SettingsPanel';
 import type { Settings, FontWeight, ColorMode } from './types';
@@ -84,6 +85,16 @@ export default function App() {
       onClick={handleScreenTap}
     >
       <WeatherDisplay weather={weather} />
+      <div
+        style={{
+          position: 'absolute',
+          top: '157px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+        }}
+      >
+        <Clock fontWeight={fontWeightValue} />
+      </div>
       <GearButton
         visible={gearVisible}
         onClick={() => {
