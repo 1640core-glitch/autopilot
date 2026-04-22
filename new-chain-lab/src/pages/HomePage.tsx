@@ -125,12 +125,11 @@ export default function HomePage() {
           <div className="case-grid">
             {featured.map((c) => (
               <Link to={`/case/${c.slug}`} key={c.id} className="case-card">
-                <div className="case-card-cover" data-type={c.dataType}>
+                <div className="case-card-cover">
                   {c.coverImage && <img src={c.coverImage} alt="" />}
                 </div>
                 <div className="case-card-body">
                   <div className="case-card-tags">
-                    <span className="case-card-tag data-type">{c.dataType}</span>
                     {c.industries.slice(0, 2).map((ind) => (
                       <span key={ind} className="case-card-tag industry">{ind}</span>
                     ))}

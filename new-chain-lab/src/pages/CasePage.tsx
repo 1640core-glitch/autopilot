@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { cases, allIndustries, allDataTypes } from '../data/cases'
+import { cases, allIndustries, allSolutions } from '../data/cases'
 
 export default function CasePage() {
   const [filterIndustry, setFilterIndustry] = useState('')
-  const [filterDataType, setFilterDataType] = useState('')
+  const [filterSolution, setFilterSolution] = useState('')
 
   const published = cases.filter((c) => c.status === 'published')
 
   const filtered = published.filter((c) => {
     if (filterIndustry && !c.industries.includes(filterIndustry)) return false
-    if (filterDataType && c.dataType !== filterDataType) return false
+    if (filterSolution && !c.solutions.includes(filterSolution)) return false
     return true
   })
 
@@ -29,14 +29,14 @@ export default function CasePage() {
         <div className="section-inner">
           <div className="case-filters">
             <div className="filter-group">
-              <span className="filter-group-label">データ種別</span>
-              {allDataTypes.map((dt) => (
+              <span className="filter-group-label">ソリューション</span>
+              {allSolutions.map((sol) => (
                 <button
-                  key={dt}
-                  className={`filter-tag-btn${filterDataType === dt ? ' active' : ''}`}
-                  onClick={() => setFilterDataType(filterDataType === dt ? '' : dt)}
+                  key={sol}
+                  className={`filter-tag-btn${filterSolution === sol ? ' active' : ''}`}
+                  onClick={() => setFilterSolution(filterSolution === sol ? '' : sol)}
                 >
-                  {dt}
+                  {sol}
                 </button>
               ))}
             </div>
@@ -59,23 +59,17 @@ export default function CasePage() {
           <div className="case-list">
             {filtered.map((c) => (
               <Link to={`/case/${c.slug}`} key={c.id} className="case-card">
-                <div className="case-card-cover" data-type={c.dataType}>
+                <div className="case-card-cover">
                   {c.coverImage && <img src={c.coverImage} alt="" />}
                 </div>
                 <div className="case-card-body">
                   <div className="case-card-tags">
-                    <span className="case-card-tag data-type">{c.dataType}</span>
                     {c.industries.map((ind) => (
                       <span key={ind} className="case-card-tag industry">{ind}</span>
                     ))}
                   </div>
                   <h3 className="case-card-title">{c.title}</h3>
                   <p className="case-card-client">{c.clientSummary}</p>
-                  <div className="case-card-outcomes">
-                    {c.outcomes.map((o) => (
-                      <span key={o} className="case-card-outcome">{o}</span>
-                    ))}
-                  </div>
                 </div>
               </Link>
             ))}
