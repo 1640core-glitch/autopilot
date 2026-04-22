@@ -14,15 +14,25 @@ export default function Footer() {
             </p>
           </div>
           <nav className="footer-nav">
-            <Link to="/service">SERVICE</Link>
-            <Link to="/case">CASE</Link>
-            <Link to="/about">ABOUT</Link>
-            <Link to="/contact">CONTACT</Link>
+            <Link to="/about">Earlyworksについて</Link>
+            <Link to="/case">事例一覧</Link>
+            <Link to="/contact">お問い合わせ</Link>
+            <Link to="/registration">会員登録</Link>
+            <Link to="/privacy-policy">プライバシーポリシー</Link>
+            <Link to="/security-policy">セキュリティポリシー</Link>
           </nav>
         </div>
-        <p className="footer-copyright">
-          &copy; {new Date().getFullYear()} NEW CHAIN LAB. All rights reserved.
-        </p>
+        <div className="footer-bottom">
+          <div className="footer-powered-by">
+            Powered by{' '}
+            <a href="https://e-arly.works/ja" target="_blank" rel="noopener noreferrer">
+              Earlyworks
+            </a>
+          </div>
+          <p className="footer-copyright">
+            &copy; 2025 Earlyworks Co., Ltd.
+          </p>
+        </div>
       </div>
     </footer>
   )

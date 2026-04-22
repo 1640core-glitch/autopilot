@@ -12,11 +12,11 @@ export default function Header() {
             NEW CHAIN LAB
           </Link>
           <nav className="header-nav">
-            <NavLink to="/service">SERVICE</NavLink>
-            <NavLink to="/case">CASE</NavLink>
-            <NavLink to="/about">ABOUT</NavLink>
-            <NavLink to="/contact" className="header-contact-btn">
-              CONTACT
+            <NavLink to="/about">Earlyworksについて</NavLink>
+            <NavLink to="/case">事例一覧</NavLink>
+            <NavLink to="/contact">お問い合わせ</NavLink>
+            <NavLink to="/registration" className="header-contact-btn">
+              会員登録
             </NavLink>
           </nav>
           <button
@@ -33,10 +33,10 @@ export default function Header() {
 
       <div className={`mobile-overlay${open ? ' open' : ''}`} onClick={() => setOpen(false)} />
       <nav className={`mobile-nav${open ? ' open' : ''}`}>
-        <NavLink to="/service" onClick={() => setOpen(false)}>SERVICE</NavLink>
-        <NavLink to="/case" onClick={() => setOpen(false)}>CASE</NavLink>
-        <NavLink to="/about" onClick={() => setOpen(false)}>ABOUT</NavLink>
-        <NavLink to="/contact" onClick={() => setOpen(false)}>CONTACT</NavLink>
+        <NavLink to="/about" onClick={() => setOpen(false)}>Earlyworksについて</NavLink>
+        <NavLink to="/case" onClick={() => setOpen(false)}>事例一覧</NavLink>
+        <NavLink to="/contact" onClick={() => setOpen(false)}>お問い合わせ</NavLink>
+        <NavLink to="/registration" onClick={() => setOpen(false)}>会員登録</NavLink>
       </nav>
     </>
   )
