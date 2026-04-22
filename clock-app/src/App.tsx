@@ -103,7 +103,7 @@ export default function App() {
         }}
       />
       <TimeDisplay time={time} />
-      <DateDisplay time={time} />
+      <DateDisplay fontWeight={fontWeightValue} />
       <TempHumidDisplay weather={weather} />
       {panelOpen && (
         <SettingsPanel
