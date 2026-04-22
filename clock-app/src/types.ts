@@ -1,4 +1,4 @@
-export type FontWeight = 'light' | 'regular' | 'bold';
+export type FontWeight = 'thin' | 'light' | 'regular' | 'medium' | 'bold';
 export type ColorMode = 'light' | 'dark';
 
 export interface Settings {

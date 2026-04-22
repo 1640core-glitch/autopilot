@@ -8,8 +8,10 @@ interface Props {
 }
 
 const FONT_WEIGHTS: { value: FontWeight; label: string }[] = [
+  { value: 'thin', label: 'Thin' },
   { value: 'light', label: 'Light' },
   { value: 'regular', label: 'Regular' },
+  { value: 'medium', label: 'Medium' },
   { value: 'bold', label: 'Bold' },
 ];
 

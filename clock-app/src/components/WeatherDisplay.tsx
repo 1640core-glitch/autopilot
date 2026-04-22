@@ -5,9 +5,17 @@ interface Props {
 }
 
 export function WeatherDisplay({ weather }: Props) {
+  const spanStyle: React.CSSProperties = {
+    fontFamily: 'Roboto, Noto Sans JP, sans-serif',
+    fontSize: '24px',
+    color: 'inherit',
+    textAlign: 'right',
+  };
+
   return (
-    <div className="weather-display">
-      <span className="weather-text">{weather.locationName}　{weather.weatherText}</span>
+    <div style={{ display: 'flex', alignItems: 'center' }}>
+      <span style={spanStyle}>{weather.locationName}</span>
+      <span style={{ ...spanStyle, marginLeft: '8px' }}>{weather.weatherText}</span>
     </div>
   );
 }

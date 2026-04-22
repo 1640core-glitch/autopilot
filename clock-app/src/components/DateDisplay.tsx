@@ -34,17 +34,18 @@ export function DateDisplay({ fontWeight = 400 }: Props) {
   }, []);
 
   const numberStyle: React.CSSProperties = {
-    fontFamily: 'Roboto',
+    fontFamily: 'Roboto, sans-serif',
     fontSize: '48px',
-    color: '#222',
+    color: 'inherit',
     fontWeight,
   };
 
   const kanjiStyle: React.CSSProperties = {
-    fontFamily: '"Noto Sans JP"',
+    fontFamily: 'Noto Sans JP, sans-serif',
     fontSize: '24px',
     paddingTop: '12px',
     width: '24px',
+    color: 'inherit',
   };
 
   const unitStyle: React.CSSProperties = {
@@ -53,13 +54,17 @@ export function DateDisplay({ fontWeight = 400 }: Props) {
   };
 
   const dowKanjiStyle: React.CSSProperties = {
+    fontFamily: 'Noto Sans JP, sans-serif',
     fontSize: '40px',
     fontWeight,
+    color: 'inherit',
   };
 
   const dowLabelStyle: React.CSSProperties = {
+    fontFamily: 'Noto Sans JP, sans-serif',
     fontSize: '24px',
     paddingTop: '12px',
+    color: 'inherit',
   };
 
   return (

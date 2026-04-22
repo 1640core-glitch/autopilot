@@ -5,7 +5,6 @@ import { TimeDisplay } from './components/TimeDisplay';
 import { DateDisplay } from './components/DateDisplay';
 import { WeatherDisplay } from './components/WeatherDisplay';
 import { TempHumidDisplay } from './components/TempHumidDisplay';
-import { Clock } from './components/Clock';
 import { GearButton } from './components/GearButton';
 import { SettingsPanel } from './components/SettingsPanel';
 import type { Settings, FontWeight, ColorMode } from './types';
@@ -28,6 +27,17 @@ function saveSettings(s: Settings): void {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   } catch {
     // ignore
+  }
+}
+
+function toFontWeightNumber(fw: FontWeight): number {
+  switch (fw) {
+    case 'thin': return 100;
+    case 'light': return 300;
+    case 'regular': return 400;
+    case 'medium': return 500;
+    case 'bold': return 700;
+    default: return 400;
   }
 }
 
@@ -75,25 +85,42 @@ export default function App() {
     updateSettings({ colorMode: cm });
   }
 
-  const fontWeightValue =
-    settings.fontWeight === 'light' ? 300 : settings.fontWeight === 'bold' ? 700 : 400;
+  const fontWeightValue = toFontWeightNumber(settings.fontWeight);
+  const isDark = settings.colorMode === 'dark';
 
   return (
     <div
-      className={`app app--${settings.colorMode}`}
-      style={{ '--font-weight': fontWeightValue } as React.CSSProperties}
+      style={{
+        position: 'relative',
+        width: '1024px',
+        height: '600px',
+        overflow: 'hidden',
+        userSelect: 'none',
+        cursor: 'default',
+        background: isDark ? '#1a1a1a' : 'rgba(255, 255, 255, 0.93)',
+        color: isDark ? '#e0e0e0' : '#222',
+      }}
       onClick={handleScreenTap}
     >
-      <WeatherDisplay weather={weather} />
+      <div
+        style={{
+          position: 'absolute',
+          right: '72px',
+          top: '75px',
+          transform: 'translateY(-50%)',
+        }}
+      >
+        <WeatherDisplay weather={weather} />
+      </div>
       <div
         style={{
           position: 'absolute',
           top: '157px',
-          left: '50%',
+          left: 'calc(50% - 9px)',
           transform: 'translateX(-50%)',
         }}
       >
-        <Clock fontWeight={fontWeightValue} />
+        <TimeDisplay time={time} fontWeight={fontWeightValue} />
       </div>
       <GearButton
         visible={gearVisible}
@@ -102,9 +129,20 @@ export default function App() {
           setGearVisible(false);
         }}
       />
-      <TimeDisplay time={time} />
-      <DateDisplay fontWeight={fontWeightValue} />
-      <TempHumidDisplay weather={weather} />
+      <div
+        style={{
+          position: 'absolute',
+          top: '454px',
+          left: 'calc(50% + 2px)',
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '130px',
+        }}
+      >
+        <DateDisplay fontWeight={fontWeightValue} />
+        <TempHumidDisplay weather={weather} />
+      </div>
       {panelOpen && (
         <SettingsPanel
           settings={settings}
