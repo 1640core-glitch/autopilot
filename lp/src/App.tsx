@@ -7,8 +7,10 @@ import FeaturesSlider from './components/FeaturesSlider'
 import ArchitectureSection from './components/ArchitectureSection'
 import StrengthsSection from './components/StrengthsSection'
 import ResultsSection from './components/ResultsSection'
+import PricingSection from './components/PricingSection'
 import CostSection from './components/CostSection'
 import CtaSection from './components/CtaSection'
+import CtaBanner from './components/CtaBanner'
 import FaqSection from './components/FaqSection'
 import Footer from './components/Footer'
 import { useScrollReveal } from './hooks/useScrollReveal'
@@ -27,9 +29,11 @@ function App() {
       <ArchitectureSection />
       <StrengthsSection />
       <ResultsSection />
+      <PricingSection />
       <CostSection />
       <CtaSection />
       <FaqSection />
+      <CtaBanner />
       <Footer />
     </>
   )
