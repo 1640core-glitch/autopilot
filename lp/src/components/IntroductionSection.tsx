@@ -244,7 +244,7 @@ function IntroductionSection() {
             <div
               className="inline-block rounded-lg p-px"
               style={{
-                background: 'linear-gradient(90deg, #004884, #6d0034)',
+                background: 'linear-gradient(90deg, #004884, #00E5FF)',
               }}
             >
               <a

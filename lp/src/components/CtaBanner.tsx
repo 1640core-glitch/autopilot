@@ -21,7 +21,7 @@ function CtaBanner() {
             className="font-bold bg-clip-text text-transparent"
             style={{
               fontSize: '32px',
-              backgroundImage: 'linear-gradient(90deg, #004884, #6d0034)',
+              backgroundImage: 'linear-gradient(90deg, #004884, #00E5FF)',
             }}
           >
             自社専用に開発し定額料金なしで使えます。

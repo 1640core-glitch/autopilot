@@ -2,7 +2,7 @@ const CONTACT_CARDS = [
   {
     href: '#contact',
     image: '/assets/contact/contact-bg.png',
-    gradient: 'linear-gradient(135deg, #004884, #6d0034)',
+    gradient: 'linear-gradient(135deg, #004884, #00E5FF)',
     gradientOpacity: 1,
     title: 'お問い合わせ',
     subtitle: '法人個人問わず、お気軽にお問い合わせください。',
