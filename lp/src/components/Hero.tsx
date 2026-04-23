@@ -13,11 +13,17 @@ function Hero() {
           className="relative rounded-3xl overflow-hidden flex-shrink-0"
           style={{ width: '1408px', maxWidth: '100%', height: '440px' }}
         >
-          {/* Placeholder background: dark gradient simulating sea/waves */}
-          <div
-            className="absolute inset-0"
-            style={{ background: 'linear-gradient(160deg, #111 0%, #1a1a1a 40%, #2a2a2a 70%, #333 100%)' }}
-          />
+          {/* Video background */}
+          <video
+            autoPlay
+            loop
+            playsInline
+            muted
+            className="absolute inset-0 w-full h-full object-cover rounded-3xl"
+            style={{ maxWidth: 'none' }}
+          >
+            <source src="/_videos/v1/efbe60e715bd2276f4efb645badb311ef47bbed1" />
+          </video>
           {/* Wave-like accent overlay */}
           <div
             className="absolute inset-0 opacity-20"
@@ -34,11 +40,16 @@ function Hero() {
           />
           {/* Catchcopy */}
           <p
-            className="absolute top-8 left-8 text-white leading-tight"
+            className="absolute text-white"
             style={{
+              top: '127px',
+              left: '60px',
+              right: '60px',
+              textAlign: 'right',
               fontFamily: "'Noto Sans JP', sans-serif",
               fontSize: '40px',
               fontWeight: 400,
+              lineHeight: '1.6',
             }}
           >
             地獄を減らせ、創造を増やせ。
@@ -54,56 +65,26 @@ function Hero() {
           />
         </div>
 
-        {/* Bottom bar */}
-        <div
-          className="w-full mt-6 flex items-center justify-between"
-          style={{ maxWidth: '1408px' }}
-        >
-          {/* Left: tagline */}
-          <span
-            style={{
-              fontFamily: "'Roboto Mono', monospace",
-              fontSize: '13px',
-              color: '#aaa',
-            }}
-          >
+        {/* OS Download buttons — centered row */}
+        <div className="flex items-center justify-center gap-10 mt-6">
+          <button type="button" className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity">
+            <img src="/assets/hero/windows-logo.png" alt="Windows" className="h-5 w-5 object-contain" />
+            <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>Windows</span>
+            <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>v1.000.00</span>
+          </button>
+          <button type="button" className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity">
+            <img src="/assets/hero/apple-logo.svg" alt="Mac" className="h-[22px] w-5 object-contain" />
+            <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>Mac（beta）</span>
+            <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>macOS 13+</span>
+          </button>
+        </div>
+
+        {/* Bottom bar — tagline + social icons */}
+        <div className="w-full mt-6 flex items-center justify-between" style={{ maxWidth: '1408px' }}>
+          <span style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '13px', color: '#aaa' }}>
             Self-Governing AI Development Team
           </span>
-
-          {/* Center: download buttons */}
-          <div className="flex items-center gap-6">
-            <button
-              type="button"
-              className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity"
-            >
-              <img src="/assets/hero/windows-logo.png" alt="Windows" className="h-5 w-5 object-contain" />
-              <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>
-                Windows
-              </span>
-              <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>
-                v1.000.00
-              </span>
-            </button>
-            <button
-              type="button"
-              className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity"
-            >
-              <img src="/assets/hero/apple-logo.svg" alt="Mac" className="h-5 w-5 object-contain" />
-              <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>
-                Mac <span style={{ color: '#aaa' }}>(beta)</span>
-              </span>
-              <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>
-                macOS 13+
-              </span>
-            </button>
-          </div>
-
-          {/* Right: social icons */}
-          <img
-            src="/assets/hero/social-icons.svg"
-            alt="Social"
-            className="h-5 object-contain"
-          />
+          <img src="/assets/hero/social-icons.svg" alt="Social" className="h-5 object-contain" />
         </div>
       </div>
     </section>
