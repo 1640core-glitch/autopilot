@@ -1,5 +1,3 @@
-import CtaBanner from './CtaBanner'
-
 const TAGS_ROW1 = [
   '優秀な人材が必須',
   '様々な手段を使った採用',
@@ -14,26 +12,6 @@ const TAGS_ROW2 = [
   '採用し続けるコスト',
   'メンタルケア',
 ]
-
-function TagItem({ label }: { label: string }) {
-  return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: '8px 20px',
-        border: '1px solid #fff',
-        borderRadius: '9999px',
-        color: '#afafaf',
-        fontSize: '18px',
-        fontFamily: "'Noto Sans JP', sans-serif",
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {label}
-    </span>
-  )
-}
 
 function CostSection() {
   return (
@@ -92,14 +70,14 @@ function CostSection() {
               </p>
               <div className="overflow-x-auto w-full md:w-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 'max-content' }}>
-                  <div style={{ display: 'flex', gap: '32px', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', gap: '64px', alignItems: 'center', flexWrap: 'wrap' }}>
                     {TAGS_ROW1.map(label => (
-                      <TagItem key={label} label={label} />
+                      <span key={label} style={{ color: '#afafaf', fontSize: '18px', fontFamily: "'Noto Sans JP', sans-serif", whiteSpace: 'nowrap' }}>{label}</span>
                     ))}
                   </div>
-                  <div style={{ display: 'flex', gap: '32px', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', gap: '64px', alignItems: 'center', flexWrap: 'wrap' }}>
                     {TAGS_ROW2.map(label => (
-                      <TagItem key={label} label={label} />
+                      <span key={label} style={{ color: '#afafaf', fontSize: '18px', fontFamily: "'Noto Sans JP', sans-serif", whiteSpace: 'nowrap' }}>{label}</span>
                     ))}
                   </div>
                 </div>
@@ -108,12 +86,13 @@ function CostSection() {
 
             {/* Crossed lines overlay covering both bar and tags */}
             <img src="/assets/cost/crossed-lines.svg" alt="" aria-hidden="true"
+              className="object-contain"
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }} />
           </div>
 
           {/* Down arrow */}
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '32px' }}>
-            <img src="/assets/cost/down-arrow.svg" alt="" aria-hidden="true" style={{ height: '48px' }} />
+            <img src="/assets/cost/down-arrow.svg" alt="" aria-hidden="true" className="object-contain" style={{ width: '97px', height: '26px' }} />
           </div>
 
           {/* Hellas logo + pricing */}
@@ -129,7 +108,7 @@ function CostSection() {
             <img
               src="/assets/cost/hellas-logo.svg"
               alt="Hellas"
-              className="w-full max-w-[490px]"
+              className="w-full max-w-[490px] object-contain"
             />
 
             {/* Price */}
@@ -176,44 +155,6 @@ function CostSection() {
             </div>
           </div>
 
-          {/* Role tags: what Hellas replaces */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginBottom: '32px' }}>
-            {['マネージャー', '開発エンジニア', 'レビュア', '人事担当', '保守エンジニア', '夜中に働く自分'].map((label) => (
-              <span
-                key={label}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: '6px 16px',
-                  border: '1px solid rgba(0, 195, 255, 0.5)',
-                  borderRadius: '9999px',
-                  color: '#fff',
-                  fontSize: '16px',
-                  fontFamily: "'Noto Sans JP', sans-serif",
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-
-          {/* Blue gradient line */}
-          <div
-            style={{
-              width: '100%',
-              height: '18px',
-              background: 'linear-gradient(90deg, #002a72, #00c3ff)',
-              mixBlendMode: 'hard-light',
-              borderRadius: '2px',
-              marginBottom: '48px',
-            }}
-          />
-        </div>
-
-        {/* CtaBanner between cost-01 and cost-02 */}
-        <div style={{ marginBottom: '48px' }}>
-          <CtaBanner />
         </div>
 
         {/* cost-02 */}
@@ -294,7 +235,7 @@ function CostSection() {
 
               {/* Arrow */}
               <div className="hidden md:block" style={{ flexShrink: 0 }}>
-                <img src="/assets/cost/comparison-arrow.svg" alt="" aria-hidden="true" style={{ width: '48px' }} />
+                <img src="/assets/cost/comparison-arrow.svg" alt="" aria-hidden="true" className="object-contain" style={{ width: '48px' }} />
               </div>
 
               {/* Center-right: Hellas cost */}
@@ -334,7 +275,7 @@ function CostSection() {
               justifyContent: 'center',
               opacity: 0.8,
             }}>
-              <img src="/assets/cost/expand-icon.svg" alt="" aria-hidden="true" style={{ width: '24px', transform: 'rotate(180deg)' }} />
+              <img src="/assets/cost/expand-icon.svg" alt="" aria-hidden="true" className="object-contain" style={{ width: '24px', transform: 'rotate(180deg)' }} />
             </div>
           </div>
 

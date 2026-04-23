@@ -275,6 +275,7 @@ function IntroductionSection() {
               <img
                 src="/assets/introduction/play-btn.svg"
                 alt="再生"
+                className="object-contain"
                 style={{ width: '72px', height: '72px' }}
               />
             </div>

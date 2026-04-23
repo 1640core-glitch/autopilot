@@ -30,7 +30,7 @@ function Nav() {
     >
       <div className="max-w-[1440px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
         <a href="/" className="flex-shrink-0">
-          <img src="/assets/hero/logo-nav.svg" alt="Hellas" className="h-8" />
+          <img src="/assets/hero/logo-nav.svg" alt="Hellas" className="h-8 object-contain" />
         </a>
         {/* Desktop nav links */}
         <div className="hidden md:flex items-center gap-8">

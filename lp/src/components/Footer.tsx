@@ -26,14 +26,14 @@ function Footer() {
         <img
           src="/assets/contact/footer-logo.svg"
           alt="Hellas"
-          className="w-full"
+          className="w-full object-contain"
         />
       </div>
 
       {/* Nav bar */}
       <div className="bg-[#0c0c0c] px-4 md:px-8 py-4 flex flex-col md:flex-row items-start md:items-center gap-4 md:justify-between">
         <a href="/" className="flex-shrink-0">
-          <img src="/assets/contact/footer-nav-logo.svg" alt="Hellas" className="h-8" />
+          <img src="/assets/contact/footer-nav-logo.svg" alt="Hellas" className="h-8 object-contain" />
         </a>
         <div className="flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-8 w-full md:w-auto">
           <div className="flex flex-wrap items-center gap-4 md:gap-6">

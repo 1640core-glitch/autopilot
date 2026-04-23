@@ -52,7 +52,7 @@ function Hero() {
           <img
             src="/assets/hero/logo-large.svg"
             alt="Hellas"
-            className="w-full"
+            className="w-full object-contain"
           />
         </div>
 
