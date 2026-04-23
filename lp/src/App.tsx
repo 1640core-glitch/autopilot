@@ -8,6 +8,7 @@ import CostSection from './components/CostSection'
 import ContactSection from './components/ContactSection'
 import Footer from './components/Footer'
 import ContactPage from './pages/ContactPage'
+import LoginPage from './pages/LoginPage'
 
 function TopPage() {
   return (
@@ -30,6 +31,7 @@ function App() {
       <Routes>
         <Route path="/" element={<TopPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/login" element={<LoginPage />} />
       </Routes>
     </BrowserRouter>
   )
