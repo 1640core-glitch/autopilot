@@ -69,7 +69,7 @@ function PainSection() {
     <section style={{ background: '#111', width: '100%' }}>
       <div
         style={{
-          maxWidth: '1308px',
+          maxWidth: '1440px',
           margin: '0 auto',
           paddingLeft: '66px',
           paddingRight: '66px',
