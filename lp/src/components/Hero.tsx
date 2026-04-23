@@ -45,7 +45,7 @@ function Hero() {
               top: '127px',
               left: '60px',
               right: '60px',
-              textAlign: 'right',
+              textAlign: 'left',
               fontFamily: "'Noto Sans JP', sans-serif",
               fontSize: '40px',
               fontWeight: 400,
@@ -65,25 +65,23 @@ function Hero() {
           />
         </div>
 
-        {/* OS Download buttons — centered row */}
-        <div className="flex items-center justify-center gap-10 mt-6">
-          <button type="button" className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity">
-            <img src="/assets/hero/windows-logo.png" alt="Windows" className="h-5 w-5 object-contain" />
-            <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>Windows</span>
-            <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>v1.000.00</span>
-          </button>
-          <button type="button" className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity">
-            <img src="/assets/hero/apple-logo.svg" alt="Mac" className="h-[22px] w-5 object-contain" />
-            <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>Mac（beta）</span>
-            <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>macOS 13+</span>
-          </button>
-        </div>
-
-        {/* Bottom bar — tagline + social icons */}
+        {/* Bottom bar — all in one row */}
         <div className="w-full mt-6 flex items-center justify-between" style={{ maxWidth: '1408px' }}>
           <span style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '13px', color: '#aaa' }}>
             Self-Governing AI Development Team
           </span>
+          <div className="flex items-center gap-10">
+            <button type="button" className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity">
+              <img src="/assets/hero/windows-logo.png" alt="Windows" className="h-5 w-5 object-contain" />
+              <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>Windows</span>
+              <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>v1.000.00</span>
+            </button>
+            <button type="button" className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity">
+              <img src="/assets/hero/apple-logo.svg" alt="Mac" className="h-[22px] w-5 object-contain" />
+              <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>Mac（beta）</span>
+              <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>macOS 13+</span>
+            </button>
+          </div>
           <img src="/assets/hero/social-icons.svg" alt="Social" className="h-5 object-contain" />
         </div>
       </div>
