@@ -1,5 +1,3 @@
-import Nav from './Nav'
-
 function Hero() {
   return (
     <section
@@ -7,7 +5,6 @@ function Hero() {
       className="relative w-full overflow-hidden"
       style={{ minHeight: '1048px', background: '#111' }}
     >
-      <Nav />
 
       <div className="flex flex-col items-center pt-20 px-8" style={{ paddingBottom: '40px' }}>
 
