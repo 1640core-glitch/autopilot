@@ -1,3 +1,4 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
 import IntroductionSection from './components/IntroductionSection'
@@ -6,8 +7,9 @@ import SolutionSection from './components/SolutionSection'
 import CostSection from './components/CostSection'
 import ContactSection from './components/ContactSection'
 import Footer from './components/Footer'
+import ContactPage from './pages/ContactPage'
 
-function App() {
+function TopPage() {
   return (
     <>
       <Nav />
@@ -19,6 +21,17 @@ function App() {
       <ContactSection />
       <Footer />
     </>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<TopPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
