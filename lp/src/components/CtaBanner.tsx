@@ -16,7 +16,7 @@ function CtaBanner() {
       {/* Center: text */}
       <div
         className="absolute flex flex-col justify-center"
-        style={{ left: '316px', top: 0, bottom: 0, width: '360px', gap: '4px' }}
+        style={{ left: '292px', top: 0, bottom: 0, width: '450px', gap: '4px' }}
       >
         <p
           style={{
