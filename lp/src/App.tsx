@@ -1,5 +1,4 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import Nav from './components/Nav'
 import Hero from './components/Hero'
 import IntroductionSection from './components/IntroductionSection'
 import PainSection from './components/PainSection'
@@ -13,7 +12,6 @@ import LoginPage from './pages/LoginPage'
 function TopPage() {
   return (
     <>
-      <Nav />
       <Hero />
       <IntroductionSection />
       <PainSection />

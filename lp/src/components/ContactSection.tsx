@@ -1,5 +1,3 @@
-import Footer from './Footer'
-
 const CONTACT_CARDS = [
   {
     href: '#contact',
@@ -115,7 +113,6 @@ function ContactSection() {
           </div>
         </div>
       </section>
-      <Footer />
     </>
   )
 }
