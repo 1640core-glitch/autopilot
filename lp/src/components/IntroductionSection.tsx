@@ -17,19 +17,18 @@ function IntroductionSection() {
         {/* Sub-section 1: introduction-01 */}
         <div style={{ marginBottom: '80px' }}>
           {/* Header */}
-          <div className="text-center mb-10">
-            <p
+          <div className="flex items-baseline gap-3 mb-10">
+            <span
               style={{
                 fontFamily: "'Noto Sans JP', sans-serif",
                 fontWeight: 300,
                 fontSize: '24px',
                 color: '#ffffff',
-                marginBottom: '8px',
               }}
             >
               人件費を減らす
-            </p>
-            <p
+            </span>
+            <span
               style={{
                 fontFamily: "'Noto Sans JP', sans-serif",
                 fontWeight: 400,
@@ -38,7 +37,7 @@ function IntroductionSection() {
               }}
             >
               開発組織の代替となる 唯一無二のシステム
-            </p>
+            </span>
           </div>
 
           {/* Two cards */}
@@ -93,7 +92,7 @@ function IntroductionSection() {
                       maxWidth: '280px',
                     }}
                   >
-                    デザイナーでも事務員でも、AIについて全く詳しくない人も即利用可能。現場の課題に合わせて社員自ら社内ツールを開発することも。
+                    エンジニア採用の手間・費用・リスクを丸ごと解消。優秀な人材を探し回る必要はもうありません。
                   </p>
                   <p
                     style={{
@@ -104,7 +103,7 @@ function IntroductionSection() {
                       maxWidth: '280px',
                     }}
                   >
-                    自己学習機能で使い続けるたびに組織に合わせて進化する。
+                    開発組織の構築・育成コストをゼロにしながら、即日から高品質なシステム開発を開始できます。
                   </p>
                 </div>
                 <a
@@ -175,7 +174,7 @@ function IntroductionSection() {
                       maxWidth: '280px',
                     }}
                   >
-                    アイデアを入力するだけでプロレベルの製品が完成
+                    アイデアを思いついたその日に、製品として形にできます。
                   </p>
                   <p
                     style={{
@@ -186,7 +185,7 @@ function IntroductionSection() {
                       maxWidth: '280px',
                     }}
                   >
-                    開発だけでなく確認から指摘までAI組織が自立して実行するので、コードを見ることなく試したいアイデアをすぐに製品化できる。
+                    通常は数ヶ月かかる開発期間を大幅に短縮。スピードを武器に市場へ先手を打てます。
                   </p>
                 </div>
                 <a

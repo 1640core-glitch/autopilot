@@ -1,3 +1,5 @@
+import CtaBanner from './CtaBanner'
+
 const TAGS_ROW1 = [
   '優秀な人材が必須',
   '様々な手段を使った採用',
@@ -15,12 +17,19 @@ const TAGS_ROW2 = [
 
 function TagItem({ label }: { label: string }) {
   return (
-    <span style={{
-      fontFamily: "'Noto Sans JP', sans-serif",
-      fontSize: '18px',
-      color: '#afafaf',
-      whiteSpace: 'nowrap',
-    }}>
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        padding: '8px 20px',
+        border: '1px solid #fff',
+        borderRadius: '9999px',
+        color: '#afafaf',
+        fontSize: '18px',
+        fontFamily: "'Noto Sans JP', sans-serif",
+        whiteSpace: 'nowrap',
+      }}
+    >
       {label}
     </span>
   )
@@ -166,6 +175,45 @@ function CostSection() {
               </span>
             </div>
           </div>
+
+          {/* Role tags: what Hellas replaces */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginBottom: '32px' }}>
+            {['マネージャー', '開発エンジニア', 'レビュア', '人事担当', '保守エンジニア', '夜中に働く自分'].map((label) => (
+              <span
+                key={label}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  padding: '6px 16px',
+                  border: '1px solid rgba(0, 195, 255, 0.5)',
+                  borderRadius: '9999px',
+                  color: '#fff',
+                  fontSize: '16px',
+                  fontFamily: "'Noto Sans JP', sans-serif",
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+
+          {/* Blue gradient line */}
+          <div
+            style={{
+              width: '100%',
+              height: '18px',
+              background: 'linear-gradient(90deg, #002a72, #00c3ff)',
+              mixBlendMode: 'hard-light',
+              borderRadius: '2px',
+              marginBottom: '48px',
+            }}
+          />
+        </div>
+
+        {/* CtaBanner between cost-01 and cost-02 */}
+        <div style={{ marginBottom: '48px' }}>
+          <CtaBanner />
         </div>
 
         {/* cost-02 */}

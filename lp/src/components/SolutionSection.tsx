@@ -107,48 +107,105 @@ function SolutionBanner({
   )
 }
 
-function ComparisonBox({
+
+function ComparisonRow({
   label,
-  lines,
-  isHellas,
-  boxWidth,
+  color,
+  items,
 }: {
   label: string
-  lines: string[]
-  isHellas: boolean
-  boxWidth?: string
+  color: string
+  items: string[]
 }) {
   return (
     <div
-      className="flex-1 md:flex-none"
+      className="rounded-lg p-4"
       style={{
-        background: isHellas
-          ? 'linear-gradient(135deg, #002a72, #00c3ff)'
-          : 'linear-gradient(116deg, rgba(85,85,85,0.8), #333)',
-        border: isHellas ? '1px solid #002a72' : undefined,
-        borderRadius: '8px',
-        padding: '16px',
-        width: boxWidth,
-        minWidth: 0,
+        background: color,
+        marginBottom: '12px',
       }}
     >
-      <p style={{ fontSize: '12px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>
+      <p
+        style={{
+          fontFamily: "'Noto Sans JP', sans-serif",
+          fontWeight: 500,
+          fontSize: '14px',
+          color: color === '#f5f5f5' ? '#555' : '#fff',
+          marginBottom: '6px',
+        }}
+      >
         {label}
       </p>
-      {lines.map((line) => (
+      {items.map((item) => (
         <p
-          key={line}
+          key={item}
           style={{
             fontFamily: "'Noto Sans JP', sans-serif",
             fontWeight: 300,
             fontSize: '14px',
-            color: 'rgba(255,255,255,0.9)',
+            color: color === '#f5f5f5' ? '#333' : 'rgba(255,255,255,0.85)',
             lineHeight: 1.6,
           }}
         >
-          {line}
+          {item}
         </p>
       ))}
+    </div>
+  )
+}
+
+function PerformanceCard({
+  title,
+  beforeItems,
+  afterItems,
+  detail,
+}: {
+  title: string
+  beforeItems: string[]
+  afterItems: string[]
+  detail: string
+}) {
+  return (
+    <div
+      className="rounded-lg flex flex-col w-full md:w-[634px]"
+      style={{
+        minHeight: '428px',
+        border: '1px solid #eee',
+        padding: '32px',
+      }}
+    >
+      <p
+        style={{
+          fontFamily: "'Noto Sans JP', sans-serif",
+          fontWeight: 400,
+          fontSize: '32px',
+          color: '#111',
+          lineHeight: 1.4,
+          marginBottom: '24px',
+        }}
+      >
+        {title}
+      </p>
+      <ComparisonRow label="従来" color="#f5f5f5" items={beforeItems} />
+      <ComparisonRow
+        label="Hellas"
+        color="linear-gradient(135deg, #002a72, #003d83)"
+        items={afterItems}
+      />
+      {detail && (
+        <p
+          style={{
+            fontFamily: "'Noto Sans JP', sans-serif",
+            fontWeight: 300,
+            fontSize: '16px',
+            color: '#111',
+            lineHeight: 1.7,
+            marginTop: '16px',
+          }}
+        >
+          {detail}
+        </p>
+      )}
     </div>
   )
 }
@@ -163,9 +220,11 @@ function SolutionSection() {
       }}
     >
       <div
-        className="mx-auto px-4 md:px-4"
         style={{
           maxWidth: '1440px',
+          margin: '0 auto',
+          paddingLeft: '16px',
+          paddingRight: '16px',
           paddingTop: '80px',
           paddingBottom: '100px',
           position: 'relative',
@@ -175,12 +234,16 @@ function SolutionSection() {
         <div className="relative flex flex-col items-center" style={{ marginBottom: '64px', padding: '40px 0' }}>
           <img src="/assets/solution/sparkle-tl.svg" alt="" className="absolute" style={{ top: 0, left: 0 }} />
           <img src="/assets/solution/sparkle-br.svg" alt="" className="absolute" style={{ bottom: 0, right: 0 }} />
-          <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 300, fontSize: '56px', color: '#111', marginBottom: '24px', textAlign: 'center' }}>
-            人・時間・資金
+          <p style={{ fontFamily: "'Roboto Mono', monospace", fontWeight: 400, fontSize: '16px', color: '#333', marginBottom: '24px' }}>
+            Self-Governing AI Development Team
           </p>
-          <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 300, fontSize: '48px', color: '#333', textAlign: 'center', lineHeight: 2 }}>
-            その<span style={{ fontWeight: 500, color: '#111' }}>足りない</span>は、あなたの<span style={{ fontWeight: 500, color: '#111' }}>作りたい</span>
-            <br />という<span style={{ color: '#111' }}>情熱を奪う理由にならない。</span>
+          <img
+            src="/assets/solution/hellas-logo-mask.png"
+            alt="Hellas"
+            style={{ width: '857px', maxWidth: '100%', height: '164px', objectFit: 'contain', marginBottom: '32px' }}
+          />
+          <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 300, fontSize: '24px', color: '#111', textAlign: 'center' }}>
+            人材・時間・資金が障壁となりできなかったことを、誰でも可能にするAI開発組織
           </p>
         </div>
 
@@ -189,230 +252,34 @@ function SolutionSection() {
           className="flex flex-col items-center"
           style={{ gap: '24px', marginBottom: '64px' }}
         >
+          {/* Banner 1 first (Figma order) */}
           <SolutionBanner
             bgImage="/assets/solution/banner1-bg.png"
-            title="AIのマネジメントも、AIスキルの習得も不要"
-            badges={BADGES_BANNER1}
-          />
-          <SolutionBanner
-            bgImage="/assets/solution/banner2-bg.png"
             title="これまでのAIでは扱えなかった大規模の開発業務も任せられる"
             badges={BADGES_BANNER2}
           />
-        </div>
-
-        {/* Hellasの実績 heading */}
-        <div className="flex items-center justify-center gap-3 mb-12">
-          <img
-            src="/assets/solution/hellas-logo-mask.png"
-            alt="Hellas"
-            style={{ height: '52px', objectFit: 'contain' }}
+          {/* Banner 2 second */}
+          <SolutionBanner
+            bgImage="/assets/solution/banner2-bg.png"
+            title="AIのマネジメントも、AIスキルの習得も不要"
+            badges={BADGES_BANNER1}
           />
-          <p style={{
-            fontFamily: "'Noto Sans JP', sans-serif",
-            fontWeight: 400,
-            fontSize: '32px',
-            color: '#111',
-          }}>
-            の実績
-          </p>
         </div>
 
-        {/* Performance cards row 1 */}
-        <div className="flex flex-col md:flex-row justify-center" style={{ gap: '40px', marginBottom: '0' }}>
-          {/* Card A */}
-          <div
-            className="rounded-lg flex flex-col w-full md:w-[634px]"
-            style={{
-              border: '1px solid #eee',
-              padding: '32px',
-            }}
-          >
-            <p
-              style={{
-                fontFamily: "'Noto Sans JP', sans-serif",
-                fontWeight: 400,
-                fontSize: '32px',
-                color: '#111',
-                lineHeight: 1.4,
-                marginBottom: '24px',
-              }}
-            >
-              50人月（数千万）規模のプロジェクトを
-              <br />2名で担当し、開発はHellasで全自動
-            </p>
-            <div className="flex items-center gap-3">
-              <ComparisonBox
-                label="従来"
-                lines={['窓口担当：1名　エンジニア：1名']}
-                isHellas={false}
-                boxWidth="255px"
-              />
-              <span style={{ fontSize: '32px', color: '#111', flexShrink: 0 }}>+</span>
-              <ComparisonBox
-                label="Hellas"
-                lines={['PM：1名　Worker：4名']}
-                isHellas={true}
-                boxWidth="255px"
-              />
-            </div>
-          </div>
-
-          {/* Card B */}
-          <div
-            className="rounded-lg flex flex-col w-full md:w-[634px]"
-            style={{
-              border: '1px solid #eee',
-              padding: '32px',
-            }}
-          >
-            <p
-              style={{
-                fontFamily: "'Noto Sans JP', sans-serif",
-                fontWeight: 400,
-                fontSize: '32px',
-                color: '#111',
-                lineHeight: 1.4,
-                marginBottom: '24px',
-              }}
-            >
-              10人月規模のプロジェクトを
-              <br />2名で担当し、開発はHellasで全自動
-            </p>
-            <div className="flex items-center gap-3">
-              <ComparisonBox
-                label="従来"
-                lines={['窓口担当：1名　エンジニア：1名']}
-                isHellas={false}
-                boxWidth="255px"
-              />
-              <span style={{ fontSize: '32px', color: '#111', flexShrink: 0 }}>+</span>
-              <ComparisonBox
-                label="Hellas"
-                lines={['PM：1名　Worker：1名']}
-                isHellas={true}
-                boxWidth="255px"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Between row 1 and row 2 banner */}
-        <div style={{ textAlign: 'center', margin: '32px 0' }}>
-          <span style={{
-            display: 'inline-block',
-            background: 'linear-gradient(135deg, #002a72, #00c3ff)',
-            color: '#fff',
-            padding: '12px 32px',
-            borderRadius: '4px',
-            fontFamily: "'Noto Sans JP', sans-serif",
-            fontSize: '18px',
-          }}>
-            窓口担当とエンジニアは同一人物で、同じ期間に稼働し、遅延無し
-          </span>
-        </div>
-
-        {/* Performance cards row 2 */}
-        <div className="flex flex-col md:flex-row justify-center" style={{ gap: '40px' }}>
-          {/* Card C */}
-          <div
-            className="rounded-lg flex flex-col w-full md:w-[634px]"
-            style={{
-              border: '1px solid #eee',
-              padding: '32px',
-            }}
-          >
-            <p
-              style={{
-                fontFamily: "'Noto Sans JP', sans-serif",
-                fontWeight: 400,
-                fontSize: '32px',
-                color: '#111',
-                lineHeight: 1.4,
-                marginBottom: '24px',
-              }}
-            >
-              1044画面、332機能を
-              <br />エンジニア1名・2週間で完了
-            </p>
-            <div className="flex items-center gap-3">
-              <ComparisonBox
-                label="従来"
-                lines={['要件定義1ヶ月+設計1ヶ月', '実装からテスト3ヶ月 +α']}
-                isHellas={false}
-                boxWidth="208px"
-              />
-              <img src="/assets/cost/comparison-arrow.svg" alt="→" style={{ flexShrink: 0 }} />
-              <ComparisonBox
-                label="Hellas"
-                lines={['要件定義→実装完了まで数時間', '人間のマネジメント不要']}
-                isHellas={true}
-                boxWidth="208px"
-              />
-            </div>
-            <p
-              style={{
-                fontFamily: "'Noto Sans JP', sans-serif",
-                fontWeight: 300,
-                fontSize: '16px',
-                color: '#111',
-                lineHeight: 1.7,
-                marginTop: '16px',
-              }}
-            >
-              1044画面、332機能、300万行のソースコードをエンジニア1名がHellasを使用し2週間で完了
-            </p>
-          </div>
-
-          {/* Card D */}
-          <div
-            className="rounded-lg flex flex-col w-full md:w-[634px]"
-            style={{
-              border: '1px solid #eee',
-              padding: '32px',
-            }}
-          >
-            <p
-              style={{
-                fontFamily: "'Noto Sans JP', sans-serif",
-                fontWeight: 400,
-                fontSize: '32px',
-                color: '#111',
-                lineHeight: 1.4,
-                marginBottom: '24px',
-              }}
-            >
-              プログラムの知識が無いデザイナーが
-              <br />Webサイトを構築
-            </p>
-            <div className="flex items-center gap-3">
-              <ComparisonBox
-                label="従来"
-                lines={['エンジニア採用に6〜12ヶ月', '月人件費 約50万円〜/人']}
-                isHellas={false}
-                boxWidth="208px"
-              />
-              <img src="/assets/cost/comparison-arrow.svg" alt="→" style={{ flexShrink: 0 }} />
-              <ComparisonBox
-                label="Hellas"
-                lines={['採用0日 / 即使用可能', '月額費用20万円']}
-                isHellas={true}
-                boxWidth="208px"
-              />
-            </div>
-            <p
-              style={{
-                fontFamily: "'Noto Sans JP', sans-serif",
-                fontWeight: 300,
-                fontSize: '16px',
-                color: '#111',
-                lineHeight: 1.7,
-                marginTop: '16px',
-              }}
-            >
-              HellasがFigma（デザインツール）と連動しWebサイトを構築。テストからレビューまで2度の指示で実装からレビュー、調整までを自走
-            </p>
-          </div>
+        {/* Performance comparison cards */}
+        <div className="flex flex-col md:flex-row" style={{ gap: '24px' }}>
+          <PerformanceCard
+            title="50人月（数千万）規模のプロジェクトをHellasで全自動開発"
+            beforeItems={['要件定義 1ヶ月 + 設計 1ヶ月', '実装からテスト 3ヶ月 + α']}
+            afterItems={['要件定義 → 実装完了まで数時間', '人間のマネジメント不要']}
+            detail="1044画面、332機能、300万行のソースコードをエンジニア1名がHellasを使用し2週間で完了"
+          />
+          <PerformanceCard
+            title="プログラムの知識が無いデザイナーでも開発が可能に"
+            beforeItems={['エンジニア採用に 6〜12ヶ月', '月人件費 約50万円〜/人']}
+            afterItems={['採用 0日 / 即使用可能', '月額費用 20万円']}
+            detail="HellasがFigma（デザインツール）と連動しWebサイトを構築。テストからレビューまで2度の指示で実装からレビュー、調整までを自走"
+          />
         </div>
       </div>
     </section>
