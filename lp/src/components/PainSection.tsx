@@ -68,11 +68,9 @@ function PainSection() {
   return (
     <section style={{ background: '#111', width: '100%' }}>
       <div
+        className="mx-auto px-4 md:px-[66px]"
         style={{
           maxWidth: '1440px',
-          margin: '0 auto',
-          paddingLeft: '66px',
-          paddingRight: '66px',
           paddingTop: '100px',
           paddingBottom: '100px',
         }}
@@ -81,7 +79,7 @@ function PainSection() {
         <div style={{ marginBottom: '80px' }}>
           {/* Header row */}
           <div
-            className="flex items-start justify-between"
+            className="flex flex-col md:flex-row md:items-start md:justify-between gap-6 md:gap-0"
             style={{ marginBottom: '48px' }}
           >
             {/* Left heading */}
@@ -134,16 +132,15 @@ function PainSection() {
           </div>
 
           {/* Three columns */}
-          <div className="flex">
+          <div className="flex flex-col md:flex-row">
             {PAIN_COLUMNS.map((col, i) => (
               <div
                 key={i}
-                className="flex-1"
-                style={{
-                  borderLeft: i === 0 ? 'none' : '1px solid #3c3c3c',
-                  paddingLeft: i === 0 ? '0' : '40px',
-                  paddingRight: i === PAIN_COLUMNS.length - 1 ? '0' : '40px',
-                }}
+                className={[
+                  'flex-1',
+                  i > 0 ? 'border-t md:border-t-0 md:border-l border-[#3c3c3c] pt-8 md:pt-0 md:pl-10' : '',
+                  i < PAIN_COLUMNS.length - 1 ? 'md:pr-10' : '',
+                ].join(' ')}
               >
                 <img
                   src={col.img}
@@ -210,24 +207,20 @@ function PainSection() {
             開発の現場で見続けてきた構造的な限界
           </h2>
 
-          {/* 3x2 grid */}
+          {/* 3x2 grid → responsive */}
           <div
-            className="grid"
-            style={{
-              gridTemplateColumns: 'repeat(3, 400px)',
-              gap: '32px 54px',
-            }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+            style={{ gap: '32px' }}
           >
             {PAIN_CARDS.map((card, i) => (
               <div
                 key={i}
                 className="flex items-center rounded-lg"
                 style={{
-                  width: '400px',
-                  height: '120px',
                   border: '1px solid #3c3c3c',
                   padding: '20px 24px',
                   gap: '20px',
+                  minHeight: '120px',
                 }}
               >
                 <img

@@ -12,6 +12,24 @@ body {
   font-family: 'Noto Sans JP', sans-serif;
   margin: 0;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Responsive hero catchcopy */
+.hero-catchcopy {
+  font-size: 40px;
+}
+
+@media (max-width: 768px) {
+  .hero-catchcopy {
+    font-size: 36px !important;
+  }
+}
+
+@media (max-width: 375px) {
+  .hero-catchcopy {
+    font-size: 28px !important;
+  }
 }
 
 img {

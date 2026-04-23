@@ -1,9 +1,9 @@
 function CtaBanner() {
   return (
-    <div className="w-full bg-white rounded-lg overflow-hidden" style={{ height: '200px' }}>
-      <div className="h-full flex items-stretch">
-        {/* Left: MacBook mockup (simplified) */}
-        <div className="relative flex-shrink-0 w-[280px] h-full overflow-hidden">
+    <div className="w-full bg-white rounded-lg overflow-hidden" style={{ minHeight: '200px' }}>
+      <div className="flex flex-col md:flex-row h-full items-stretch">
+        {/* Left: MacBook mockup (simplified) — hidden on mobile */}
+        <div className="hidden md:block relative flex-shrink-0 w-[280px] overflow-hidden" style={{ minHeight: '200px' }}>
           <img
             src="/assets/common/cta-left-img.png"
             alt=""
@@ -13,14 +13,14 @@ function CtaBanner() {
         </div>
 
         {/* Center: text */}
-        <div className="flex-1 flex flex-col items-center justify-center px-8 gap-1">
+        <div className="flex-1 flex flex-col items-center justify-center px-6 md:px-8 py-6 md:py-0 gap-1">
           <p className="text-[#111] font-bold" style={{ fontSize: '24px' }}>
             今使っているそのサービス、
           </p>
           <p
-            className="font-bold bg-clip-text text-transparent"
+            className="font-bold bg-clip-text text-transparent text-center"
             style={{
-              fontSize: '32px',
+              fontSize: '24px',
               backgroundImage: 'linear-gradient(90deg, #004884, #00E5FF)',
             }}
           >
@@ -29,7 +29,7 @@ function CtaBanner() {
         </div>
 
         {/* Right: badge + CTA */}
-        <div className="flex-shrink-0 flex flex-col items-center justify-center gap-3 pr-10 pl-4">
+        <div className="flex flex-col items-center justify-center gap-3 py-6 md:py-0 md:pr-10 md:pl-4">
           <p className="text-[#111]" style={{ fontSize: '16px' }}>
             御社での活用方法がイメージできる
           </p>

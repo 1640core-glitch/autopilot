@@ -7,11 +7,9 @@ function IntroductionSection() {
       style={{ background: '#111', width: '100%' }}
     >
       <div
+        className="mx-auto px-4 md:px-[66px]"
         style={{
           maxWidth: '1440px',
-          margin: '0 auto',
-          paddingLeft: '66px',
-          paddingRight: '66px',
           paddingTop: '80px',
           paddingBottom: '80px',
         }}
@@ -19,18 +17,19 @@ function IntroductionSection() {
         {/* Sub-section 1: introduction-01 */}
         <div style={{ marginBottom: '80px' }}>
           {/* Header */}
-          <div className="flex items-baseline gap-3 mb-10">
-            <span
+          <div className="text-center mb-10">
+            <p
               style={{
                 fontFamily: "'Noto Sans JP', sans-serif",
                 fontWeight: 300,
                 fontSize: '24px',
                 color: '#ffffff',
+                marginBottom: '8px',
               }}
             >
               人件費を減らす
-            </span>
-            <span
+            </p>
+            <p
               style={{
                 fontFamily: "'Noto Sans JP', sans-serif",
                 fontWeight: 400,
@@ -39,16 +38,15 @@ function IntroductionSection() {
               }}
             >
               開発組織の代替となる 唯一無二のシステム
-            </span>
+            </p>
           </div>
 
           {/* Two cards */}
-          <div className="flex gap-6">
+          <div className="flex flex-col md:flex-row gap-6">
             {/* Card 1 */}
             <div
-              className="relative overflow-hidden rounded-lg flex-shrink-0"
+              className="relative overflow-hidden rounded-lg w-full md:w-[633px]"
               style={{
-                width: '633px',
                 height: '446px',
                 border: '1px solid #3c3c3c',
                 boxShadow: '0 0 40px rgba(0, 100, 200, 0.15)',
@@ -95,7 +93,7 @@ function IntroductionSection() {
                       maxWidth: '280px',
                     }}
                   >
-                    エンジニア採用の手間・費用・リスクを丸ごと解消。優秀な人材を探し回る必要はもうありません。
+                    デザイナーでも事務員でも、AIについて全く詳しくない人も即利用可能。現場の課題に合わせて社員自ら社内ツールを開発することも。
                   </p>
                   <p
                     style={{
@@ -106,7 +104,7 @@ function IntroductionSection() {
                       maxWidth: '280px',
                     }}
                   >
-                    開発組織の構築・育成コストをゼロにしながら、即日から高品質なシステム開発を開始できます。
+                    自己学習機能で使い続けるたびに組織に合わせて進化する。
                   </p>
                 </div>
                 <a
@@ -129,9 +127,8 @@ function IntroductionSection() {
 
             {/* Card 2 */}
             <div
-              className="relative overflow-hidden rounded-lg flex-shrink-0"
+              className="relative overflow-hidden rounded-lg w-full md:w-[633px]"
               style={{
-                width: '633px',
                 height: '446px',
                 border: '1px solid #3c3c3c',
                 boxShadow: '0 0 40px rgba(0, 100, 200, 0.15)',
@@ -178,7 +175,7 @@ function IntroductionSection() {
                       maxWidth: '280px',
                     }}
                   >
-                    アイデアを思いついたその日に、製品として形にできます。
+                    アイデアを入力するだけでプロレベルの製品が完成
                   </p>
                   <p
                     style={{
@@ -189,7 +186,7 @@ function IntroductionSection() {
                       maxWidth: '280px',
                     }}
                   >
-                    通常は数ヶ月かかる開発期間を大幅に短縮。スピードを武器に市場へ先手を打てます。
+                    開発だけでなく確認から指摘までAI組織が自立して実行するので、コードを見ることなく試したいアイデアをすぐに製品化できる。
                   </p>
                 </div>
                 <a
@@ -213,9 +210,9 @@ function IntroductionSection() {
         </div>
 
         {/* Sub-section 2: introduction-02 */}
-        <div className="flex items-center gap-12 mb-20">
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-8 md:gap-12 mb-20">
           {/* Left */}
-          <div className="flex-shrink-0" style={{ width: '548px' }}>
+          <div className="w-full md:w-[548px]">
             <p
               style={{
                 fontFamily: "'Noto Sans JP', sans-serif",
@@ -268,11 +265,10 @@ function IntroductionSection() {
           </div>
 
           {/* Right: video placeholder */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 w-full md:w-[696px]">
             <div
-              className="relative flex items-center justify-center rounded-lg overflow-hidden flex-shrink-0"
+              className="relative flex items-center justify-center rounded-lg overflow-hidden w-full"
               style={{
-                width: '696px',
                 height: '398px',
                 background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #0a0a0a 100%)',
               }}

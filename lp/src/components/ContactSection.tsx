@@ -44,8 +44,8 @@ function ImageCard({
   return (
     <a
       href={href}
-      className="relative overflow-hidden rounded-xl block"
-      style={{ width: '634px', height: `${height}px` }}
+      className="relative overflow-hidden rounded-xl block w-full"
+      style={{ height: `${height}px` }}
     >
       <img
         src={image}
@@ -57,7 +57,7 @@ function ImageCard({
         className="absolute inset-0"
         style={{ background: gradient, mixBlendMode: 'hard-light', opacity: gradientOpacity }}
       />
-      <div className="relative z-10 flex flex-col justify-end h-full px-10 py-8">
+      <div className="relative z-10 flex flex-col justify-end h-full px-8 md:px-10 py-8">
         <h3 style={{ fontSize: '40px', fontWeight: 'bold', color: '#fff', lineHeight: 1.2, fontFamily: "'Noto Sans JP', sans-serif" }}>
           {title}
         </h3>
@@ -81,9 +81,8 @@ function BorderCard({
   return (
     <a
       href={href}
-      className="flex items-center px-10 rounded-xl"
+      className="flex items-center px-8 md:px-10 rounded-xl w-full"
       style={{
-        width: '634px',
         height: `${height}px`,
         border: '1px solid #3c3c3c',
         fontSize: '19px',
@@ -100,10 +99,10 @@ function ContactSection() {
     <>
       <section id="contact" style={{ background: '#111', padding: '80px 0' }}>
         <div
-          className="mx-auto"
+          className="mx-auto px-4 md:px-0"
           style={{ maxWidth: '1308px', width: '100%' }}
         >
-          <div className="grid grid-cols-2" style={{ gap: '40px' }}>
+          <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: '40px' }}>
             {CONTACT_CARDS.map((card) => (
               <ImageCard key={card.href} {...card} />
             ))}

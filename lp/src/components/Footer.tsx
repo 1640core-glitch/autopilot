@@ -31,12 +31,12 @@ function Footer() {
       </div>
 
       {/* Nav bar */}
-      <div className="bg-[#0c0c0c] px-8 py-4 flex items-center justify-between">
+      <div className="bg-[#0c0c0c] px-4 md:px-8 py-4 flex flex-col md:flex-row items-start md:items-center gap-4 md:justify-between">
         <a href="/" className="flex-shrink-0">
           <img src="/assets/contact/footer-nav-logo.svg" alt="Hellas" className="h-8" />
         </a>
-        <div className="flex items-center gap-8">
-          <div className="flex items-center gap-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-8 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-4 md:gap-6">
             {NAV_LINKS.map(link => (
               <a
                 key={link}
@@ -54,11 +54,11 @@ function Footer() {
 
       {/* Bottom: copyright + legal links */}
       <div
-        className="bg-[#0c0c0c] px-8 py-3 flex items-center justify-between"
+        className="bg-[#0c0c0c] px-4 md:px-8 py-3 flex flex-col md:flex-row items-start md:items-center gap-3 md:gap-0 md:justify-between"
         style={{ borderTop: '1px solid #1a1a1a' }}
       >
         <p style={{ fontSize: '13px', color: '#aaa' }}>&copy; 2026 株式会社Crestio</p>
-        <div className="flex items-center gap-6">
+        <div className="flex flex-wrap items-center gap-4 md:gap-6">
           <a
             href="https://crestio.jp/privacy.html"
             target="_blank"

@@ -6,12 +6,12 @@ function Hero() {
       style={{ minHeight: '1048px', background: '#111' }}
     >
 
-      <div className="flex flex-col items-center pt-20 px-8" style={{ paddingBottom: '40px' }}>
+      <div className="flex flex-col items-center pt-20 px-4 md:px-8" style={{ paddingBottom: '40px' }}>
 
         {/* Main visual */}
         <div
-          className="relative rounded-3xl overflow-hidden flex-shrink-0"
-          style={{ width: '1408px', maxWidth: '100%', height: '440px' }}
+          className="relative rounded-3xl overflow-hidden w-full"
+          style={{ maxWidth: '1408px', height: '440px' }}
         >
           {/* Video background */}
           <video
@@ -40,14 +40,13 @@ function Hero() {
           />
           {/* Catchcopy */}
           <p
-            className="absolute text-white"
+            className="absolute text-white hero-catchcopy"
             style={{
               top: '127px',
               left: '60px',
               right: '60px',
               textAlign: 'left',
               fontFamily: "'Noto Sans JP', sans-serif",
-              fontSize: '40px',
               fontWeight: 400,
               lineHeight: '1.6',
             }}
@@ -65,12 +64,12 @@ function Hero() {
           />
         </div>
 
-        {/* Bottom bar — all in one row */}
-        <div className="w-full mt-6 flex items-center justify-between" style={{ maxWidth: '1408px' }}>
-          <span style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '13px', color: '#aaa' }}>
+        {/* Bottom bar — responsive layout */}
+        <div className="w-full mt-6 flex flex-col md:flex-row items-center md:justify-between gap-4 md:gap-0" style={{ maxWidth: '1408px' }}>
+          <span className="hidden md:block" style={{ fontFamily: "'Roboto Mono', monospace", fontSize: '13px', color: '#aaa' }}>
             Self-Governing AI Development Team
           </span>
-          <div className="flex items-center gap-10">
+          <div className="flex items-center gap-6 md:gap-10">
             <button type="button" className="flex items-center gap-3 text-white hover:opacity-70 transition-opacity">
               <img src="/assets/hero/windows-logo.png" alt="Windows" className="h-5 w-5 object-contain" />
               <span style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px' }}>Windows</span>
@@ -82,7 +81,7 @@ function Hero() {
               <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '12px', color: '#aaa' }}>macOS 13+</span>
             </button>
           </div>
-          <img src="/assets/hero/social-icons.svg" alt="Social" className="h-5 object-contain" />
+          <img src="/assets/hero/social-icons.svg" alt="Social" className="hidden md:block h-5 object-contain" />
         </div>
       </div>
     </section>
