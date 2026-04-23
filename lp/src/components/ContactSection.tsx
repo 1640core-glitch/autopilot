@@ -58,10 +58,10 @@ function ImageCard({
         style={{ background: gradient, mixBlendMode: 'hard-light', opacity: gradientOpacity }}
       />
       <div className="relative z-10 flex flex-col justify-end h-full px-10 py-8">
-        <h3 style={{ fontSize: '40px', fontWeight: 'bold', color: '#fff', lineHeight: 1.2 }}>
+        <h3 style={{ fontSize: '40px', fontWeight: 'bold', color: '#fff', lineHeight: 1.2, fontFamily: "'Noto Sans JP', sans-serif" }}>
           {title}
         </h3>
-        <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#fff', marginTop: '8px' }}>
+        <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#fff', marginTop: '8px', fontFamily: "'Noto Sans JP', sans-serif" }}>
           {subtitle}
         </p>
       </div>
@@ -101,7 +101,7 @@ function ContactSection() {
       <section id="contact" style={{ background: '#111', padding: '80px 0' }}>
         <div
           className="mx-auto"
-          style={{ width: '1308px' }}
+          style={{ maxWidth: '1308px', width: '100%' }}
         >
           <div className="grid grid-cols-2" style={{ gap: '40px' }}>
             {CONTACT_CARDS.map((card) => (
