@@ -2,6 +2,7 @@ import Nav from './components/Nav'
 import Hero from './components/Hero'
 import ProblemSection from './components/ProblemSection'
 import AffinitySection from './components/AffinitySection'
+import SolutionSection from './components/SolutionSection'
 import FeaturesIntro from './components/FeaturesIntro'
 import FeaturesSlider from './components/FeaturesSlider'
 import ArchitectureSection from './components/ArchitectureSection'
@@ -24,6 +25,7 @@ function App() {
       <Hero />
       <ProblemSection />
       <AffinitySection />
+      <SolutionSection />
       <FeaturesIntro />
       <FeaturesSlider />
       <ArchitectureSection />
