@@ -1,5 +1,3 @@
-import CtaBanner from './CtaBanner'
-
 const TAGS_ROW1 = [
   '優秀な人材が必須',
   '様々な手段を使った採用',
@@ -15,15 +13,6 @@ const TAGS_ROW2 = [
   'メンタルケア',
 ]
 
-const ROLES = [
-  'マネージャー',
-  '開発エンジニア',
-  'レビュア',
-  '人事担当',
-  '保守エンジニア',
-  '夜中に働く自分',
-]
-
 function TagItem({ label }: { label: string }) {
   return (
     <span
@@ -33,7 +22,7 @@ function TagItem({ label }: { label: string }) {
         padding: '8px 20px',
         border: '1px solid #fff',
         borderRadius: '9999px',
-        color: '#fff',
+        color: '#afafaf',
         fontSize: '18px',
         fontFamily: "'Noto Sans JP', sans-serif",
         whiteSpace: 'nowrap',
@@ -48,7 +37,7 @@ function CostSection() {
   return (
     <section
       id="cost"
-      style={{ background: '#111', width: '100%' }}
+      style={{ background: '#111', width: '100%', minHeight: '1150px' }}
     >
       <div
         style={{
@@ -61,7 +50,7 @@ function CostSection() {
         }}
       >
         {/* cost-01 */}
-        <div style={{ marginBottom: '80px' }}>
+        <div style={{ marginBottom: '48px' }}>
           {/* Label */}
           <p
             style={{
@@ -72,8 +61,52 @@ function CostSection() {
               textAlign: 'center',
             }}
           >
-            システム開発の常識
+            採用にかかるリスク
           </p>
+
+          {/* Dark bar */}
+          <div
+            style={{
+              background: '#0b0b0b',
+              border: '1px solid #333',
+              borderRadius: '8px',
+              padding: '24px 40px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              marginBottom: '32px',
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "'Noto Sans JP', sans-serif",
+                fontSize: '24px',
+                color: '#afafaf',
+              }}
+            >
+              エンジニア1名採用で月額
+            </span>
+            <span
+              style={{
+                fontFamily: "'Roboto Mono', monospace",
+                fontSize: '40px',
+                fontWeight: 700,
+                color: '#afafaf',
+              }}
+            >
+              80-100
+            </span>
+            <span
+              style={{
+                fontFamily: "'Noto Sans JP', sans-serif",
+                fontSize: '24px',
+                color: '#afafaf',
+              }}
+            >
+              万円
+            </span>
+          </div>
 
           {/* Tags with crossed lines overlay */}
           <div
@@ -120,50 +153,6 @@ function CostSection() {
                 pointerEvents: 'none',
               }}
             />
-          </div>
-
-          {/* Dark bar */}
-          <div
-            style={{
-              background: '#0b0b0b',
-              border: '1px solid #333',
-              borderRadius: '8px',
-              padding: '24px 40px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              marginBottom: '32px',
-            }}
-          >
-            <span
-              style={{
-                fontFamily: "'Noto Sans JP', sans-serif",
-                fontSize: '24px',
-                color: '#fff',
-              }}
-            >
-              エンジニア1名採用で月額
-            </span>
-            <span
-              style={{
-                fontFamily: "'Roboto Mono', monospace",
-                fontSize: '40px',
-                fontWeight: 700,
-                color: '#fff',
-              }}
-            >
-              80-100
-            </span>
-            <span
-              style={{
-                fontFamily: "'Noto Sans JP', sans-serif",
-                fontSize: '24px',
-                color: '#fff',
-              }}
-            >
-              万円
-            </span>
           </div>
 
           {/* Down arrow */}
@@ -231,30 +220,6 @@ function CostSection() {
             </div>
           </div>
 
-          {/* Role list */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              gap: '16px',
-              marginBottom: '32px',
-            }}
-          >
-            {ROLES.map((role) => (
-              <span
-                key={role}
-                style={{
-                  fontFamily: "'Noto Sans JP', sans-serif",
-                  fontSize: '16px',
-                  color: '#fff',
-                }}
-              >
-                {role}
-              </span>
-            ))}
-          </div>
-
           {/* Blue gradient line */}
           <div
             style={{
@@ -266,9 +231,6 @@ function CostSection() {
               marginBottom: '48px',
             }}
           />
-
-          {/* CTA Banner */}
-          <CtaBanner />
         </div>
 
         {/* cost-02 */}
@@ -356,7 +318,7 @@ function CostSection() {
                   lineHeight: 1,
                 }}
               >
-                2776万円
+                2,776万円
               </p>
             </div>
 
