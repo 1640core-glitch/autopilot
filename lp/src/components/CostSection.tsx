@@ -1,3 +1,5 @@
+import CtaBanner from './CtaBanner'
+
 const TAGS_ROW1 = [
   '優秀な人材が必須',
   '様々な手段を使った採用',
@@ -61,8 +63,55 @@ function CostSection() {
               textAlign: 'center',
             }}
           >
-            採用にかかるリスク
+            システム開発の常識
           </p>
+
+          {/* Tags with crossed lines overlay */}
+          <div
+            style={{
+              position: 'relative',
+              display: 'inline-block',
+              width: '100%',
+              marginBottom: '32px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '16px',
+              }}
+            >
+              {/* Row 1 */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '16px' }}>
+                {TAGS_ROW1.map((label) => (
+                  <TagItem key={label} label={label} />
+                ))}
+              </div>
+              {/* Row 2 */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '16px' }}>
+                {TAGS_ROW2.map((label) => (
+                  <TagItem key={label} label={label} />
+                ))}
+              </div>
+            </div>
+
+            {/* Crossed lines overlay */}
+            <img
+              src="/assets/cost/crossed-lines.svg"
+              alt=""
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                pointerEvents: 'none',
+              }}
+            />
+          </div>
 
           {/* Dark bar */}
           <div
@@ -106,53 +155,6 @@ function CostSection() {
             >
               万円
             </span>
-          </div>
-
-          {/* Tags with crossed lines overlay */}
-          <div
-            style={{
-              position: 'relative',
-              display: 'inline-block',
-              width: '100%',
-              marginBottom: '48px',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '16px',
-              }}
-            >
-              {/* Row 1 */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '16px' }}>
-                {TAGS_ROW1.map((label) => (
-                  <TagItem key={label} label={label} />
-                ))}
-              </div>
-              {/* Row 2 */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '16px' }}>
-                {TAGS_ROW2.map((label) => (
-                  <TagItem key={label} label={label} />
-                ))}
-              </div>
-            </div>
-
-            {/* Crossed lines overlay */}
-            <img
-              src="/assets/cost/crossed-lines.svg"
-              alt=""
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                pointerEvents: 'none',
-              }}
-            />
           </div>
 
           {/* Down arrow */}
@@ -220,6 +222,28 @@ function CostSection() {
             </div>
           </div>
 
+          {/* Role tags: what Hellas replaces */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginBottom: '32px' }}>
+            {['マネージャー', '開発エンジニア', 'レビュア', '人事担当', '保守エンジニア', '夜中に働く自分'].map((label) => (
+              <span
+                key={label}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  padding: '6px 16px',
+                  border: '1px solid rgba(0, 195, 255, 0.5)',
+                  borderRadius: '9999px',
+                  color: '#fff',
+                  fontSize: '16px',
+                  fontFamily: "'Noto Sans JP', sans-serif",
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+
           {/* Blue gradient line */}
           <div
             style={{
@@ -231,6 +255,11 @@ function CostSection() {
               marginBottom: '48px',
             }}
           />
+        </div>
+
+        {/* CtaBanner between cost-01 and cost-02 */}
+        <div style={{ marginBottom: '48px' }}>
+          <CtaBanner />
         </div>
 
         {/* cost-02 */}
