@@ -922,7 +922,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         const savedEffects = ('effects' in container) ? (container as any).effects : undefined;
         if (savedEffects) (container as any).effects = [];
         try {
-          const bytes = await (node as any).exportAsync({ format: 'JPG', constraint: { type: 'SCALE', value: 1 } });
+          const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
           elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: containerShadow });
         } catch (e) { /* skip */ } finally {
           if (savedEffects) (container as any).effects = savedEffects;
@@ -993,7 +993,7 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
       const savedEffects = (frame as any).effects;
       if (savedEffects) (frame as any).effects = [];
       try {
-        const bytes = await frame.exportAsync({ format: 'JPG', constraint: { type: 'SCALE', value: 1 } });
+        const bytes = await frame.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
         backgroundImage = Array.from(bytes);
       } catch (e) { /* skip */ } finally {
         if (savedEffects) (frame as any).effects = savedEffects;

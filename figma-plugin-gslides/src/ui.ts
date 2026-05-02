@@ -97,12 +97,6 @@ function rgbToHex(c: RGBColor): string {
   return toHex(c.r) + toHex(c.g) + toHex(c.b);
 }
 
-function detectMimeType(bytes: Uint8Array): string {
-  if (bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
-    return 'image/jpeg';
-  }
-  return 'image/png';
-}
 
 function uint8ArrayToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -316,7 +310,7 @@ function elementToMasterObject(el: SlideElement, scale: number): object | null {
     const bytes = new Uint8Array(el.data);
     return {
       image: {
-        data: `data:${detectMimeType(bytes)};base64,${uint8ArrayToBase64(bytes)}`,
+        data: `data:image/png;base64,${uint8ArrayToBase64(bytes)}`,
         x: el.x * scale,
         y: el.y * scale,
         w: el.w * scale,
@@ -406,7 +400,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
     const masterProps: any = { title: MASTER_TITLE };
     if (masterInfo!.backgroundImage) {
       const bytes = new Uint8Array(masterInfo!.backgroundImage);
-      masterProps.background = { data: `data:${detectMimeType(bytes)};base64,${uint8ArrayToBase64(bytes)}` };
+      masterProps.background = { data: `data:image/png;base64,${uint8ArrayToBase64(bytes)}` };
     } else if (masterInfo!.background) {
       masterProps.background = { color: rgbToHex(masterInfo!.background) };
     }
@@ -426,7 +420,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
       if (override !== null) {
         if (override.image) {
           const bytes = new Uint8Array(override.image);
-          (slide as any).background = { data: `data:${detectMimeType(bytes)};base64,${uint8ArrayToBase64(bytes)}` };
+          (slide as any).background = { data: `data:image/png;base64,${uint8ArrayToBase64(bytes)}` };
         } else if (override.color) {
           (slide as any).background = { color: rgbToHex(override.color) };
         }
@@ -436,7 +430,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         // Full-frame background image (for gradient/image backgrounds)
         const bytes = new Uint8Array(slideData.backgroundImage);
         const base64 = uint8ArrayToBase64(bytes);
-        slide.background = { data: `data:${detectMimeType(bytes)};base64,${base64}` } as any;
+        slide.background = { data: `data:image/png;base64,${base64}` } as any;
       } else if (slideData.background) {
         slide.background = { color: rgbToHex(slideData.background) };
       }
@@ -595,7 +589,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         const bytes = new Uint8Array(el.data);
         const base64 = uint8ArrayToBase64(bytes);
         const imageOpts: any = {
-          data: `data:${detectMimeType(bytes)};base64,${base64}`,
+          data: `data:image/png;base64,${base64}`,
           x, y, w, h,
           transparency: el.opacity < 1 ? Math.round((1 - el.opacity) * 100) : undefined,
         };
