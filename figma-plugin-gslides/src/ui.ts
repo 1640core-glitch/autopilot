@@ -1,3 +1,5 @@
+import pptxgen from 'pptxgenjs';
+
 interface RGBColor { r: number; g: number; b: number; a: number; }
 
 interface ShadowInfo {
@@ -81,28 +83,25 @@ interface SlideData {
   height: number;
   background: RGBColor | null;
   backgroundImage: number[] | null;
-  backgroundFingerprint: string | null;
   elements: SlideElement[];
-}
-
-interface TokenData {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: number;
 }
 
 const selectionInfoEl = document.getElementById('selection-info') as HTMLElement;
 const exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
 const statusEl = document.getElementById('status') as HTMLElement;
 const progressBar = document.getElementById('progress-bar') as HTMLElement;
-const authBtn = document.getElementById('auth-btn') as HTMLButtonElement;
-const disconnectBtn = document.getElementById('disconnect-btn') as HTMLButtonElement;
-const authStatusEl = document.getElementById('auth-status') as HTMLElement;
 
 function rgbToHex(c: RGBColor): string {
   const clamp = (v: number) => Math.min(Math.max(v, 0), 1);
   const toHex = (v: number) => Math.round(clamp(v) * 255).toString(16).padStart(2, '0');
   return toHex(c.r) + toHex(c.g) + toHex(c.b);
+}
+
+function detectMimeType(bytes: Uint8Array): string {
+  if (bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
+    return 'image/jpeg';
+  }
+  return 'image/png';
 }
 
 function uint8ArrayToBase64(bytes: Uint8Array): string {
@@ -155,6 +154,33 @@ function resolveFontFamily(fontFamily: string, text: string): string {
   return JP_FALLBACK_FONT;
 }
 
+function calcParaLineSpacingPt(segs: TextSegment[], ptScale: number): number {
+  let maxLhPx = 0;
+  for (const seg of segs) {
+    const lhPx = seg.lineHeight ?? (seg.fontSize * 1.2);
+    if (lhPx > maxLhPx) maxLhPx = lhPx;
+  }
+  return Math.round(maxLhPx * ptScale * 0.95 * 10) / 10;
+}
+
+function buildShadowOpt(shadow: ShadowInfo, scale: number): any {
+  // OOXML dir: clockwise from East (right). atan2 gives math angle (CCW from East).
+  // Convert: negate to make clockwise, then normalize to 0-359.
+  const rawAngle = Math.atan2(shadow.offsetY, shadow.offsetX) * (180 / Math.PI);
+  const angle = ((rawAngle % 360) + 360) % 360;
+  const distance = Math.sqrt(shadow.offsetX * shadow.offsetX + shadow.offsetY * shadow.offsetY) * scale * 72;
+  const blur = shadow.blur * scale * 72;
+  return {
+    type: 'outer',
+    color: rgbToHex(shadow.color),
+    blur: Math.round(blur * 10) / 10,
+    offset: Math.round(distance * 10) / 10,
+    angle: Math.round(angle),
+    opacity: Math.min(1, Math.max(0, shadow.color.a)),
+  };
+}
+
+const MASTER_TITLE = 'COMMON_MASTER';
 const POSITION_TOLERANCE = 5;
 
 interface MasterInfo {
@@ -201,38 +227,72 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
     slideOverrideBackground: new Array(slides.length).fill(null),
   };
 
-  // Use fingerprint-based comparison for reliable background detection.
-  // Fingerprints are computed from Figma fill properties (not exported PNG bytes).
-  const bgKey = (s: SlideData): string => {
-    if (s.backgroundFingerprint) return s.backgroundFingerprint;
-    if (s.background) return `color:${rgbToHex(s.background)}`;
-    return 'none';
-  };
+  let bgResolved = false;
 
-  const freq = new Map<string, number>();
-  for (const s of slides) {
-    const k = bgKey(s);
-    freq.set(k, (freq.get(k) ?? 0) + 1);
-  }
-  let majorityKey = '';
-  let majorityCount = 0;
-  for (const [k, c] of freq) {
-    if (c > majorityCount) { majorityKey = k; majorityCount = c; }
-  }
-
-  if (majorityKey !== 'none' && majorityCount > slides.length / 2) {
-    const majoritySlide = slides.find(s => bgKey(s) === majorityKey)!;
-    if (majoritySlide.backgroundImage) {
-      masterInfo.backgroundImage = majoritySlide.backgroundImage;
-    } else if (majoritySlide.background) {
-      masterInfo.background = majoritySlide.background;
+  if (slides.every(s => s.background !== null && s.backgroundImage === null)) {
+    const firstHex = rgbToHex(slides[0].background!);
+    if (slides.every(s => rgbToHex(s.background!) === firstHex)) {
+      masterInfo.background = slides[0].background;
+      bgResolved = true;
     }
-    for (let i = 0; i < slides.length; i++) {
-      if (bgKey(slides[i]) !== majorityKey) {
-        masterInfo.slideOverrideBackground[i] = {
-          color: slides[i].background,
-          image: slides[i].backgroundImage,
-        };
+  }
+
+  if (!bgResolved && slides.every(s => s.backgroundImage !== null)) {
+    const firstImg = slides[0].backgroundImage!;
+    const n = firstImg.length;
+    const sampleCount = Math.min(10, n);
+    const sampleIndices = sampleCount <= 1
+      ? (n > 0 ? [0] : [])
+      : Array.from({ length: sampleCount }, (_, i) => Math.floor(i * (n - 1) / (sampleCount - 1)));
+    const allMatch = slides.every(s => {
+      const img = s.backgroundImage!;
+      return img.length === n && sampleIndices.every(idx => img[idx] === firstImg[idx]);
+    });
+    if (allMatch) {
+      masterInfo.backgroundImage = slides[0].backgroundImage;
+      bgResolved = true;
+    }
+  }
+
+  if (!bgResolved) {
+    const bgKey = (s: SlideData): string => {
+      if (s.backgroundImage) return `img:${s.backgroundImage.length}`;
+      if (s.background) return `color:${rgbToHex(s.background)}`;
+      return 'none';
+    };
+    const freq = new Map<string, number>();
+    for (const s of slides) {
+      const k = bgKey(s);
+      freq.set(k, (freq.get(k) ?? 0) + 1);
+    }
+    let majorityKey = '';
+    let majorityCount = 0;
+    for (const [k, c] of freq) {
+      if (c > majorityCount) { majorityKey = k; majorityCount = c; }
+    }
+    if (majorityCount > slides.length / 2) {
+      const majoritySlide = slides.find(s => bgKey(s) === majorityKey)!;
+      if (majoritySlide.backgroundImage) {
+        masterInfo.backgroundImage = majoritySlide.backgroundImage;
+      } else if (majoritySlide.background) {
+        masterInfo.background = majoritySlide.background;
+      }
+      for (let i = 0; i < slides.length; i++) {
+        if (bgKey(slides[i]) !== majorityKey) {
+          masterInfo.slideOverrideBackground[i] = {
+            color: slides[i].background,
+            image: slides[i].backgroundImage,
+          };
+        }
+      }
+    } else {
+      for (let i = 0; i < slides.length; i++) {
+        if (slides[i].background !== null || slides[i].backgroundImage !== null) {
+          masterInfo.slideOverrideBackground[i] = {
+            color: slides[i].background,
+            image: slides[i].backgroundImage,
+          };
+        }
       }
     }
   }
@@ -250,791 +310,335 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
   return masterInfo;
 }
 
-// ---- Google OAuth2 / API constants (replace with your Google Cloud credentials) ----
-const CLIENT_ID = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
-const CLIENT_SECRET = 'YOUR_CLIENT_SECRET';
-const REDIRECT_URI = 'https://YOUR_DOMAIN/oauth-callback.html'; // must match Google Cloud Console
-const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
-const SLIDES_BASE = 'https://slides.googleapis.com/v1';
-const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-const DRIVE_PERMS = (id: string) => `https://www.googleapis.com/drive/v3/files/${id}/permissions`;
-
-const SLIDE_W_INCHES = 10;
-const SLIDE_W_EMU = 9144000; // 10 inches × 914400 EMU/inch
-
-function pxToEmu(px: number, slideWidthPx: number): number {
-  return Math.round(px * 914400 * SLIDE_W_INCHES / slideWidthPx);
-}
-
-function fontSizePt(px: number, slideWidthPx: number): number {
-  return px * 72 * SLIDE_W_INCHES / slideWidthPx;
-}
-
-async function generatePKCE(): Promise<{ verifier: string; challenge: string }> {
-  const array = new Uint8Array(96);
-  crypto.getRandomValues(array);
-  const verifier = btoa(String.fromCharCode(...array))
-    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-  const encoder = new TextEncoder();
-  const data = encoder.encode(verifier);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  const challenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
-    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-  return { verifier, challenge };
-}
-
-function saveTokenToStorage(data: TokenData): void {
-  parent.postMessage({ pluginMessage: { type: 'save-token', data } }, '*');
-}
-
-function deleteTokenFromStorage(): void {
-  parent.postMessage({ pluginMessage: { type: 'delete-token' } }, '*');
-}
-
-let tokenResolve: ((data: TokenData | null) => void) | null = null;
-
-function loadTokenFromStorage(): Promise<TokenData | null> {
-  return new Promise((resolve) => {
-    tokenResolve = resolve;
-    parent.postMessage({ pluginMessage: { type: 'load-token' } }, '*');
-    // resolved in message listener when 'token-data' arrives
-  });
-}
-
-async function refreshAccessToken(token: TokenData): Promise<TokenData | null> {
-  const params = new URLSearchParams({
-    refresh_token: token.refreshToken,
-    client_id: CLIENT_ID,
-    client_secret: CLIENT_SECRET,
-    grant_type: 'refresh_token',
-  });
-  const res = await fetch(TOKEN_ENDPOINT, { method: 'POST', body: params });
-  if (!res.ok) return null;
-  const json = await res.json();
-  const updated: TokenData = {
-    accessToken: json.access_token,
-    refreshToken: token.refreshToken,
-    expiresAt: Date.now() + json.expires_in * 1000,
-  };
-  saveTokenToStorage(updated);
-  return updated;
-}
-
-async function ensureValidToken(token: TokenData): Promise<TokenData | null> {
-  if (Date.now() < token.expiresAt - 60000) return token;
-  return refreshAccessToken(token);
-}
-
-let oauthResolve: ((code: string | null) => void) | null = null;
-
-async function startOAuthFlow(): Promise<TokenData | null> {
-  const { verifier, challenge } = await generatePKCE();
-  const params = new URLSearchParams({
-    client_id: CLIENT_ID,
-    redirect_uri: REDIRECT_URI,
-    response_type: 'code',
-    scope: 'https://www.googleapis.com/auth/presentations https://www.googleapis.com/auth/drive.file',
-    code_challenge: challenge,
-    code_challenge_method: 'S256',
-    access_type: 'offline',
-    prompt: 'consent',
-  });
-  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
-
-  return new Promise((resolve) => {
-    oauthResolve = async (code: string | null) => {
-      oauthResolve = null;
-      if (!code) { resolve(null); return; }
-      // Exchange code for tokens
-      const body = new URLSearchParams({
-        code,
-        client_id: CLIENT_ID,
-        client_secret: CLIENT_SECRET,
-        redirect_uri: REDIRECT_URI,
-        grant_type: 'authorization_code',
-        code_verifier: verifier,
-      });
-      const res = await fetch(TOKEN_ENDPOINT, { method: 'POST', body });
-      if (!res.ok) { resolve(null); return; }
-      const json = await res.json();
-      const tokenData: TokenData = {
-        accessToken: json.access_token,
-        refreshToken: json.refresh_token,
-        expiresAt: Date.now() + json.expires_in * 1000,
-      };
-      saveTokenToStorage(tokenData);
-      resolve(tokenData);
-    };
-    window.open(authUrl, 'oauth', 'width=520,height=620,noopener');
-  });
-}
-
-const imageCache = new Map<string, string>(); // fingerprint → Drive fileId
-
-async function uploadImageToDrive(pngBytes: number[], cacheKey: string, accessToken: string): Promise<string> {
-  if (imageCache.has(cacheKey)) return imageCache.get(cacheKey)!;
-
-  const boundary = 'fig_boundary_' + Math.random().toString(36).slice(2);
-  const meta = JSON.stringify({ name: `figma-img-${cacheKey.slice(0, 8)}.png`, mimeType: 'image/png' });
-  const bytes = new Uint8Array(pngBytes);
-
-  // Build multipart body
-  const enc = new TextEncoder();
-  const metaPart = enc.encode(`--${boundary}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: image/png\r\n\r\n`);
-  const endPart = enc.encode(`\r\n--${boundary}--`);
-  const body = new Uint8Array(metaPart.length + bytes.length + endPart.length);
-  body.set(metaPart, 0);
-  body.set(bytes, metaPart.length);
-  body.set(endPart, metaPart.length + bytes.length);
-
-  const uploadRes = await fetch(DRIVE_UPLOAD, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${accessToken}`,
-      'Content-Type': `multipart/related; boundary=${boundary}`,
-    },
-    body,
-  });
-  if (!uploadRes.ok) throw new Error(`Drive upload failed: ${await uploadRes.text()}`);
-  const { id: fileId } = await uploadRes.json();
-
-  // Make publicly readable so Slides API can fetch it
-  await fetch(DRIVE_PERMS(fileId), {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'anyone', role: 'reader' }),
-  });
-
-  const url = `https://drive.google.com/uc?export=download&id=${fileId}`;
-  imageCache.set(cacheKey, fileId);
-  return fileId;
-}
-
-function driveUrl(fileId: string): string {
-  return `https://drive.google.com/uc?export=download&id=${fileId}`;
-}
-
-function buildBatchRequests(
-  slideData: SlideData,
-  slideObjectId: string,
-  accessToken: string, // needed for image upload (async — handled outside)
-): object[] {
-  // This function returns ONLY sync requests (no images).
-  // Image upload is async and handled in generateGSlides before calling batchUpdate.
-  throw new Error('Use buildSlideRequestsAsync instead');
-}
-
-async function buildSlideRequests(
-  slideData: SlideData,
-  slideObjectId: string,
-  slideIdx: number,
-  accessToken: string,
-): Promise<object[]> {
-  const sw = slideData.width;
-  const emu = (px: number) => pxToEmu(px, sw);
-  const pt = (px: number) => fontSizePt(px, sw);
-  const requests: object[] = [];
-
-  // Background
-  const bgOverrideFromCaller: { type: 'color' | 'image'; value: any } | null = null;
-  // (caller sets slide bg via separate updateSlideProperties — see generateGSlides)
-
-  // Elements
-  for (let elIdx = 0; elIdx < slideData.elements.length; elIdx++) {
-    const el = slideData.elements[elIdx];
-    const objId = `${slideObjectId}_el${elIdx}`;
-    const pos = {
-      pageObjectId: slideObjectId,
-      size: {
-        width: { magnitude: emu(Math.max(el.w, 1)), unit: 'EMU' },
-        height: { magnitude: emu(Math.max(el.h, 1)), unit: 'EMU' },
-      },
-      transform: {
-        scaleX: 1, scaleY: 1,
-        translateX: emu(el.x), translateY: emu(el.y),
-        unit: 'EMU',
+function elementToMasterObject(el: SlideElement, scale: number): object | null {
+  if (el.type === 'ellipse') return null;
+  if (el.type === 'image') {
+    const bytes = new Uint8Array(el.data);
+    return {
+      image: {
+        data: `data:${detectMimeType(bytes)};base64,${uint8ArrayToBase64(bytes)}`,
+        x: el.x * scale,
+        y: el.y * scale,
+        w: el.w * scale,
+        h: el.h * scale,
       },
     };
-
-    if (el.type === 'text') {
-      // 1. createShape TEXT_BOX
-      requests.push({ createShape: { objectId: objId, shapeType: 'TEXT_BOX', elementProperties: pos } });
-
-      // 2. Build full text string (join segments, preserve \n)
-      const fullText = el.segments.length > 0
-        ? el.segments.map(s => s.text).join('')
-        : el.characters;
-      if (fullText) {
-        requests.push({ insertText: { objectId: objId, insertionIndex: 0, text: fullText } });
-
-        // 3. updateTextStyle per segment
-        let charIndex = 0;
-        for (const seg of el.segments) {
-          const segLen = seg.text.length;
-          if (segLen > 0) {
-            requests.push({
-              updateTextStyle: {
-                objectId: objId,
-                textRange: { type: 'FIXED_RANGE', startIndex: charIndex, endIndex: charIndex + segLen },
-                style: {
-                  fontFamily: resolveFontFamily(seg.fontFamily, seg.text),
-                  fontSize: { magnitude: pt(seg.fontSize), unit: 'PT' },
-                  bold: seg.bold,
-                  italic: seg.italic,
-                  foregroundColor: {
-                    opaqueColor: {
-                      rgbColor: {
-                        red: Math.min(1, seg.color.r * el.opacity),
-                        green: Math.min(1, seg.color.g * el.opacity),
-                        blue: Math.min(1, seg.color.b * el.opacity),
-                      },
-                    },
-                  },
-                },
-                fields: 'fontFamily,fontSize,bold,italic,foregroundColor',
-              },
-            });
-          }
-          charIndex += segLen;
-        }
-        // If no segments, apply defaults
-        if (el.segments.length === 0) {
-          requests.push({
-            updateTextStyle: {
-              objectId: objId,
-              textRange: { type: 'ALL' },
-              style: {
-                fontFamily: resolveFontFamily(el.fontFamily, el.characters),
-                fontSize: { magnitude: pt(el.fontSize), unit: 'PT' },
-                bold: el.bold,
-                italic: el.italic,
-                foregroundColor: {
-                  opaqueColor: {
-                    rgbColor: { red: el.color.r * el.opacity, green: el.color.g * el.opacity, blue: el.color.b * el.opacity },
-                  },
-                },
-              },
-              fields: 'fontFamily,fontSize,bold,italic,foregroundColor',
-            },
-          });
-        }
-      }
-
-      // 4. updateParagraphStyle
-      const alignMap: Record<string, string> = { left: 'START', center: 'CENTER', right: 'END', justify: 'JUSTIFIED' };
-      const lineHeightPx = el.lineHeight ?? (el.fontSize * 1.2);
-      const lineSpacingHundredths = Math.round((lineHeightPx / el.fontSize) * 10000);
-      requests.push({
-        updateParagraphStyle: {
-          objectId: objId,
-          textRange: { type: 'ALL' },
-          style: {
-            alignment: alignMap[el.align] ?? 'START',
-            lineSpacing: lineSpacingHundredths,
-            spaceAbove: { magnitude: 0, unit: 'PT' },
-            spaceBelow: { magnitude: 0, unit: 'PT' },
-          },
-          fields: 'alignment,lineSpacing,spaceAbove,spaceBelow',
-        },
-      });
-
-      // 5. updateShapeProperties (vertical align + no autofit)
-      const valignMap: Record<string, string> = { TOP: 'TOP', CENTER: 'MIDDLE', BOTTOM: 'BOTTOM' };
-      requests.push({
-        updateShapeProperties: {
-          objectId: objId,
-          shapeProperties: {
-            contentAlignment: valignMap[el.textAlignVertical] ?? 'TOP',
-            autofit: { autofitType: 'NONE' },
-          },
-          fields: 'contentAlignment,autofit',
-        },
-      });
-
-    } else if (el.type === 'rect' || el.type === 'ellipse') {
-      const shapeType =
-        el.type === 'ellipse' ? 'ELLIPSE'
-        : el.cornerRadius > 0 ? 'ROUND_RECTANGLE'
-        : 'RECTANGLE';
-      requests.push({ createShape: { objectId: objId, shapeType, elementProperties: pos } });
-
-      const shapeProps: any = {};
-      if (el.fill) {
-        shapeProps.shapeBackgroundFill = {
-          solidFill: {
-            color: { rgbColor: { red: el.fill.r, green: el.fill.g, blue: el.fill.b } },
-            alpha: el.fill.a * el.opacity,
-          },
-        };
-      } else {
-        shapeProps.shapeBackgroundFill = { propertyState: 'NOT_RENDERED' };
-      }
-      if (el.stroke) {
-        shapeProps.outline = {
-          outlineFill: {
-            solidFill: {
-              color: { rgbColor: { red: el.stroke.r, green: el.stroke.g, blue: el.stroke.b } },
-              alpha: el.stroke.a * el.opacity,
-            },
-          },
-          weight: { magnitude: emu(el.strokeWidth), unit: 'EMU' },
-        };
-      } else {
-        shapeProps.outline = { propertyState: 'NOT_RENDERED' };
-      }
-      requests.push({
-        updateShapeProperties: {
-          objectId: objId,
-          shapeProperties: shapeProps,
-          fields: 'shapeBackgroundFill,outline',
-        },
-      });
-
-    } else if (el.type === 'image') {
-      // Upload image to Drive first (async, done in caller before buildSlideRequests)
-      // Caller stores fileId in a map; pass the resolved fileId here
-      // Implementation: in generateGSlides, upload all images first, then call
-      // This function receives pre-resolved imageUrlMap
-      // For simplicity, accept imageUrlMap as parameter — see generateGSlides
-      // SKIP here — handled separately in generateGSlides
-      (el as any).__objId = objId; // mark for later createImage request
-      (el as any).__pos = pos;
-
-    } else if (el.type === 'line') {
-      const flipH = (el as LineElement).flipH;
-      const flipV = (el as LineElement).flipV;
-      const linePos = {
-        pageObjectId: slideObjectId,
-        size: {
-          width: { magnitude: emu(Math.max(el.w, 1)), unit: 'EMU' },
-          height: { magnitude: emu(Math.max(el.h, 1)), unit: 'EMU' },
-        },
-        transform: {
-          scaleX: flipH ? -1 : 1,
-          scaleY: flipV ? -1 : 1,
-          translateX: emu(el.x) + (flipH ? emu(el.w) : 0),
-          translateY: emu(el.y) + (flipV ? emu(el.h) : 0),
-          unit: 'EMU',
-        },
-      };
-      requests.push({ createLine: { objectId: objId, lineCategory: 'STRAIGHT', elementProperties: linePos } });
-
-      const dashMap: Record<string, string> = {
-        sysDot: 'DOT', sysDash: 'DASH', lgDash: 'LONG_DASH',
-      };
-      const arrowMap: Record<string, string> = {
-        none: 'NONE', arrow: 'OPEN_ARROW', triangle: 'FILL_ARROW',
-        diamond: 'FILL_DIAMOND', oval: 'FILL_CIRCLE',
-      };
-      const lineEl = el as LineElement;
-      const lineProps: any = {
-        dashStyle: lineEl.lineDash ? (dashMap[lineEl.lineDash] ?? 'SOLID') : 'SOLID',
-        startArrow: arrowMap[lineEl.beginArrowType] ?? 'NONE',
-        endArrow: arrowMap[lineEl.endArrowType] ?? 'NONE',
-      };
-      if (lineEl.stroke) {
-        lineProps.lineFill = {
-          solidFill: {
-            color: { rgbColor: { red: lineEl.stroke.r, green: lineEl.stroke.g, blue: lineEl.stroke.b } },
-            alpha: lineEl.stroke.a * lineEl.opacity,
-          },
-        };
-        lineProps.weight = { magnitude: emu(Math.max(lineEl.strokeWidth, 1)), unit: 'EMU' };
-      }
-      requests.push({
-        updateLineProperties: {
-          objectId: objId,
-          lineProperties: lineProps,
-          fields: lineEl.stroke
-            ? 'lineFill,weight,dashStyle,startArrow,endArrow'
-            : 'dashStyle,startArrow,endArrow',
-        },
-      });
-    }
   }
-  return requests;
+  if (el.type === 'rect') {
+    return {
+      rect: {
+        x: el.x * scale,
+        y: el.y * scale,
+        w: el.w * scale,
+        h: el.h * scale,
+        fill: el.fill
+          ? { color: rgbToHex(el.fill), transparency: Math.round((1 - el.fill.a) * 100) || undefined }
+          : { type: 'none' },
+        line: el.stroke
+          ? { color: rgbToHex(el.stroke), width: Math.max(Math.round(el.strokeWidth * scale * 72), 1) }
+          : { type: 'none' },
+      },
+    };
+  }
+  if (el.type === 'line') {
+    return {
+      line: {
+        x: el.x * scale,
+        y: el.y * scale,
+        w: el.w * scale,
+        h: el.h * scale,
+        line: {
+          color: el.stroke ? rgbToHex(el.stroke) : '000000',
+          width: Math.max(Math.round(el.strokeWidth * scale * 72), 1),
+          beginArrowType: el.beginArrowType,
+          endArrowType: el.endArrowType,
+          dashType: el.lineDash as any,
+        },
+      },
+    };
+  }
+  if (el.type === 'text') {
+    if (el.segments.length > 1) return null;
+    return {
+      text: {
+        text: el.characters,
+        options: {
+          x: el.x * scale,
+          y: el.y * scale,
+          w: el.w * scale,
+          h: el.h * scale,
+          fontSize: Math.round(el.fontSize * scale * 72 * 10) / 10,
+          fontFace: resolveFontFamily(el.fontFamily, el.characters),
+          bold: el.bold,
+          italic: el.italic,
+          color: rgbToHex(el.color),
+          align: el.align,
+        },
+      },
+    };
+  }
+  return null;
 }
 
-async function generateGSlides(slides: SlideData[]): Promise<void> {
-  // 1. Load or acquire token
-  let token = await loadTokenFromStorage();
-  if (!token) {
-    throw new Error('Googleアカウントに接続してください');
+async function generatePptx(slides: SlideData[]): Promise<void> {
+  const pptx = new pptxgen();
+
+  // Use standard 10-inch wide slide (Google Slides / PowerPoint default)
+  const SLIDE_W = 10;
+
+  if (slides.length > 0) {
+    const first = slides[0];
+    const slideH = SLIDE_W * (first.height / first.width);
+    pptx.defineLayout({ name: 'CUSTOM', width: SLIDE_W, height: slideH });
+    pptx.layout = 'CUSTOM';
   }
-  const validToken = await ensureValidToken(token);
-  if (!validToken) {
-    throw new Error('トークンの更新に失敗しました。再接続してください');
-  }
-  token = validToken;
-  const accessToken = token.accessToken;
 
-  imageCache.clear();
-
-  // 2. Create presentation
-  statusEl.textContent = 'プレゼンテーション作成中...';
-  const createRes = await fetch(`${SLIDES_BASE}/presentations`, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: slides.length === 1 ? slides[0].name : 'Figma Export' }),
-  });
-  if (!createRes.ok) throw new Error(`presentations.create failed: ${await createRes.text()}`);
-  const presentation = await createRes.json();
-  const presId: string = presentation.presentationId;
-  const defaultSlideId: string = presentation.slides?.[0]?.objectId ?? '';
-  const masterId: string = presentation.masters?.[0]?.objectId ?? '';
-
-  const slideWidthPx = slides.length > 0 ? slides[0].width : 960;
-  const slideHeightEmu = Math.round(SLIDE_W_EMU * (slides.length > 0 ? slides[0].height / slides[0].width : 9 / 16));
-
-  // 3. Build initial batchUpdate: set page size, delete default slide, create slides, set master bg
   const masterInfo = detectCommonMaster(slides);
-  const batchInit: object[] = [];
+  const useMaster = masterInfo !== null;
 
-  // Set page size
-  batchInit.push({
-    updatePresentationProperties: {
-      presentationProperties: {
-        pageSize: {
-          width: { magnitude: SLIDE_W_EMU, unit: 'EMU' },
-          height: { magnitude: slideHeightEmu, unit: 'EMU' },
-        },
-      },
-      fields: 'pageSize',
-    },
-  });
-
-  // Delete default blank slide
-  if (defaultSlideId) {
-    batchInit.push({ deleteObject: { objectId: defaultSlideId } });
-  }
-
-  // Create one slide per SlideData
-  const slideObjectIds: string[] = slides.map((_, i) => `slide_${presId}_${i}`);
-  for (const sid of slideObjectIds) {
-    batchInit.push({
-      createSlide: {
-        objectId: sid,
-        slideLayoutReference: { predefinedLayout: 'BLANK' },
-      },
-    });
-  }
-
-  // Set master background
-  if (masterInfo && masterId) {
-    if (masterInfo.backgroundImage) {
-      statusEl.textContent = 'マスター背景画像をアップロード中...';
-      const masterSlide = slides.find(s => s.backgroundImage === masterInfo.backgroundImage);
-      const fp = masterSlide?.backgroundFingerprint ?? `master_${masterInfo.backgroundImage.length}`;
-      const fileId = await uploadImageToDrive(masterInfo.backgroundImage, fp, accessToken);
-      batchInit.push({
-        updatePageProperties: {
-          objectId: masterId,
-          pageProperties: {
-            pageBackgroundFill: {
-              stretchedPictureFill: { contentUrl: driveUrl(fileId) },
-            },
-          },
-          fields: 'pageBackgroundFill',
-        },
-      });
-    } else if (masterInfo.background) {
-      const bg = masterInfo.background;
-      batchInit.push({
-        updatePageProperties: {
-          objectId: masterId,
-          pageProperties: {
-            pageBackgroundFill: {
-              solidFill: {
-                color: { rgbColor: { red: bg.r, green: bg.g, blue: bg.b } },
-                alpha: 1.0,
-              },
-            },
-          },
-          fields: 'pageBackgroundFill',
-        },
-      });
+  if (useMaster && slides.length > 0) {
+    const scale = SLIDE_W / slides[0].width;
+    const masterObjects: any[] = [];
+    for (const el of masterInfo!.masterElements) {
+      const obj = elementToMasterObject(el, scale);
+      if (obj) masterObjects.push(obj);
     }
+    const masterProps: any = { title: MASTER_TITLE };
+    if (masterInfo!.backgroundImage) {
+      const bytes = new Uint8Array(masterInfo!.backgroundImage);
+      masterProps.background = { data: `data:${detectMimeType(bytes)};base64,${uint8ArrayToBase64(bytes)}` };
+    } else if (masterInfo!.background) {
+      masterProps.background = { color: rgbToHex(masterInfo!.background) };
+    }
+    if (masterObjects.length > 0) masterProps.objects = masterObjects;
+    pptx.defineSlideMaster(masterProps);
   }
 
-  // Execute initial batchUpdate
-  const initRes = await fetch(`${SLIDES_BASE}/presentations/${presId}:batchUpdate`, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ requests: batchInit }),
-  });
-  if (!initRes.ok) throw new Error(`batchUpdate (init) failed: ${await initRes.text()}`);
+  for (let slideIndex = 0; slideIndex < slides.length; slideIndex++) {
+    const slideData = slides[slideIndex];
+    const scale = SLIDE_W / slideData.width; // inches per figma px
+    const ptScale = scale * 72; // convert figma px to PPTX points (1 inch = 72pt)
+    const slide = useMaster ? pptx.addSlide({ masterName: MASTER_TITLE }) : pptx.addSlide();
 
-  // 4. Per-slide batchUpdate
-  for (let i = 0; i < slides.length; i++) {
-    const slideData = slides[i];
-    const slideObjectId = slideObjectIds[i];
-    statusEl.textContent = `スライド ${i + 1}/${slides.length} 処理中...`;
-
-    const slideRequests: object[] = [];
-    const sw = slideData.width;
-    const emu = (px: number) => pxToEmu(px, sw);
-
-    // Slide background
-    const bgOverride = masterInfo?.slideOverrideBackground[i];
-    const hasMaster = !!masterInfo;
-    if (!hasMaster || bgOverride !== undefined) {
-      const bgSource = bgOverride !== null ? bgOverride : { color: slideData.background, image: slideData.backgroundImage };
-      const bgImg = bgOverride ? bgOverride.image : slideData.backgroundImage;
-      const bgColor = bgOverride ? bgOverride.color : slideData.background;
-
-      if (bgImg) {
-        const fp = slideData.backgroundFingerprint ?? `slide_${i}_bg`;
-        const fileId = await uploadImageToDrive(bgImg, fp, accessToken);
-        slideRequests.push({
-          updateSlideProperties: {
-            objectId: slideObjectId,
-            slideProperties: {
-              pageBackgroundFill: { stretchedPictureFill: { contentUrl: driveUrl(fileId) } },
-            },
-            fields: 'slideProperties.pageBackgroundFill',
-          },
-        });
-      } else if (bgColor) {
-        slideRequests.push({
-          updateSlideProperties: {
-            objectId: slideObjectId,
-            slideProperties: {
-              pageBackgroundFill: {
-                solidFill: {
-                  color: { rgbColor: { red: bgColor.r, green: bgColor.g, blue: bgColor.b } },
-                  alpha: 1.0,
-                },
-              },
-            },
-            fields: 'slideProperties.pageBackgroundFill',
-          },
-        });
+    // Background
+    if (useMaster) {
+      const override = masterInfo!.slideOverrideBackground[slideIndex];
+      if (override !== null) {
+        if (override.image) {
+          const bytes = new Uint8Array(override.image);
+          (slide as any).background = { data: `data:${detectMimeType(bytes)};base64,${uint8ArrayToBase64(bytes)}` };
+        } else if (override.color) {
+          (slide as any).background = { color: rgbToHex(override.color) };
+        }
+      }
+    } else {
+      if (slideData.backgroundImage) {
+        // Full-frame background image (for gradient/image backgrounds)
+        const bytes = new Uint8Array(slideData.backgroundImage);
+        const base64 = uint8ArrayToBase64(bytes);
+        slide.background = { data: `data:${detectMimeType(bytes)};base64,${base64}` } as any;
+      } else if (slideData.background) {
+        slide.background = { color: rgbToHex(slideData.background) };
       }
     }
 
-    // Elements
-    for (let elIdx = 0; elIdx < slideData.elements.length; elIdx++) {
-      const el = slideData.elements[elIdx];
-      const objId = `${slideObjectId}_el${elIdx}`;
-      const pos = {
-        pageObjectId: slideObjectId,
-        size: {
-          width: { magnitude: emu(Math.max(el.w, 1)), unit: 'EMU' },
-          height: { magnitude: emu(Math.max(el.h, 1)), unit: 'EMU' },
-        },
-        transform: {
-          scaleX: 1, scaleY: 1,
-          translateX: emu(el.x), translateY: emu(el.y),
-          unit: 'EMU',
-        },
-      };
+    const masterEls = useMaster ? masterInfo!.masterElements : [];
+    for (const el of slideData.elements) {
+      if (useMaster && masterEls.some(m => elementsMatch(m, el))) continue;
+      const x = el.x * scale;
+      const y = el.y * scale;
+      const w = Math.max(el.w * scale, 0.01);
+      const h = Math.max(el.h * scale, 0.01);
 
       if (el.type === 'text') {
-        slideRequests.push({ createShape: { objectId: objId, shapeType: 'TEXT_BOX', elementProperties: pos } });
-        const fullText = el.segments.length > 0 ? el.segments.map(s => s.text).join('') : el.characters;
-        if (fullText) {
-          slideRequests.push({ insertText: { objectId: objId, insertionIndex: 0, text: fullText } });
-          let charIndex = 0;
-          const segsToUse = el.segments.length > 0 ? el.segments : [{
-            text: el.characters, fontSize: el.fontSize, fontFamily: el.fontFamily,
-            bold: el.bold, italic: el.italic, color: el.color,
-            lineHeight: el.lineHeight, letterSpacing: el.letterSpacing,
-          }];
-          for (const seg of segsToUse) {
-            const segLen = seg.text.length;
-            if (segLen > 0) {
-              slideRequests.push({
-                updateTextStyle: {
-                  objectId: objId,
-                  textRange: { type: 'FIXED_RANGE', startIndex: charIndex, endIndex: charIndex + segLen },
-                  style: {
-                    fontFamily: resolveFontFamily(seg.fontFamily, seg.text),
-                    fontSize: { magnitude: fontSizePt(seg.fontSize, sw), unit: 'PT' },
-                    bold: seg.bold,
-                    italic: seg.italic,
-                    foregroundColor: {
-                      opaqueColor: {
-                        rgbColor: {
-                          red: Math.min(1, seg.color.r) * el.opacity,
-                          green: Math.min(1, seg.color.g) * el.opacity,
-                          blue: Math.min(1, seg.color.b) * el.opacity,
-                        },
-                      },
-                    },
-                  },
-                  fields: 'fontFamily,fontSize,bold,italic,foregroundColor',
+        // Vertical alignment: respect Figma's textAlignVertical setting.
+        const valign: 'top' | 'middle' | 'bottom' =
+          el.textAlignVertical === 'CENTER' ? 'middle'
+          : el.textAlignVertical === 'BOTTOM' ? 'bottom'
+          : 'top';
+
+        // Build text runs from segments for rich text support
+        const hasMultipleStyles = el.segments && el.segments.length >= 1;
+
+        // Enable word wrap for fixed-width text (NONE/HEIGHT/TRUNCATE).
+        // Only disable wrap for WIDTH_AND_HEIGHT where the box grows with content.
+        const shouldWrap = el.textAutoResize !== 'WIDTH_AND_HEIGHT';
+
+        // Google Slides enforces minimum internal padding (~0.05" per side)
+        // on text boxes even when PPTX specifies zero insets. Compensate by
+        // widening the box and shifting x to keep text visually aligned.
+        // An additional 3% font-metrics buffer accounts for metric differences
+        // between the original font and Noto Sans JP substitution.
+        const insetPad = shouldWrap ? 0.1 : 0;
+        const fontMetricsBuf = shouldWrap ? w * 0.03 : 0;
+        const totalBuf = insetPad + fontMetricsBuf;
+        let textX = x;
+        let textW = w;
+        if (shouldWrap) {
+          textW = w + totalBuf;
+          // Adjust x based on alignment so visible text position stays correct
+          if (el.align === 'center') textX = x - totalBuf / 2;
+          else if (el.align === 'right') textX = x - totalBuf;
+          // left/justify: keep x as-is, extend rightward
+        }
+
+        // Line spacing: always set explicitly to match Figma.
+        // Figma AUTO lineHeight ≈ fontSize * 1.2. Use el.fontSize (not max
+        // across segments) to avoid inflating spacing for mixed-size text.
+        // 0.95 factor compensates for PPTX spcPts/font-metrics interaction
+        // that renders wider than Figma, especially for CJK fonts.
+        const lineHeightPx = el.lineHeight ?? (el.fontSize * 1.2);
+        const lineSpacingPt = Math.round(lineHeightPx * ptScale * 0.95 * 10) / 10;
+
+        const textOpts: any = {
+          x: textX, y, w: textW, h,
+          autoFit: false,
+          align: el.align as any,
+          valign,
+          wrap: shouldWrap,
+          lineSpacing: lineSpacingPt,
+          paraSpaceBefore: 0,
+          paraSpaceAfter: 0,
+          margin: [0, 0, 0, 0],
+        };
+        if (el.shadow) textOpts.shadow = buildShadowOpt(el.shadow, scale);
+
+        if (hasMultipleStyles && el.segments) {
+          // Split each segment at newlines to identify paragraph boundaries.
+          // A "piece" is a sub-string of a segment; isBreak=true means a new
+          // paragraph starts after this piece.
+          const pieces: Array<{ text: string; seg: TextSegment; isBreak: boolean }> = [];
+          for (const seg of el.segments) {
+            const parts = seg.text.split('\n');
+            parts.forEach((part, i) => {
+              pieces.push({ text: part, seg, isBreak: i < parts.length - 1 });
+            });
+          }
+
+          // Group pieces into paragraphs separated by newlines.
+          const paragraphs: Array<Array<{ text: string; seg: TextSegment }>> = [];
+          let currentPara: Array<{ text: string; seg: TextSegment }> = [];
+          for (const piece of pieces) {
+            currentPara.push({ text: piece.text, seg: piece.seg });
+            if (piece.isBreak) {
+              paragraphs.push(currentPara);
+              currentPara = [];
+            }
+          }
+          if (currentPara.length > 0) paragraphs.push(currentPara);
+
+          // Build text runs with per-paragraph lineSpacing derived from the
+          // maximum font size (or explicit lineHeight) within each paragraph.
+          const textRuns: any[] = [];
+          const lastParaIdx = paragraphs.length - 1;
+          for (let pi = 0; pi < paragraphs.length; pi++) {
+            const para = paragraphs[pi];
+            const paraLineSpacingPt = calcParaLineSpacingPt(para.map(p => p.seg), ptScale);
+            const lastRunIdx = para.length - 1;
+            for (let ri = 0; ri < para.length; ri++) {
+              const { text, seg } = para[ri];
+              textRuns.push({
+                text,
+                options: {
+                  fontSize: Math.round(seg.fontSize * ptScale * 10) / 10,
+                  fontFace: resolveFontFamily(seg.fontFamily, seg.text),
+                  bold: seg.bold,
+                  italic: seg.italic,
+                  color: rgbToHex(seg.color),
+                  charSpacing: seg.letterSpacing > 0 ? Math.round(seg.letterSpacing * ptScale * 100) / 100 : undefined,
+                  transparency: Math.round((1 - el.opacity) * 100) || undefined,
+                  lineSpacing: paraLineSpacingPt,
+                  breakLine: ri === lastRunIdx && pi !== lastParaIdx,
                 },
               });
             }
-            charIndex += segLen;
           }
-          const alignMap: Record<string, string> = { left: 'START', center: 'CENTER', right: 'END', justify: 'JUSTIFIED' };
-          const lineHeightPx = el.lineHeight ?? (el.fontSize * 1.2);
-          const lineSpacingHundredths = Math.round((lineHeightPx / Math.max(el.fontSize, 1)) * 10000);
-          slideRequests.push({
-            updateParagraphStyle: {
-              objectId: objId,
-              textRange: { type: 'ALL' },
-              style: {
-                alignment: alignMap[el.align] ?? 'START',
-                lineSpacing: lineSpacingHundredths,
-                spaceAbove: { magnitude: 0, unit: 'PT' },
-                spaceBelow: { magnitude: 0, unit: 'PT' },
-              },
-              fields: 'alignment,lineSpacing,spaceAbove,spaceBelow',
-            },
-          });
-          const valignMap: Record<string, string> = { TOP: 'TOP', CENTER: 'MIDDLE', BOTTOM: 'BOTTOM' };
-          slideRequests.push({
-            updateShapeProperties: {
-              objectId: objId,
-              shapeProperties: {
-                contentAlignment: valignMap[el.textAlignVertical] ?? 'TOP',
-                autofit: { autofitType: 'NONE' },
-              },
-              fields: 'contentAlignment,autofit',
-            },
+
+          slide.addText(textRuns, textOpts);
+        } else {
+          const fontSizePt = Math.round(el.fontSize * ptScale * 10) / 10;
+          slide.addText(el.characters || ' ', {
+            ...textOpts,
+            fontSize: fontSizePt,
+            fontFace: resolveFontFamily(el.fontFamily, el.characters),
+            bold: el.bold,
+            italic: el.italic,
+            color: rgbToHex(el.color),
+            charSpacing: el.letterSpacing > 0 ? Math.round(el.letterSpacing * ptScale * 100) / 100 : undefined,
+            transparency: Math.round((1 - el.opacity) * 100) || undefined,
           });
         }
-
       } else if (el.type === 'rect' || el.type === 'ellipse') {
-        const shapeType = el.type === 'ellipse' ? 'ELLIPSE' : el.cornerRadius > 0 ? 'ROUND_RECTANGLE' : 'RECTANGLE';
-        slideRequests.push({ createShape: { objectId: objId, shapeType, elementProperties: pos } });
-        const shapeProps: any = {};
-        if (el.fill) {
-          shapeProps.shapeBackgroundFill = {
-            solidFill: {
-              color: { rgbColor: { red: el.fill.r, green: el.fill.g, blue: el.fill.b } },
-              alpha: el.fill.a * el.opacity,
-            },
-          };
-        } else {
-          shapeProps.shapeBackgroundFill = { propertyState: 'NOT_RENDERED' };
-        }
-        if (el.stroke) {
-          shapeProps.outline = {
-            outlineFill: {
-              solidFill: {
-                color: { rgbColor: { red: el.stroke.r, green: el.stroke.g, blue: el.stroke.b } },
-                alpha: el.stroke.a * el.opacity,
-              },
-            },
-            weight: { magnitude: emu(el.strokeWidth), unit: 'EMU' },
-          };
-        } else {
-          shapeProps.outline = { propertyState: 'NOT_RENDERED' };
-        }
-        slideRequests.push({
-          updateShapeProperties: {
-            objectId: objId,
-            shapeProperties: shapeProps,
-            fields: 'shapeBackgroundFill,outline',
-          },
-        });
-
-      } else if (el.type === 'image') {
-        const cacheKey = `img_${i}_${elIdx}_${el.data.length}`;
-        const fileId = await uploadImageToDrive(el.data, cacheKey, accessToken);
-        slideRequests.push({
-          createImage: {
-            objectId: objId,
-            url: driveUrl(fileId),
-            elementProperties: pos,
-          },
-        });
+        const shapeType = el.type === 'ellipse'
+          ? 'ellipse'
+          : (el.cornerRadius > 0 ? 'roundRect' : 'rect');
+        const shapeOpts: any = {
+          x, y, w, h,
+          fill: el.fill ? { color: rgbToHex(el.fill), transparency: Math.round((1 - el.fill.a) * 100) || undefined } : { type: 'none' },
+          line: el.stroke
+            ? { color: rgbToHex(el.stroke), width: Math.max(Math.round(el.strokeWidth * ptScale), 1), transparency: Math.round((1 - el.stroke.a) * 100) || undefined }
+            : { type: 'none' },
+        };
         if (el.opacity < 1) {
-          slideRequests.push({
-            updateImageProperties: {
-              objectId: objId,
-              imageProperties: { transparency: 1 - el.opacity },
-              fields: 'transparency',
-            },
-          });
+          // Apply node-level opacity via fill transparency
+          if (shapeOpts.fill && shapeOpts.fill.color) {
+            const fillTrans = shapeOpts.fill.transparency || 0;
+            shapeOpts.fill.transparency = Math.min(100, fillTrans + Math.round((1 - el.opacity) * 100));
+          }
         }
-
+        if (el.type === 'rect' && el.cornerRadius > 0) {
+          shapeOpts.rectRadius = el.cornerRadius * scale;
+        }
+        if (el.shadow) shapeOpts.shadow = buildShadowOpt(el.shadow, scale);
+        slide.addShape(shapeType as any, shapeOpts);
+      } else if (el.type === 'image') {
+        const bytes = new Uint8Array(el.data);
+        const base64 = uint8ArrayToBase64(bytes);
+        const imageOpts: any = {
+          data: `data:${detectMimeType(bytes)};base64,${base64}`,
+          x, y, w, h,
+          transparency: el.opacity < 1 ? Math.round((1 - el.opacity) * 100) : undefined,
+        };
+        if (el.shadow) imageOpts.shadow = buildShadowOpt(el.shadow, scale);
+        slide.addImage(imageOpts as any);
       } else if (el.type === 'line') {
         const lineEl = el as LineElement;
-        const linePos = {
-          pageObjectId: slideObjectId,
-          size: {
-            width: { magnitude: emu(Math.max(el.w, 1)), unit: 'EMU' },
-            height: { magnitude: emu(Math.max(el.h, 1)), unit: 'EMU' },
-          },
-          transform: {
-            scaleX: lineEl.flipH ? -1 : 1,
-            scaleY: lineEl.flipV ? -1 : 1,
-            translateX: emu(el.x) + (lineEl.flipH ? emu(el.w) : 0),
-            translateY: emu(el.y) + (lineEl.flipV ? emu(el.h) : 0),
-            unit: 'EMU',
-          },
-        };
-        slideRequests.push({ createLine: { objectId: objId, lineCategory: 'STRAIGHT', elementProperties: linePos } });
-        const dashMap: Record<string, string> = { sysDot: 'DOT', sysDash: 'DASH', lgDash: 'LONG_DASH' };
-        const arrowMap: Record<string, string> = {
-          none: 'NONE', arrow: 'OPEN_ARROW', triangle: 'FILL_ARROW',
-          diamond: 'FILL_DIAMOND', oval: 'FILL_CIRCLE',
-        };
+        const lx = lineEl.x * scale;
+        const ly = lineEl.y * scale;
+        const lw = Math.max(lineEl.w * scale, 0);
+        const lh = Math.max(lineEl.h * scale, 0);
+        const strokeColor = lineEl.stroke ? rgbToHex(lineEl.stroke) : '000000';
+        const strokeWidthPt = Math.max(Math.round(lineEl.strokeWidth * ptScale), 1);
         const lineProps: any = {
-          dashStyle: lineEl.lineDash ? (dashMap[lineEl.lineDash] ?? 'SOLID') : 'SOLID',
-          startArrow: arrowMap[lineEl.beginArrowType] ?? 'NONE',
-          endArrow: arrowMap[lineEl.endArrowType] ?? 'NONE',
+          color: strokeColor,
+          width: strokeWidthPt,
+          beginArrowType: lineEl.beginArrowType as any,
+          endArrowType: lineEl.endArrowType as any,
         };
-        if (lineEl.stroke) {
-          lineProps.lineFill = {
-            solidFill: {
-              color: { rgbColor: { red: lineEl.stroke.r, green: lineEl.stroke.g, blue: lineEl.stroke.b } },
-              alpha: lineEl.stroke.a * lineEl.opacity,
-            },
-          };
-          lineProps.weight = { magnitude: emu(Math.max(lineEl.strokeWidth, 1)), unit: 'EMU' };
-        }
-        slideRequests.push({
-          updateLineProperties: {
-            objectId: objId,
-            lineProperties: lineProps,
-            fields: lineEl.stroke ? 'lineFill,weight,dashStyle,startArrow,endArrow' : 'dashStyle,startArrow,endArrow',
-          },
-        });
+        if (lineEl.lineDash) lineProps.dashType = lineEl.lineDash;
+        const lineShapeOpts: any = {
+          x: lx, y: ly, w: lw, h: lh,
+          line: lineProps,
+          flipH: lineEl.flipH || undefined,
+          flipV: lineEl.flipV || undefined,
+          transparency: lineEl.opacity < 1 ? Math.round((1 - lineEl.opacity) * 100) : undefined,
+        };
+        if (lineEl.shadow) lineShapeOpts.shadow = buildShadowOpt(lineEl.shadow, scale);
+        slide.addShape('line' as any, lineShapeOpts as any);
       }
-    }
-
-    if (slideRequests.length > 0) {
-      const slideRes = await fetch(`${SLIDES_BASE}/presentations/${presId}:batchUpdate`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requests: slideRequests }),
-      });
-      if (!slideRes.ok) throw new Error(`batchUpdate slide ${i} failed: ${await slideRes.text()}`);
     }
   }
 
-  // 5. Display result URL
-  const slidesUrl = `https://docs.google.com/presentation/d/${presId}/edit`;
-  statusEl.innerHTML = `<a href="${slidesUrl}" target="_blank" style="color:#80ff80">Google Slidesで開く ↗</a>`;
+  const fileName = slides.length === 1 ? slides[0].name + '.pptx' : 'slides.pptx';
+  await pptx.writeFile({ fileName });
 }
 
 // Streaming slide collection for incremental export
 let pendingSlides: SlideData[] = [];
 
 window.addEventListener('message', async (event: MessageEvent) => {
-  // OAuth popup callback (no pluginMessage)
-  if (!event.data.pluginMessage) {
-    if (event.data.type === 'oauth-callback' && oauthResolve) {
-      oauthResolve(event.data.code ?? null);
-    }
-    return;
-  }
-
   const msg = event.data.pluginMessage;
-
-  // Token data response from code.ts
-  if (msg.type === 'token-data') {
-    if (tokenResolve) {
-      tokenResolve(msg.data ?? null);
-      tokenResolve = null;
-    }
-    return;
-  }
+  if (!msg) return;
 
   switch (msg.type) {
     case 'selection': {
@@ -1042,7 +646,7 @@ window.addEventListener('message', async (event: MessageEvent) => {
       const names = msg.names as string[];
       selectionInfoEl.textContent = count === 1 ? names[0] : `${count}個のフレームを選択中`;
       selectionInfoEl.style.color = '#ffffff';
-      updateExportBtnState();
+      exportBtn.disabled = false;
       break;
     }
     case 'no-selection':
@@ -1063,10 +667,11 @@ window.addEventListener('message', async (event: MessageEvent) => {
       break;
     }
     case 'export-done': {
-      statusEl.textContent = 'Google Slides生成中...';
+      statusEl.textContent = 'PPTX生成中...';
       try {
-        await generateGSlides(pendingSlides);
-        // statusEl updated inside generateGSlides with link
+        await generatePptx(pendingSlides);
+        statusEl.textContent = `${pendingSlides.length}スライドをエクスポート完了`;
+        statusEl.style.color = '#80ff80';
       } catch (e) {
         statusEl.textContent = e instanceof Error ? e.message : String(e);
         statusEl.style.color = '#ff8080';
@@ -1076,12 +681,14 @@ window.addEventListener('message', async (event: MessageEvent) => {
       progressBar.style.display = 'none';
       break;
     }
+    // Legacy: support old single-message export for backward compat
     case 'export-data': {
-      // Legacy fallback
       const slides = msg.slides as SlideData[];
-      statusEl.textContent = 'Google Slides生成中...';
+      statusEl.textContent = 'PPTX生成中...';
       try {
-        await generateGSlides(slides);
+        await generatePptx(slides);
+        statusEl.textContent = `${slides.length}スライドをエクスポート完了`;
+        statusEl.style.color = '#80ff80';
       } catch (e) {
         statusEl.textContent = e instanceof Error ? e.message : String(e);
         statusEl.style.color = '#ff8080';
@@ -1099,59 +706,6 @@ window.addEventListener('message', async (event: MessageEvent) => {
   }
 });
 
-// Auth state management
-let isAuthenticated = false;
-
-function updateExportBtnState(): void {
-  // Enable export only if authenticated AND frame is selected
-  const hasSelection = selectionInfoEl.style.color !== '#888888' && selectionInfoEl.textContent !== 'フレームを選択してください';
-  exportBtn.disabled = !isAuthenticated || !hasSelection;
-}
-
-function setAuthStatus(authenticated: boolean): void {
-  isAuthenticated = authenticated;
-  if (authenticated) {
-    authStatusEl.textContent = '認証済';
-    authStatusEl.style.color = '#80ff80';
-    authBtn.style.display = 'none';
-    disconnectBtn.style.display = 'block';
-  } else {
-    authStatusEl.textContent = '未認証';
-    authStatusEl.style.color = '#888888';
-    authBtn.style.display = 'block';
-    disconnectBtn.style.display = 'none';
-  }
-  updateExportBtnState();
-}
-
-authBtn.addEventListener('click', async () => {
-  authBtn.disabled = true;
-  statusEl.textContent = '認証中...';
-  statusEl.style.color = '#aaaaaa';
-  try {
-    const token = await startOAuthFlow();
-    if (token) {
-      setAuthStatus(true);
-      statusEl.textContent = '認証が完了しました';
-      statusEl.style.color = '#80ff80';
-    } else {
-      statusEl.textContent = '認証がキャンセルされました';
-      statusEl.style.color = '#ff8080';
-    }
-  } catch (e) {
-    statusEl.textContent = e instanceof Error ? e.message : String(e);
-    statusEl.style.color = '#ff8080';
-  }
-  authBtn.disabled = false;
-});
-
-disconnectBtn.addEventListener('click', () => {
-  deleteTokenFromStorage();
-  setAuthStatus(false);
-  statusEl.textContent = '接続を解除しました';
-  statusEl.style.color = '#aaaaaa';
-});
-
 exportBtn.addEventListener('click', () => {
   exportBtn.disabled = true;
   statusEl.textContent = '処理中...';
@@ -1159,9 +713,3 @@ exportBtn.addEventListener('click', () => {
   progressBar.style.display = 'block';
   parent.postMessage({ pluginMessage: { type: 'start-export' } }, '*');
 });
-
-// Initialize: check for existing token on load
-(async () => {
-  const token = await loadTokenFromStorage();
-  setAuthStatus(!!token);
-})();

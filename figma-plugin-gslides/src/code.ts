@@ -81,7 +81,6 @@ interface SlideData {
   height: number;
   background: RGBColor | null;
   backgroundImage: number[] | null;
-  backgroundFingerprint: string | null;
   elements: SlideElement[];
 }
 
@@ -154,7 +153,6 @@ function getFirstSolidStroke(node: MinimalStrokesMixin): { color: RGBColor; widt
     if (s.type === 'SOLID' && s.visible !== false) {
       const sp = s as SolidPaint;
       const w = typeof node.strokeWeight === 'number' ? node.strokeWeight : 0;
-      if (w <= 0) continue;
       return {
         color: { r: sp.color.r, g: sp.color.g, b: sp.color.b, a: sp.opacity ?? 1 },
         width: w,
@@ -533,7 +531,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
 
     if (nodeUsesIconFont(t)) {
       try {
-        const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+        const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
         elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
       } catch (e) { /* skip */ }
       return;
@@ -660,7 +658,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       }
       if (hasImageFill) {
         try {
-          const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+          const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
           elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
         } catch (e) { /* skip */ }
         return;
@@ -756,7 +754,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     }
     // Non-solid fills (gradient, image) -> export as PNG
     try {
-      const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+      const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
       elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
@@ -878,7 +876,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     }
     // Complex vector -> export as PNG
     try {
-      const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+      const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
       elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
@@ -887,7 +885,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   // STAR / POLYGON / BOOLEAN_OPERATION -> export as PNG
   if (node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
     try {
-      const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+      const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
       elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
@@ -913,18 +911,8 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
           });
         }
       } else if (hasAnyVisibleFill(container)) {
-        // Check if frame clips content - if so, export entire frame as PNG
-        // to preserve clipping behavior (PPTX has no native clipping per-element)
-        const clipsContent = ('clipsContent' in container) ? (container as any).clipsContent : true;
-        if (clipsContent) {
-          // Frame clips children -> export whole frame as single PNG (preserves clipping)
-          try {
-            const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
-            elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
-          } catch (e) { /* skip */ }
-          return; // Don't recurse children - they're in the PNG
-        }
-        // Non-clipping frame: export background only, then recurse children
+        // Non-solid background (gradient, image): export background only as JPG, then recurse children
+        // This preserves text editability even when the container has a gradient fill
         const containerShadow = getDropShadow(node);
         const childVisibility: boolean[] = [];
         for (const child of container.children) {
@@ -934,7 +922,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         const savedEffects = ('effects' in container) ? (container as any).effects : undefined;
         if (savedEffects) (container as any).effects = [];
         try {
-          const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+          const bytes = await (node as any).exportAsync({ format: 'JPG', constraint: { type: 'SCALE', value: 1 } });
           elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: containerShadow });
         } catch (e) { /* skip */ } finally {
           if (savedEffects) (container as any).effects = savedEffects;
@@ -974,38 +962,17 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
 
   // Fallback: export as PNG
   try {
-    const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+    const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
     elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
   } catch (e) { /* skip */ }
-}
-
-function computeFillFingerprint(fills: readonly Paint[]): string | null {
-  const visible = fills.filter((f: Paint) => f.visible !== false);
-  if (visible.length === 0) return null;
-  const parts: string[] = [];
-  for (const f of visible) {
-    if (f.type === 'SOLID') {
-      parts.push(`S:${f.color.r.toFixed(4)},${f.color.g.toFixed(4)},${f.color.b.toFixed(4)},${(f.opacity ?? 1).toFixed(2)}`);
-    } else if (f.type === 'GRADIENT_LINEAR' || f.type === 'GRADIENT_RADIAL' || f.type === 'GRADIENT_ANGULAR' || f.type === 'GRADIENT_DIAMOND') {
-      const stops = f.gradientStops.map((s: any) => `${s.position.toFixed(3)}:${s.color.r.toFixed(3)},${s.color.g.toFixed(3)},${s.color.b.toFixed(3)},${s.color.a.toFixed(2)}`).join('|');
-      parts.push(`G:${f.type}:${stops}`);
-    } else if (f.type === 'IMAGE') {
-      parts.push(`I:${(f as any).imageHash ?? 'unknown'}`);
-    } else {
-      parts.push(`U:${f.type}`);
-    }
-  }
-  return parts.join(';');
 }
 
 async function buildSlideData(frame: FrameNode): Promise<SlideData> {
   let background: RGBColor | null = null;
   let backgroundImage: number[] | null = null;
-  let backgroundFingerprint: string | null = null;
   const fills = frame.fills;
 
   if (Array.isArray(fills)) {
-    backgroundFingerprint = computeFillFingerprint(fills);
     const visibleFills = fills.filter((f: Paint) => f.visible !== false);
     const allSolid = visibleFills.length > 0 && visibleFills.every((f: Paint) => f.type === 'SOLID');
 
@@ -1026,7 +993,7 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
       const savedEffects = (frame as any).effects;
       if (savedEffects) (frame as any).effects = [];
       try {
-        const bytes = await frame.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } });
+        const bytes = await frame.exportAsync({ format: 'JPG', constraint: { type: 'SCALE', value: 1 } });
         backgroundImage = Array.from(bytes);
       } catch (e) { /* skip */ } finally {
         if (savedEffects) (frame as any).effects = savedEffects;
@@ -1043,24 +1010,11 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
     await traverseNode(child, frame, elements);
   }
 
-  return { name: frame.name, width: frame.width, height: frame.height, background, backgroundImage, backgroundFingerprint, elements };
+  return { name: frame.name, width: frame.width, height: frame.height, background, backgroundImage, elements };
 }
 
 figma.ui.onmessage = async (msg: any) => {
-  if (msg.type === 'save-token') {
-    await figma.clientStorage.setAsync('oauth-token', JSON.stringify(msg.data));
-    return;
-  } else if (msg.type === 'load-token') {
-    const raw = await figma.clientStorage.getAsync('oauth-token');
-    figma.ui.postMessage({ type: 'token-data', data: raw ? JSON.parse(raw) : null });
-    return;
-  } else if (msg.type === 'delete-token') {
-    await figma.clientStorage.deleteAsync('oauth-token');
-    return;
-  } else if (msg.type !== 'start-export') {
-    return;
-  }
-  // existing start-export logic follows unchanged
+  if (msg.type !== 'start-export') return;
   const frames = getSelectedFrames().sort((a, b) => {
     const numA = parseInt(a.name.match(/\d+/)?.[0] ?? '', 10);
     const numB = parseInt(b.name.match(/\d+/)?.[0] ?? '', 10);
