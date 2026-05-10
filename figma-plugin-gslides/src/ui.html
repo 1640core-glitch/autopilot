@@ -111,6 +111,31 @@
       width: 0%;
       transition: width 0.2s;
     }
+
+    #error-actions {
+      display: none;
+      margin-top: 10px;
+      gap: 8px;
+    }
+
+    #error-actions.visible { display: flex; }
+
+    #retry-btn, #copy-error-btn {
+      flex: 1;
+      padding: 8px 0;
+      background: #383838;
+      color: #ffffff;
+      border: 1px solid #555;
+      border-radius: 6px;
+      font-family: Inter, system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    #retry-btn:hover, #copy-error-btn:hover { background: #4a4a4a; }
+    #retry-btn:active, #copy-error-btn:active { background: #2c2c2c; }
   </style>
 </head>
 <body>
@@ -129,5 +154,9 @@
   <button id="export-btn" disabled>Export to Google Slides</button>
   <div id="progress-bar"><div id="progress-bar-fill"></div></div>
   <div id="status"></div>
+  <div id="error-actions">
+    <button id="retry-btn">リトライ</button>
+    <button id="copy-error-btn">エラー詳細をコピー</button>
+  </div>
 </body>
 </html>

@@ -92,6 +92,42 @@ const selectionInfoEl = document.getElementById('selection-info') as HTMLElement
 const exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
 const statusEl = document.getElementById('status') as HTMLElement;
 const progressBar = document.getElementById('progress-bar') as HTMLElement;
+const progressBarFill = document.getElementById('progress-bar-fill') as HTMLElement;
+const errorActions = document.getElementById('error-actions') as HTMLElement;
+const retryBtn = document.getElementById('retry-btn') as HTMLButtonElement;
+const copyErrorBtn = document.getElementById('copy-error-btn') as HTMLButtonElement;
+
+let lastErrorMessage = '';
+
+function showErrorActions(message: string): void {
+  lastErrorMessage = message;
+  errorActions.classList.add('visible');
+}
+
+function hideErrorActions(): void {
+  lastErrorMessage = '';
+  errorActions.classList.remove('visible');
+}
+
+function reportError(message: string): void {
+  statusEl.textContent = message;
+  statusEl.style.color = '#ff8080';
+  streamPptx = null;
+  exportBtn.disabled = false;
+  progressBar.style.display = 'none';
+  progressBarFill.style.width = '0%';
+  showErrorActions(message);
+}
+
+function startExport(): void {
+  exportBtn.disabled = true;
+  statusEl.textContent = '処理中...';
+  statusEl.style.color = '#aaaaaa';
+  progressBar.style.display = 'block';
+  progressBarFill.style.width = '0%';
+  hideErrorActions();
+  parent.postMessage({ pluginMessage: { type: 'start-export' } }, '*');
+}
 
 function rgbToHex(c: RGBColor): string {
   const clamp = (v: number) => Math.min(Math.max(v, 0), 1);
@@ -542,11 +578,7 @@ window.addEventListener('message', async (event: MessageEvent) => {
         );
         statusEl.textContent = `処理中: 0/${msg.totalSlides}`;
       } catch (e) {
-        statusEl.textContent = e instanceof Error ? e.message : String(e);
-        statusEl.style.color = '#ff8080';
-        streamPptx = null;
-        exportBtn.disabled = false;
-        progressBar.style.display = 'none';
+        reportError(e instanceof Error ? e.message : String(e));
       }
       break;
     }
@@ -559,13 +591,11 @@ window.addEventListener('message', async (event: MessageEvent) => {
           (msg.overrideBackground as OverrideBackground | null) ?? null,
         );
         streamProcessed++;
+        const pct = streamTotal > 0 ? (streamProcessed / streamTotal) * 100 : 0;
+        progressBarFill.style.width = pct + '%';
         statusEl.textContent = `処理中: ${streamProcessed}/${streamTotal}`;
       } catch (e) {
-        statusEl.textContent = e instanceof Error ? e.message : String(e);
-        statusEl.style.color = '#ff8080';
-        streamPptx = null;
-        exportBtn.disabled = false;
-        progressBar.style.display = 'none';
+        reportError(e instanceof Error ? e.message : String(e));
       }
       break;
     }
@@ -574,30 +604,40 @@ window.addEventListener('message', async (event: MessageEvent) => {
       statusEl.textContent = 'PPTX書き出し中...';
       try {
         await streamPptx.writeFile({ fileName: streamFileName });
+        progressBarFill.style.width = '100%';
         statusEl.textContent = `${streamProcessed}スライドをエクスポート完了`;
         statusEl.style.color = '#80ff80';
+        streamPptx = null;
+        exportBtn.disabled = false;
+        progressBar.style.display = 'none';
       } catch (e) {
-        statusEl.textContent = e instanceof Error ? e.message : String(e);
-        statusEl.style.color = '#ff8080';
+        reportError(e instanceof Error ? e.message : String(e));
       }
-      streamPptx = null;
-      exportBtn.disabled = false;
-      progressBar.style.display = 'none';
       break;
     }
     case 'error':
-      statusEl.textContent = msg.message;
-      statusEl.style.color = '#ff8080';
-      exportBtn.disabled = false;
-      progressBar.style.display = 'none';
+      reportError(msg.message);
       break;
   }
 });
 
 exportBtn.addEventListener('click', () => {
-  exportBtn.disabled = true;
-  statusEl.textContent = '処理中...';
-  statusEl.style.color = '#aaaaaa';
-  progressBar.style.display = 'block';
-  parent.postMessage({ pluginMessage: { type: 'start-export' } }, '*');
+  startExport();
+});
+
+retryBtn.addEventListener('click', () => {
+  startExport();
+});
+
+copyErrorBtn.addEventListener('click', async () => {
+  if (!lastErrorMessage) return;
+  const original = copyErrorBtn.textContent;
+  try {
+    await navigator.clipboard.writeText(lastErrorMessage);
+    copyErrorBtn.textContent = 'コピーしました';
+  } catch (e) {
+    console.error('Failed to copy error message', e);
+    copyErrorBtn.textContent = 'コピー失敗';
+  }
+  setTimeout(() => { copyErrorBtn.textContent = original; }, 1500);
 });
