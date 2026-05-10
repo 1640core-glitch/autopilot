@@ -82,7 +82,104 @@ function detectExtension(data: Uint8Array): string {
   if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) {
     return '.jpg';
   }
+  if (
+    data.length >= 6 &&
+    data[0] === 0x47 &&
+    data[1] === 0x49 &&
+    data[2] === 0x46 &&
+    data[3] === 0x38 &&
+    (data[4] === 0x37 || data[4] === 0x39) &&
+    data[5] === 0x61
+  ) {
+    return '.gif';
+  }
+  if (
+    data.length >= 12 &&
+    data[0] === 0x52 &&
+    data[1] === 0x49 &&
+    data[2] === 0x46 &&
+    data[3] === 0x46 &&
+    data[8] === 0x57 &&
+    data[9] === 0x45 &&
+    data[10] === 0x42 &&
+    data[11] === 0x50
+  ) {
+    return '.webp';
+  }
+  var svgIdx = 0;
+  if (data.length >= 3 && data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf) {
+    svgIdx = 3;
+  }
+  while (
+    svgIdx < data.length &&
+    (data[svgIdx] === 0x20 ||
+      data[svgIdx] === 0x09 ||
+      data[svgIdx] === 0x0a ||
+      data[svgIdx] === 0x0d)
+  ) {
+    svgIdx++;
+  }
+  if (data.length - svgIdx >= 4) {
+    var isSvgTag =
+      data[svgIdx] === 0x3c &&
+      data[svgIdx + 1] === 0x73 &&
+      data[svgIdx + 2] === 0x76 &&
+      data[svgIdx + 3] === 0x67;
+    if (isSvgTag) return '.svg';
+    var isXmlDecl =
+      data.length - svgIdx >= 5 &&
+      data[svgIdx] === 0x3c &&
+      data[svgIdx + 1] === 0x3f &&
+      data[svgIdx + 2] === 0x78 &&
+      data[svgIdx + 3] === 0x6d &&
+      data[svgIdx + 4] === 0x6c;
+    if (isXmlDecl) {
+      var limit = Math.min(data.length, svgIdx + 1024);
+      for (var j = svgIdx; j < limit - 3; j++) {
+        if (
+          data[j] === 0x3c &&
+          data[j + 1] === 0x73 &&
+          data[j + 2] === 0x76 &&
+          data[j + 3] === 0x67
+        ) {
+          return '.svg';
+        }
+      }
+    }
+  }
   return '.png';
+}
+
+function sanitizeFolderName(name: string): string {
+  var cleaned = '';
+  for (var i = 0; i < name.length; i++) {
+    var code = name.charCodeAt(i);
+    // Unicode 制御文字除去 (C0: 0x00-0x1F, DEL: 0x7F, C1: 0x80-0x9F)
+    if (code < 0x20 || code === 0x7f || (code >= 0x80 && code <= 0x9f)) continue;
+    cleaned += name.charAt(i);
+  }
+  // ファイルシステム禁止文字を _ に置換
+  cleaned = cleaned.replace(/[\\/:*?"<>|]/g, '_');
+  // 先頭末尾の空白・ドットを trim
+  cleaned = cleaned.replace(/^[\s.]+|[\s.]+$/g, '');
+  // 空フォルダ名フォールバック
+  if (cleaned.length === 0) cleaned = 'untitled';
+  // Windows 予約名は prefix 付与
+  if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)/i.test(cleaned)) {
+    cleaned = '_' + cleaned;
+  }
+  // 255 byte 制限 (UTF-8)
+  var encoder = new TextEncoder();
+  var bytes = encoder.encode(cleaned);
+  if (bytes.length > 255) {
+    while (bytes.length > 255 && cleaned.length > 0) {
+      cleaned = cleaned.slice(0, -1);
+      bytes = encoder.encode(cleaned);
+    }
+    cleaned = cleaned.replace(/[\s.]+$/g, '');
+    if (cleaned.length === 0) cleaned = 'untitled';
+  }
+  return cleaned;
 }
 
 async function convertImage(
@@ -150,6 +247,7 @@ async function processImageExport(): Promise<void> {
   var folderIndex: Record<string, number> = {};
   var folderImageCount: Record<string, number> = {};
   var folderOrder: string[] = [];
+  var totalDigits = String(imageQueue.length).length;
 
   for (var i = 0; i < imageQueue.length; i++) {
     var entry = imageQueue[i];
@@ -166,7 +264,7 @@ async function processImageExport(): Promise<void> {
       ext = '.jpg';
     }
 
-    var folder = entry.frameName.replace(/[\\/:*?"<>|]/g, '_');
+    var folder = sanitizeFolderName(entry.frameName);
     if (!(folder in folderIndex)) {
       folderOrder.push(folder);
       folderIndex[folder] = folderOrder.length;
@@ -175,7 +273,7 @@ async function processImageExport(): Promise<void> {
     folderImageCount[folder]++;
     addedCount++;
 
-    var imgNum = String(folderImageCount[folder]).padStart(2, '0');
+    var imgNum = String(folderImageCount[folder]).padStart(totalDigits, '0');
     var filePath = folder + '/' + folder + '-image_' + imgNum + ext;
 
     zip.file(filePath, converted);
