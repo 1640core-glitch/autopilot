@@ -54,7 +54,7 @@ interface ShapeElement {
 interface ImageElement {
   type: 'image';
   x: number; y: number; w: number; h: number;
-  data: number[];
+  data: Uint8Array;
   opacity: number;
   shadow?: ShadowInfo | null;
 }
@@ -80,7 +80,7 @@ interface SlideData {
   width: number;
   height: number;
   background: RGBColor | null;
-  backgroundImage: number[] | null;
+  backgroundImage: Uint8Array | null;
   elements: SlideElement[];
 }
 
@@ -532,7 +532,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     if (nodeUsesIconFont(t)) {
       try {
         const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-        elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+        elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
       } catch (e) { /* skip */ }
       return;
     }
@@ -659,7 +659,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       if (hasImageFill) {
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
         } catch (e) { /* skip */ }
         return;
       }
@@ -755,7 +755,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     // Non-solid fills (gradient, image) -> export as PNG
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -877,7 +877,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     // Complex vector -> export as PNG
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -886,7 +886,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   if (node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -923,7 +923,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         if (savedEffects) (container as any).effects = [];
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: containerShadow });
+          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: containerShadow });
         } catch (e) { /* skip */ } finally {
           if (savedEffects) (container as any).effects = savedEffects;
           for (let i = 0; i < container.children.length; i++) {
@@ -963,13 +963,13 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   // Fallback: export as PNG
   try {
     const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-    elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: Array.from(bytes), opacity, shadow: getDropShadow(node) });
+    elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
   } catch (e) { /* skip */ }
 }
 
 async function buildSlideData(frame: FrameNode): Promise<SlideData> {
   let background: RGBColor | null = null;
-  let backgroundImage: number[] | null = null;
+  let backgroundImage: Uint8Array | null = null;
   const fills = frame.fills;
 
   if (Array.isArray(fills)) {
@@ -994,7 +994,7 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
       if (savedEffects) (frame as any).effects = [];
       try {
         const bytes = await frame.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-        backgroundImage = Array.from(bytes);
+        backgroundImage = bytes;
       } catch (e) { /* skip */ } finally {
         if (savedEffects) (frame as any).effects = savedEffects;
         for (let i = 0; i < frame.children.length; i++) {

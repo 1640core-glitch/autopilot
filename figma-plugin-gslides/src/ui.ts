@@ -56,7 +56,7 @@ interface ShapeElement {
 interface ImageElement {
   type: 'image';
   x: number; y: number; w: number; h: number;
-  data: number[];
+  data: Uint8Array;
   opacity: number;
   shadow?: ShadowInfo | null;
 }
@@ -82,7 +82,7 @@ interface SlideData {
   width: number;
   height: number;
   background: RGBColor | null;
-  backgroundImage: number[] | null;
+  backgroundImage: Uint8Array | null;
   elements: SlideElement[];
 }
 
@@ -179,9 +179,9 @@ const POSITION_TOLERANCE = 5;
 
 interface MasterInfo {
   background: RGBColor | null;
-  backgroundImage: number[] | null;
+  backgroundImage: Uint8Array | null;
   masterElements: SlideElement[];
-  slideOverrideBackground: Array<{ color: RGBColor | null; image: number[] | null } | null>;
+  slideOverrideBackground: Array<{ color: RGBColor | null; image: Uint8Array | null } | null>;
 }
 
 function elementsMatch(a: SlideElement, b: SlideElement): boolean {
@@ -307,10 +307,9 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
 function elementToMasterObject(el: SlideElement, scale: number): object | null {
   if (el.type === 'ellipse') return null;
   if (el.type === 'image') {
-    const bytes = new Uint8Array(el.data);
     return {
       image: {
-        data: `data:image/png;base64,${uint8ArrayToBase64(bytes)}`,
+        data: `data:image/png;base64,${uint8ArrayToBase64(el.data)}`,
         x: el.x * scale,
         y: el.y * scale,
         w: el.w * scale,
@@ -399,8 +398,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
     }
     const masterProps: any = { title: MASTER_TITLE };
     if (masterInfo!.backgroundImage) {
-      const bytes = new Uint8Array(masterInfo!.backgroundImage);
-      masterProps.background = { data: `data:image/png;base64,${uint8ArrayToBase64(bytes)}` };
+      masterProps.background = { data: `data:image/png;base64,${uint8ArrayToBase64(masterInfo!.backgroundImage)}` };
     } else if (masterInfo!.background) {
       masterProps.background = { color: rgbToHex(masterInfo!.background) };
     }
@@ -419,8 +417,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
       const override = masterInfo!.slideOverrideBackground[slideIndex];
       if (override !== null) {
         if (override.image) {
-          const bytes = new Uint8Array(override.image);
-          (slide as any).background = { data: `data:image/png;base64,${uint8ArrayToBase64(bytes)}` };
+          (slide as any).background = { data: `data:image/png;base64,${uint8ArrayToBase64(override.image)}` };
         } else if (override.color) {
           (slide as any).background = { color: rgbToHex(override.color) };
         }
@@ -428,8 +425,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
     } else {
       if (slideData.backgroundImage) {
         // Full-frame background image (for gradient/image backgrounds)
-        const bytes = new Uint8Array(slideData.backgroundImage);
-        const base64 = uint8ArrayToBase64(bytes);
+        const base64 = uint8ArrayToBase64(slideData.backgroundImage);
         slide.background = { data: `data:image/png;base64,${base64}` } as any;
       } else if (slideData.background) {
         slide.background = { color: rgbToHex(slideData.background) };
@@ -586,8 +582,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
         if (el.shadow) shapeOpts.shadow = buildShadowOpt(el.shadow, scale);
         slide.addShape(shapeType as any, shapeOpts);
       } else if (el.type === 'image') {
-        const bytes = new Uint8Array(el.data);
-        const base64 = uint8ArrayToBase64(bytes);
+        const base64 = uint8ArrayToBase64(el.data);
         const imageOpts: any = {
           data: `data:image/png;base64,${base64}`,
           x, y, w, h,
