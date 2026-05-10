@@ -9,6 +9,8 @@ await esbuild.build({
   format: 'iife',
   target: 'es2017',
   platform: 'browser',
+  minify: true,
+  sourcemap: true,
 });
 
 // Build ui.ts and inject into ui.html
@@ -19,6 +21,8 @@ const uiResult = await esbuild.build({
   format: 'iife',
   target: 'es2017',
   platform: 'browser',
+  minify: true,
+  sourcemap: 'inline',
 });
 
 const uiJs = uiResult.outputFiles[0].text;
