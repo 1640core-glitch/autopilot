@@ -305,14 +305,14 @@ window.addEventListener('message', function (event: MessageEvent) {
       if (count === 1) {
         selectionInfoEl.textContent = names[0];
       } else {
-        selectionInfoEl.textContent = count + '個のフレームを選択中';
+        selectionInfoEl.textContent = count + '個のレイヤーを選択中';
       }
       selectionInfoEl.style.color = '#ffffff';
       exportBtn.disabled = false;
       break;
     }
     case 'no-selection':
-      selectionInfoEl.textContent = 'フレームを選択してください';
+      selectionInfoEl.textContent = 'レイヤーを選択してください';
       selectionInfoEl.style.color = '#888888';
       exportBtn.disabled = true;
       break;

@@ -4,7 +4,15 @@ function getSelectedFrames(): SceneNode[] {
   var frames: SceneNode[] = [];
   for (var i = 0; i < figma.currentPage.selection.length; i++) {
     var n = figma.currentPage.selection[i];
-    if (n.type === 'FRAME' || n.type === 'COMPONENT' || n.type === 'INSTANCE' || n.type === 'COMPONENT_SET') {
+    if (
+      n.type === 'FRAME' ||
+      n.type === 'COMPONENT' ||
+      n.type === 'INSTANCE' ||
+      n.type === 'COMPONENT_SET' ||
+      n.type === 'SECTION' ||
+      n.type === 'GROUP' ||
+      typeof (n as any).exportAsync === 'function'
+    ) {
       frames.push(n);
     }
   }
@@ -65,7 +73,7 @@ figma.ui.onmessage = async function (msg: any) {
 
   var frames = getSelectedFrames();
   if (frames.length === 0) {
-    figma.ui.postMessage({ type: 'error', message: 'フレームを選択してください' });
+    figma.ui.postMessage({ type: 'error', message: 'レイヤーを選択してください' });
     return;
   }
 
