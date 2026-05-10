@@ -63,18 +63,61 @@ function downloadBlob(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-var zip: JSZip | null = null;
+interface ZipEntry {
+  path: string;
+  data: Uint8Array;
+}
+
+var entries: ZipEntry[] = [];
 var seenKeys: Record<string, boolean> = {};
 var usedPaths: Record<string, boolean> = {};
-var addedCount = 0;
 var imageTotal = 0;
 var imageReceived = 0;
 
 function resetZipState(): void {
-  zip = null;
+  entries = [];
   seenKeys = {};
   usedPaths = {};
-  addedCount = 0;
+}
+
+function detectExtension(data: Uint8Array): string {
+  // PNG判定 (89 50 4E 47), JPEG判定 (FF D8 FF)
+  if (data.length >= 3 && data[0] === 0xFF && data[1] === 0xD8 && data[2] === 0xFF) {
+    return '.jpg';
+  }
+  return '.png';
+}
+
+function resolveFileName(
+  frameName: string,
+  nodeName: string,
+  ext: string,
+  usedNames: Record<string, boolean>,
+): string {
+  var folder = sanitizeFileName(frameName);
+  var safeName = sanitizeFileName(nodeName);
+  var basePath = folder + '/' + safeName;
+  var filePath = basePath + ext;
+  var counter = 1;
+  while (usedNames[filePath]) {
+    counter++;
+    filePath = basePath + '_' + counter + ext;
+  }
+  usedNames[filePath] = true;
+  return filePath;
+}
+
+async function buildZip(
+  zipEntries: ZipEntry[],
+  onUpdate: (percent: number) => void,
+): Promise<Blob> {
+  var zip = new JSZip();
+  for (var i = 0; i < zipEntries.length; i++) {
+    zip.file(zipEntries[i].path, zipEntries[i].data);
+  }
+  return zip.generateAsync({ type: 'blob' }, function (metadata) {
+    onUpdate(Math.round(metadata.percent));
+  });
 }
 
 function addImageToZip(
@@ -83,7 +126,6 @@ function addImageToZip(
   nodeName: string,
   frameName: string,
 ): void {
-  if (!zip) return;
   var data = rawData instanceof Uint8Array ? rawData : new Uint8Array(rawData);
 
   // dedup key: frameName::hash (code.ts と整合)
@@ -91,31 +133,13 @@ function addImageToZip(
   if (seenKeys[dedupKey]) return;
   seenKeys[dedupKey] = true;
 
-  // PNG判定 (89 50 4E 47), JPEG判定 (FF D8 FF)
-  var ext = '.png';
-  if (data.length >= 3 && data[0] === 0xFF && data[1] === 0xD8 && data[2] === 0xFF) {
-    ext = '.jpg';
-  }
-
-  var folder = sanitizeFileName(frameName);
-  var safeName = sanitizeFileName(nodeName);
-  var basePath = folder + '/' + safeName;
-  var filePath = basePath + ext;
-
-  // 同名ファイルの衝突回避: 未使用名までインクリメント
-  var counter = 1;
-  while (usedPaths[filePath]) {
-    counter++;
-    filePath = basePath + '_' + counter + ext;
-  }
-  usedPaths[filePath] = true;
-
-  zip.file(filePath, data);
-  addedCount++;
+  var ext = detectExtension(data);
+  var filePath = resolveFileName(frameName, nodeName, ext, usedPaths);
+  entries.push({ path: filePath, data: data });
 }
 
 async function finalizeZip(): Promise<void> {
-  if (!zip || addedCount === 0) {
+  if (entries.length === 0) {
     statusEl.textContent = '画像が見つかりませんでした';
     statusEl.style.color = '#ff8080';
     setUiState('idle');
@@ -127,8 +151,8 @@ async function finalizeZip(): Promise<void> {
   setUiState('zipping');
   statusEl.textContent = 'ZIP作成中... 0%';
 
-  var content = await zip.generateAsync({ type: 'blob' }, function (metadata) {
-    var pct = Math.round(metadata.percent);
+  var addedCount = entries.length;
+  var content = await buildZip(entries, function (pct) {
     progressBarFill.style.width = pct + '%';
     statusEl.textContent = 'ZIP作成中... ' + pct + '%';
   });
@@ -196,10 +220,9 @@ window.addEventListener('message', function (event: MessageEvent) {
       break;
     case 'image-export-start':
       resetZipState();
-      zip = new JSZip();
       imageReceived = 0;
       imageTotal = msg.total;
-      // total=0 の通知は finalizeZip の addedCount===0 経路に集約（U3）
+      // total=0 の通知は finalizeZip の entries.length===0 経路に集約（U3）
       break;
     case 'image-data':
       addImageToZip(msg.data, msg.hash, msg.nodeName, msg.frameName);
