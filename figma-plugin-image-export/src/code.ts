@@ -124,7 +124,6 @@ figma.ui.onmessage = async function (msg: PluginMessage) {
     // 並列取得（簡易セマフォ + Promise.all）
     const FETCH_CONCURRENCY = 6;
     var nextIndex = 0;
-    var completed = 0;
 
     async function fetchWorker(): Promise<void> {
       while (true) {
@@ -137,11 +136,6 @@ figma.ui.onmessage = async function (msg: PluginMessage) {
           if (cancelRequested) return;
           var bytes = await image.getBytesAsync();
           if (cancelRequested) return;
-          completed++;
-          postUI({
-            type: 'progress',
-            message: '画像取得中... (' + completed + '/' + total + ') ' + info.nodeName,
-          });
           postUI({
             type: 'image-data',
             data: bytes,
@@ -150,11 +144,6 @@ figma.ui.onmessage = async function (msg: PluginMessage) {
             frameName: sanitizeFileName(info.frameName),
           });
         } else {
-          completed++;
-          postUI({
-            type: 'progress',
-            message: '画像取得中... (' + completed + '/' + total + ') ' + info.nodeName,
-          });
           postUI({
             type: 'image-skip',
             hash: info.hash,

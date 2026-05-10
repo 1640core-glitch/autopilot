@@ -125,9 +125,13 @@ async function finalizeZip(): Promise<void> {
   }
 
   setUiState('zipping');
-  statusEl.textContent = 'ZIP作成中...';
+  statusEl.textContent = 'ZIP作成中... 0%';
 
-  var content = await zip.generateAsync({ type: 'blob' });
+  var content = await zip.generateAsync({ type: 'blob' }, function (metadata) {
+    var pct = Math.round(metadata.percent);
+    progressBarFill.style.width = pct + '%';
+    statusEl.textContent = 'ZIP作成中... ' + pct + '%';
+  });
   downloadBlob(content, 'images.zip');
 
   statusEl.textContent = addedCount + '個の画像をZIPで書き出し完了';
@@ -182,8 +186,7 @@ window.addEventListener('message', function (event: MessageEvent) {
       resetZipState();
       break;
     case 'progress':
-      statusEl.textContent = msg.message;
-      updateProgress();
+      // 進捗表示は image-data / image-skip 受信時に UI 側で生成するため未使用
       break;
     case 'error':
       statusEl.textContent = msg.message;
@@ -196,21 +199,25 @@ window.addEventListener('message', function (event: MessageEvent) {
       zip = new JSZip();
       imageReceived = 0;
       imageTotal = msg.total;
-      if (imageTotal === 0) {
-        statusEl.textContent = '画像が見つかりませんでした';
-        statusEl.style.color = '#ff8080';
-        setUiState('idle');
-        progressBar.style.display = 'none';
-      }
+      // total=0 の通知は finalizeZip の addedCount===0 経路に集約（U3）
       break;
     case 'image-data':
       addImageToZip(msg.data, msg.hash, msg.nodeName, msg.frameName);
       imageReceived++;
+      statusEl.textContent =
+        '画像取得中... (' + imageReceived + '/' + imageTotal + ') ' + (msg.nodeName || '');
       updateProgress();
       break;
     case 'image-skip':
       imageReceived++;
-      statusEl.textContent = '画像取得スキップ: ' + (msg.nodeName || '') + ' (hash不明)';
+      statusEl.textContent =
+        '画像取得スキップ (' +
+        imageReceived +
+        '/' +
+        imageTotal +
+        '): ' +
+        (msg.nodeName || '') +
+        ' (hash不明)';
       updateProgress();
       break;
     case 'image-export-done':
