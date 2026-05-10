@@ -537,27 +537,6 @@ function strokeDashesToLineDash(strokeDashes: number[] | undefined): string | un
   return 'lgDash';
 }
 
-async function getConnectorEndpointPos(endpoint: any, frameBbox: Rect): Promise<{ x: number; y: number } | null> {
-  if (!endpoint) return null;
-  if ('position' in endpoint && endpoint.position) {
-    return { x: endpoint.position.x - frameBbox.x, y: endpoint.position.y - frameBbox.y };
-  }
-  if ('endpointNodeId' in endpoint) {
-    const target = await figma.getNodeByIdAsync(endpoint.endpointNodeId) as SceneNode | null;
-    if (!target || !target.absoluteBoundingBox) return null;
-    const tb = target.absoluteBoundingBox;
-    const mag = endpoint.magnet ?? 'AUTO';
-    let px = tb.x + tb.width / 2;
-    let py = tb.y + tb.height / 2;
-    if (mag === 'TOP') py = tb.y;
-    else if (mag === 'BOTTOM') py = tb.y + tb.height;
-    else if (mag === 'LEFT') px = tb.x;
-    else if (mag === 'RIGHT') px = tb.x + tb.width;
-    return { x: px - frameBbox.x, y: py - frameBbox.y };
-  }
-  return null;
-}
-
 function estimateTextWidthFromSegments(segments: TextSegment[]): number {
   // Build per-character font size map from segments
   const charFontSizes: { ch: string; fontSize: number; bold: boolean }[] = [];
@@ -961,44 +940,6 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       opacity,
       beginArrowType,
       endArrowType,
-      flipH,
-      flipV,
-      lineDash,
-      shadow: getDropShadow(node),
-    });
-    return;
-  }
-
-  // CONNECTOR node -> native PPTX line with connector arrow caps
-  if (node.type === 'CONNECTOR') {
-    const connNode = node as any;
-    const strokeInfo = getFirstSolidStroke(connNode);
-    const startCap: string = connNode.connectorStartStrokeCap ?? 'NONE';
-    const endCap: string = connNode.connectorEndStrokeCap ?? 'NONE';
-
-    const startPos = await getConnectorEndpointPos(connNode.connectorStart, frameBbox);
-    const endPos = await getConnectorEndpointPos(connNode.connectorEnd, frameBbox);
-    let flipH = false;
-    let flipV = false;
-    if (startPos && endPos) {
-      flipH = startPos.x > endPos.x + 0.001;
-      flipV = startPos.y > endPos.y + 0.001;
-    } else {
-      const transform = (node as SceneNode).absoluteTransform;
-      flipH = transform[0][0] < -0.001;
-      flipV = transform[1][1] < -0.001;
-    }
-
-    const lineDash = strokeDashesToLineDash(connNode.strokeDashes);
-
-    elements.push({
-      type: 'line',
-      x, y, w, h,
-      stroke: strokeInfo ? strokeInfo.color : null,
-      strokeWidth: strokeInfo ? strokeInfo.width : 1,
-      opacity,
-      beginArrowType: figmaCapToArrowType(startCap),
-      endArrowType: figmaCapToArrowType(endCap),
       flipH,
       flipV,
       lineDash,
