@@ -117,6 +117,9 @@ interface ImageEntry {
   frameName: string;
 }
 
+// convertImage 並列度上限。Canvas decode/encode の同時実行数を 3〜5 の範囲で 4 に固定。
+var CONVERT_CONCURRENCY = 4;
+
 var imageQueue: ImageEntry[] = [];
 var imageTotal = 0;
 var currentFormat: 'original' | 'png' | 'jpg' = 'original';
@@ -303,43 +306,76 @@ async function processImageExport(): Promise<void> {
   setStatus('画像を変換中...', '#aaaaaa');
   setPhase('convert', 0, imageQueue.length);
 
-  for (var i = 0; i < imageQueue.length; i++) {
-    if (cancelRequested) {
-      setStatus('キャンセルされました', '#ff8080');
-      resetUiToReady();
-      imageQueue = [];
-      scheduleStatusClear(5000);
-      return;
-    }
-    var entry = imageQueue[i];
-    var rawData = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
-
-    var converted = await convertImage(rawData, currentFormat, currentQuality);
-
-    var ext: string;
-    if (currentFormat === 'original') {
-      ext = detectExtension(rawData);
-    } else if (currentFormat === 'png') {
-      ext = '.png';
-    } else {
-      ext = '.jpg';
-    }
-
-    var folder = sanitizeFolderName(entry.frameName);
-    if (!(folder in folderIndex)) {
-      folderOrder.push(folder);
-      folderIndex[folder] = folderOrder.length;
-      folderImageCount[folder] = 0;
-    }
-    folderImageCount[folder]++;
-    addedCount++;
-
-    var imgNum = String(folderImageCount[folder]).padStart(totalDigits, '0');
-    var filePath = folder + '/' + folder + '-image_' + imgNum + ext;
-
-    zip.file(filePath, converted);
-    setPhase('convert', i + 1, imageQueue.length);
+  // ファイルパス（フォルダ採番）はキュー順で確定的に決める必要があるため、
+  // 先にメタデータを順次計算し、その後 convert を並列化する。
+  interface ConvertTask {
+    rawData: Uint8Array;
+    filePath: string;
   }
+  var tasks: ConvertTask[] = [];
+  for (var mi = 0; mi < imageQueue.length; mi++) {
+    var qEntry = imageQueue[mi];
+    var qRaw = qEntry.data instanceof Uint8Array ? qEntry.data : new Uint8Array(qEntry.data);
+
+    var qExt: string;
+    if (currentFormat === 'original') {
+      qExt = detectExtension(qRaw);
+    } else if (currentFormat === 'png') {
+      qExt = '.png';
+    } else {
+      qExt = '.jpg';
+    }
+
+    var qFolder = sanitizeFolderName(qEntry.frameName);
+    if (!(qFolder in folderIndex)) {
+      folderOrder.push(qFolder);
+      folderIndex[qFolder] = folderOrder.length;
+      folderImageCount[qFolder] = 0;
+    }
+    folderImageCount[qFolder]++;
+    var qNum = String(folderImageCount[qFolder]).padStart(totalDigits, '0');
+    tasks.push({ rawData: qRaw, filePath: qFolder + '/' + qFolder + '-image_' + qNum + qExt });
+  }
+
+  var nextConvertIdx = 0;
+  var convertedCount = 0;
+  var convertError: any = null;
+
+  async function convertWorker(): Promise<void> {
+    while (true) {
+      if (cancelRequested || convertError) return;
+      var idx = nextConvertIdx++;
+      if (idx >= tasks.length) return;
+      var t = tasks[idx];
+      try {
+        var out = await convertImage(t.rawData, currentFormat, currentQuality);
+        zip.file(t.filePath, out);
+        convertedCount++;
+        setPhase('convert', convertedCount, tasks.length);
+      } catch (e) {
+        convertError = e;
+        return;
+      }
+    }
+  }
+
+  var convertPool: Promise<void>[] = [];
+  var convertPoolSize = Math.min(CONVERT_CONCURRENCY, tasks.length);
+  for (var cw = 0; cw < convertPoolSize; cw++) convertPool.push(convertWorker());
+  await Promise.all(convertPool);
+
+  if (cancelRequested) {
+    setStatus('キャンセルされました', '#ff8080');
+    resetUiToReady();
+    imageQueue = [];
+    scheduleStatusClear(5000);
+    return;
+  }
+  if (convertError) {
+    throw convertError;
+  }
+
+  addedCount = convertedCount;
 
   if (cancelRequested) {
     setStatus('キャンセルされました', '#ff8080');

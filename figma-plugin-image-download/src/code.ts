@@ -39,6 +39,9 @@ interface ImageInfo {
   frameName: string;
 }
 
+// getBytesAsync 並列度上限。Figma plugin host の負荷を考慮し 3〜5 の範囲で 4 に固定。
+var FETCH_CONCURRENCY = 4;
+
 var cancelRequested = false;
 
 function collectImageFills(node: SceneNode, frameName: string, result: ImageInfo[]): void {
@@ -139,6 +142,50 @@ figma.ui.onmessage = async function (msg: any) {
       total: sendable.length,
     });
 
+    // 既知 hash 早期スキップ: 同一 hash に対する getBytesAsync を 1 回に集約する。
+    // COMPONENT_SET 等の走査で複数 ImageFill が同一 hash を共有するケースで getBytesAsync 自体を回避する。
+    var hashImage: Record<string, Image> = {};
+    var uniqueHashes: string[] = [];
+    for (var si = 0; si < sendable.length; si++) {
+      var sh = sendable[si].info.hash;
+      if (!(sh in hashImage)) {
+        hashImage[sh] = sendable[si].image;
+        uniqueHashes.push(sh);
+      }
+    }
+
+    var hashBytes: Record<string, Uint8Array> = {};
+    var nextFetchIdx = 0;
+    var fetchError: any = null;
+
+    async function fetchWorker(): Promise<void> {
+      while (true) {
+        if (cancelRequested || fetchError) return;
+        var idx = nextFetchIdx++;
+        if (idx >= uniqueHashes.length) return;
+        var h = uniqueHashes[idx];
+        try {
+          hashBytes[h] = await hashImage[h].getBytesAsync();
+        } catch (e) {
+          fetchError = e;
+          return;
+        }
+      }
+    }
+
+    var fetchPool: Promise<void>[] = [];
+    var poolSize = Math.min(FETCH_CONCURRENCY, uniqueHashes.length);
+    for (var w = 0; w < poolSize; w++) fetchPool.push(fetchWorker());
+    await Promise.all(fetchPool);
+
+    if (cancelRequested) {
+      figma.ui.postMessage({ type: 'cancelled' });
+      return;
+    }
+    if (fetchError) {
+      throw fetchError;
+    }
+
     for (var ii = 0; ii < sendable.length; ii++) {
       if (cancelRequested) {
         figma.ui.postMessage({ type: 'cancelled' });
@@ -153,14 +200,9 @@ figma.ui.onmessage = async function (msg: any) {
         nodeName: info.nodeName,
       });
 
-      var bytes = await sendable[ii].image.getBytesAsync();
-      if (cancelRequested) {
-        figma.ui.postMessage({ type: 'cancelled' });
-        return;
-      }
       figma.ui.postMessage({
         type: 'image-data',
-        data: bytes,
+        data: hashBytes[info.hash],
         hash: info.hash,
         nodeName: info.nodeName,
         frameName: info.frameName,
