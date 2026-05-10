@@ -1,6 +1,7 @@
 // code.ts — Figma sandbox: 選択フレーム内の画像fillを収集してUIに送信
 
 import { PluginMessage, UIMessage } from './messages';
+import { sanitizeFileName } from './sanitize';
 
 function postUI(msg: UIMessage): void {
   figma.ui.postMessage(msg);
@@ -142,15 +143,15 @@ figma.ui.onmessage = async function (msg: PluginMessage) {
           type: 'image-data',
           data: bytes,
           hash: info.hash,
-          nodeName: info.nodeName,
-          frameName: info.frameName,
+          nodeName: sanitizeFileName(info.nodeName),
+          frameName: sanitizeFileName(info.frameName),
         });
       } else {
         postUI({
           type: 'image-skip',
           hash: info.hash,
-          nodeName: info.nodeName,
-          frameName: info.frameName,
+          nodeName: sanitizeFileName(info.nodeName),
+          frameName: sanitizeFileName(info.frameName),
         });
       }
     }

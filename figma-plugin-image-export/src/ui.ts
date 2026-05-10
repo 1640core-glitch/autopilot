@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { PluginMessage, UIMessage } from './messages';
+import { sanitizeFileName } from './sanitize';
 
 function requireEl<T extends HTMLElement>(id: string): T {
   var el = document.getElementById(id);
@@ -105,8 +106,8 @@ async function processImageExport(): Promise<void> {
       ext = '.jpg';
     }
 
-    var folder = entry.frameName.replace(/[\\/:*?"<>|]/g, '_');
-    var safeName = entry.nodeName.replace(/[\\/:*?"<>|]/g, '_');
+    var folder = sanitizeFileName(entry.frameName);
+    var safeName = sanitizeFileName(entry.nodeName);
     var basePath = folder + '/' + safeName;
     var filePath = basePath + ext;
 
