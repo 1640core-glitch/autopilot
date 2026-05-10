@@ -81,7 +81,7 @@ exportBtn.addEventListener('click', function () {
   progressBar.style.display = 'block';
   progressBarFill.style.width = '0%';
   phaseLabelEl.textContent = '';
-  imageQueue = [];
+  resetExportState();
   imageTotal = 0;
   currentFormat = getSelectedFormat();
   currentQuality = parseFloat(qualityInput.value);
@@ -110,21 +110,41 @@ function downloadBlob(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-interface ImageEntry {
-  data: Uint8Array;
-  hash: string;
-  nodeName: string;
-  frameName: string;
-}
-
 // convertImage 並列度上限。Canvas decode/encode の同時実行数を 3〜5 の範囲で 4 に固定。
 var CONVERT_CONCURRENCY = 4;
 
-var imageQueue: ImageEntry[] = [];
 var imageTotal = 0;
 var currentFormat: 'original' | 'png' | 'jpg' = 'original';
 var currentQuality = 0.8;
 var currentDedup = true;
+
+// ストリーム処理状態。image-data 受信ごとに dedup→assignFolderName→buildFileName→
+// convertImage→addToZip を即時実行し、image-export-done で finalize する。
+var zip: JSZip | null = null;
+var seenHashes: Set<string> = new Set();
+var folderIndex: Record<string, number> = {};
+var folderImageCount: Record<string, number> = {};
+var folderOrder: string[] = [];
+var totalDigits = 1;
+var convertedCount = 0;
+var convertError: any = null;
+var convertPromises: Promise<void>[] = [];
+var semaphoreSlots = CONVERT_CONCURRENCY;
+var semaphoreWaiters: Array<() => void> = [];
+
+function resetExportState(): void {
+  zip = new JSZip();
+  seenHashes = new Set();
+  folderIndex = {};
+  folderImageCount = {};
+  folderOrder = [];
+  totalDigits = 1;
+  convertedCount = 0;
+  convertError = null;
+  convertPromises = [];
+  semaphoreSlots = CONVERT_CONCURRENCY;
+  semaphoreWaiters = [];
+}
 
 function detectExtension(data: Uint8Array): string {
   if (
@@ -288,86 +308,106 @@ async function convertImage(
   });
 }
 
-async function processImageExport(): Promise<void> {
-  if (imageQueue.length === 0) {
+// dedup: 既送信ハッシュは重複扱いでスキップ。dedup 責務は code.ts 側 (#15) に統一されており、
+// ui.ts ではフェイルセーフとして同一ハッシュの再投入を防ぐ。
+function dedup(hash: string): boolean {
+  if (!hash) return true;
+  if (seenHashes.has(hash)) return false;
+  seenHashes.add(hash);
+  return true;
+}
+
+function assignFolderName(frameName: string): string {
+  var folder = sanitizeFolderName(frameName);
+  if (!(folder in folderIndex)) {
+    folderOrder.push(folder);
+    folderIndex[folder] = folderOrder.length;
+    folderImageCount[folder] = 0;
+  }
+  folderImageCount[folder]++;
+  return folder;
+}
+
+function buildFileName(folder: string, raw: Uint8Array): string {
+  var ext: string;
+  if (currentFormat === 'original') {
+    ext = detectExtension(raw);
+  } else if (currentFormat === 'png') {
+    ext = '.png';
+  } else {
+    ext = '.jpg';
+  }
+  var num = String(folderImageCount[folder]).padStart(totalDigits, '0');
+  return folder + '/' + folder + '-image_' + num + ext;
+}
+
+function addToZip(filePath: string, data: Uint8Array): void {
+  if (zip) zip.file(filePath, data);
+}
+
+async function acquireSlot(): Promise<void> {
+  if (semaphoreSlots > 0) {
+    semaphoreSlots--;
+    return;
+  }
+  await new Promise<void>(function (resolve) {
+    semaphoreWaiters.push(resolve);
+  });
+}
+
+function releaseSlot(): void {
+  var w = semaphoreWaiters.shift();
+  if (w) {
+    w();
+  } else {
+    semaphoreSlots++;
+  }
+}
+
+function scheduleConvert(raw: Uint8Array, filePath: string): void {
+  var p = (async function () {
+    await acquireSlot();
+    try {
+      if (cancelRequested || convertError) return;
+      var out = await convertImage(raw, currentFormat, currentQuality);
+      if (cancelRequested || convertError) return;
+      addToZip(filePath, out);
+      convertedCount++;
+      setPhase('convert', convertedCount, imageTotal);
+    } catch (e) {
+      convertError = e;
+    } finally {
+      releaseSlot();
+    }
+  })();
+  convertPromises.push(p);
+}
+
+function handleImageData(msg: any): void {
+  if (cancelRequested || convertError) return;
+  if (!dedup(msg.hash)) return;
+  var raw: Uint8Array =
+    msg.data instanceof Uint8Array ? msg.data : new Uint8Array(msg.data);
+  var folder = assignFolderName(msg.frameName);
+  var filePath = buildFileName(folder, raw);
+  scheduleConvert(raw, filePath);
+}
+
+async function finalize(): Promise<void> {
+  if (imageTotal === 0 && convertPromises.length === 0) {
     setStatus('画像が見つかりませんでした', '#ff8080');
     resetUiToReady();
     return;
   }
 
-  var zip = new JSZip();
-
-  var addedCount = 0;
-  var folderIndex: Record<string, number> = {};
-  var folderImageCount: Record<string, number> = {};
-  var folderOrder: string[] = [];
-  var totalDigits = String(imageQueue.length).length;
-
   setStatus('画像を変換中...', '#aaaaaa');
-  setPhase('convert', 0, imageQueue.length);
+  setPhase('convert', convertedCount, imageTotal);
 
-  // ファイルパス（フォルダ採番）はキュー順で確定的に決める必要があるため、
-  // 先にメタデータを順次計算し、その後 convert を並列化する。
-  interface ConvertTask {
-    rawData: Uint8Array;
-    filePath: string;
-  }
-  var tasks: ConvertTask[] = [];
-  for (var mi = 0; mi < imageQueue.length; mi++) {
-    var qEntry = imageQueue[mi];
-    var qRaw = qEntry.data instanceof Uint8Array ? qEntry.data : new Uint8Array(qEntry.data);
-
-    var qExt: string;
-    if (currentFormat === 'original') {
-      qExt = detectExtension(qRaw);
-    } else if (currentFormat === 'png') {
-      qExt = '.png';
-    } else {
-      qExt = '.jpg';
-    }
-
-    var qFolder = sanitizeFolderName(qEntry.frameName);
-    if (!(qFolder in folderIndex)) {
-      folderOrder.push(qFolder);
-      folderIndex[qFolder] = folderOrder.length;
-      folderImageCount[qFolder] = 0;
-    }
-    folderImageCount[qFolder]++;
-    var qNum = String(folderImageCount[qFolder]).padStart(totalDigits, '0');
-    tasks.push({ rawData: qRaw, filePath: qFolder + '/' + qFolder + '-image_' + qNum + qExt });
-  }
-
-  var nextConvertIdx = 0;
-  var convertedCount = 0;
-  var convertError: any = null;
-
-  async function convertWorker(): Promise<void> {
-    while (true) {
-      if (cancelRequested || convertError) return;
-      var idx = nextConvertIdx++;
-      if (idx >= tasks.length) return;
-      var t = tasks[idx];
-      try {
-        var out = await convertImage(t.rawData, currentFormat, currentQuality);
-        zip.file(t.filePath, out);
-        convertedCount++;
-        setPhase('convert', convertedCount, tasks.length);
-      } catch (e) {
-        convertError = e;
-        return;
-      }
-    }
-  }
-
-  var convertPool: Promise<void>[] = [];
-  var convertPoolSize = Math.min(CONVERT_CONCURRENCY, tasks.length);
-  for (var cw = 0; cw < convertPoolSize; cw++) convertPool.push(convertWorker());
-  await Promise.all(convertPool);
+  await Promise.all(convertPromises);
 
   if (cancelRequested) {
     setStatus('キャンセルされました', '#ff8080');
     resetUiToReady();
-    imageQueue = [];
     scheduleStatusClear(5000);
     return;
   }
@@ -375,27 +415,15 @@ async function processImageExport(): Promise<void> {
     throw convertError;
   }
 
-  addedCount = convertedCount;
-
-  if (cancelRequested) {
-    setStatus('キャンセルされました', '#ff8080');
-    resetUiToReady();
-    imageQueue = [];
-    scheduleStatusClear(5000);
-    return;
-  }
-
   setStatus('ZIPを圧縮中...', '#aaaaaa');
   setPhase('zip', 0, 100);
-  var content = await zip.generateAsync({ type: 'blob' }, function (metadata) {
+  var content = await zip!.generateAsync({ type: 'blob' }, function (metadata) {
     setPhase('zip', Math.round(metadata.percent), 100);
   });
   downloadBlob(content, 'images.zip');
 
-  setStatus(addedCount + '個の画像をZIPで書き出し完了', '#80ff80');
+  setStatus(convertedCount + '個の画像をZIPで書き出し完了', '#80ff80');
   resetUiToReady();
-  imageQueue = [];
-
   scheduleStatusClear(5000);
 }
 
@@ -435,7 +463,7 @@ window.addEventListener('message', function (event: MessageEvent) {
     case 'cancelled':
       setStatus('キャンセルされました', '#ff8080');
       resetUiToReady();
-      imageQueue = [];
+      resetExportState();
       imageTotal = 0;
       scheduleStatusClear(5000);
       break;
@@ -444,26 +472,22 @@ window.addEventListener('message', function (event: MessageEvent) {
       resetUiToReady();
       break;
     case 'image-export-start':
-      imageQueue = [];
+      resetExportState();
       imageTotal = msg.total as number;
+      totalDigits = String(Math.max(imageTotal, 1)).length;
       if (imageTotal === 0) {
         setStatus('画像が見つかりませんでした', '#ff8080');
         resetUiToReady();
       }
       break;
     case 'image-data':
-      imageQueue.push({
-        data: msg.data instanceof Uint8Array ? msg.data : new Uint8Array(msg.data),
-        hash: msg.hash,
-        nodeName: msg.nodeName,
-        frameName: msg.frameName,
-      });
+      handleImageData(msg);
       break;
     case 'image-export-done':
-      processImageExport().catch(function (err) {
+      finalize().catch(function (err) {
         setStatus(err instanceof Error ? err.message : String(err), '#ff8080');
         resetUiToReady();
-        imageQueue = [];
+        resetExportState();
       });
       break;
   }
