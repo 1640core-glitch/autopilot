@@ -39,7 +39,10 @@ interface ImageInfo {
   frameName: string;
 }
 
+var cancelRequested = false;
+
 function collectImageFills(node: SceneNode, frameName: string, result: ImageInfo[]): void {
+  if (cancelRequested) return;
   if (!node.visible) return;
 
   if ('fills' in node) {
@@ -69,8 +72,13 @@ function collectImageFills(node: SceneNode, frameName: string, result: ImageInfo
 }
 
 figma.ui.onmessage = async function (msg: any) {
+  if (msg.type === 'cancel') {
+    cancelRequested = true;
+    return;
+  }
   if (msg.type !== 'export-images') return;
 
+  cancelRequested = false;
   var frames = getSelectedFrames();
   if (frames.length === 0) {
     figma.ui.postMessage({ type: 'error', message: 'レイヤーを選択してください' });
@@ -80,9 +88,24 @@ figma.ui.onmessage = async function (msg: any) {
   var dedup = msg.dedup !== false;
 
   try {
+    figma.ui.postMessage({ type: 'phase', phase: 'collect', current: 0, total: frames.length });
     var allImages: ImageInfo[] = [];
     for (var fi = 0; fi < frames.length; fi++) {
+      if (cancelRequested) {
+        figma.ui.postMessage({ type: 'cancelled' });
+        return;
+      }
       collectImageFills(frames[fi], frames[fi].name, allImages);
+      figma.ui.postMessage({
+        type: 'phase',
+        phase: 'collect',
+        current: fi + 1,
+        total: frames.length,
+      });
+    }
+    if (cancelRequested) {
+      figma.ui.postMessage({ type: 'cancelled' });
+      return;
     }
 
     var uniqueImages: ImageInfo[];
@@ -117,13 +140,24 @@ figma.ui.onmessage = async function (msg: any) {
     });
 
     for (var ii = 0; ii < sendable.length; ii++) {
+      if (cancelRequested) {
+        figma.ui.postMessage({ type: 'cancelled' });
+        return;
+      }
       var info = sendable[ii].info;
       figma.ui.postMessage({
-        type: 'progress',
-        message: '画像取得中... (' + (ii + 1) + '/' + sendable.length + ') ' + info.nodeName,
+        type: 'phase',
+        phase: 'collect',
+        current: ii + 1,
+        total: sendable.length,
+        nodeName: info.nodeName,
       });
 
       var bytes = await sendable[ii].image.getBytesAsync();
+      if (cancelRequested) {
+        figma.ui.postMessage({ type: 'cancelled' });
+        return;
+      }
       figma.ui.postMessage({
         type: 'image-data',
         data: bytes,

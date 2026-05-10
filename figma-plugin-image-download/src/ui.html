@@ -95,6 +95,27 @@
       text-align: right;
     }
 
+    .option-row {
+      margin-bottom: 14px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      color: #aaaaaa;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      accent-color: #0d99ff;
+      cursor: pointer;
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
     #export-btn {
       width: 100%;
       padding: 10px 0;
@@ -112,6 +133,31 @@
     #export-btn:hover:not(:disabled) { background: #1aa3ff; }
     #export-btn:active:not(:disabled) { background: #0a85e0; }
     #export-btn:disabled { opacity: 0.5; cursor: default; }
+
+    #cancel-btn {
+      width: 100%;
+      padding: 10px 0;
+      background: #555555;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-family: Inter, system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      transition: background 0.15s;
+    }
+    #cancel-btn:hover:not(:disabled) { background: #6a6a6a; }
+    #cancel-btn:active:not(:disabled) { background: #444444; }
+    #cancel-btn:disabled { opacity: 0.5; cursor: default; }
+
+    #phase-label {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #888888;
+      min-height: 14px;
+    }
 
     #status {
       margin-top: 10px;
@@ -169,8 +215,17 @@
     </div>
   </div>
 
+  <div class="option-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="dedup-checkbox" checked />
+      <span>重複排除（同じ画像を1つにまとめる）</span>
+    </label>
+  </div>
+
   <button id="export-btn" disabled>画像をダウンロード</button>
+  <button id="cancel-btn">キャンセル</button>
   <div id="progress-bar"><div id="progress-bar-fill"></div></div>
+  <div id="phase-label"></div>
   <div id="status"></div>
 </body>
 </html>
