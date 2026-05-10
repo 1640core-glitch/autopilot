@@ -1,5 +1,11 @@
 // code.ts — Figma sandbox: 選択フレーム内の画像fillを収集してUIに送信
 
+import { PluginMessage, UIMessage } from './messages';
+
+function postUI(msg: UIMessage): void {
+  figma.ui.postMessage(msg);
+}
+
 figma.showUI(__html__, { width: 320, height: 300, title: 'Image Exporter' });
 
 function getSelectedFrames(): FrameNode[] {
@@ -18,9 +24,9 @@ function sendSelectionInfo(): void {
   if (frames.length > 0) {
     var names: string[] = [];
     for (var i = 0; i < frames.length; i++) names.push(frames[i].name);
-    figma.ui.postMessage({ type: 'selection', count: frames.length, names: names });
+    postUI({ type: 'selection', count: frames.length, names: names });
   } else {
-    figma.ui.postMessage({ type: 'no-selection' });
+    postUI({ type: 'no-selection' });
   }
 }
 
@@ -66,17 +72,23 @@ function collectImageFills(node: SceneNode, frameName: string, result: ImageInfo
   }
 }
 
-figma.ui.onmessage = async function (msg: any) {
-  if (msg.type === 'cancel-export') {
-    cancelRequested = true;
-    return;
+figma.ui.onmessage = async function (msg: PluginMessage) {
+  switch (msg.type) {
+    case 'cancel-export':
+      cancelRequested = true;
+      return;
+    case 'export-images':
+      break;
+    default: {
+      const _exhaustive: never = msg;
+      return _exhaustive;
+    }
   }
-  if (msg.type !== 'export-images') return;
 
   cancelRequested = false;
   var frames = getSelectedFrames();
   if (frames.length === 0) {
-    figma.ui.postMessage({ type: 'error', message: 'フレームを選択してください' });
+    postUI({ type: 'error', message: 'フレームを選択してください' });
     return;
   }
 
@@ -85,7 +97,7 @@ figma.ui.onmessage = async function (msg: any) {
     var allImages: ImageInfo[] = [];
     for (var fi = 0; fi < frames.length; fi++) {
       if (cancelRequested) {
-        figma.ui.postMessage({ type: 'export-cancelled', message: 'キャンセルしました' });
+        postUI({ type: 'export-cancelled', message: 'キャンセルしました' });
         return;
       }
       collectImageFills(frames[fi], frames[fi].name, allImages);
@@ -102,7 +114,7 @@ figma.ui.onmessage = async function (msg: any) {
       }
     }
 
-    figma.ui.postMessage({
+    postUI({
       type: 'image-export-start',
       total: uniqueImages.length,
     });
@@ -110,11 +122,11 @@ figma.ui.onmessage = async function (msg: any) {
     // 各画像のバイトデータを取得して送信
     for (var ii = 0; ii < uniqueImages.length; ii++) {
       if (cancelRequested) {
-        figma.ui.postMessage({ type: 'export-cancelled', message: 'キャンセルしました' });
+        postUI({ type: 'export-cancelled', message: 'キャンセルしました' });
         return;
       }
       var info = uniqueImages[ii];
-      figma.ui.postMessage({
+      postUI({
         type: 'progress',
         message: '画像取得中... (' + (ii + 1) + '/' + uniqueImages.length + ') ' + info.nodeName,
       });
@@ -122,11 +134,11 @@ figma.ui.onmessage = async function (msg: any) {
       var image = figma.getImageByHash(info.hash);
       if (image) {
         if (cancelRequested) {
-          figma.ui.postMessage({ type: 'export-cancelled', message: 'キャンセルしました' });
+          postUI({ type: 'export-cancelled', message: 'キャンセルしました' });
           return;
         }
         var bytes = await image.getBytesAsync();
-        figma.ui.postMessage({
+        postUI({
           type: 'image-data',
           data: bytes,
           hash: info.hash,
@@ -134,7 +146,7 @@ figma.ui.onmessage = async function (msg: any) {
           frameName: info.frameName,
         });
       } else {
-        figma.ui.postMessage({
+        postUI({
           type: 'image-skip',
           hash: info.hash,
           nodeName: info.nodeName,
@@ -143,9 +155,9 @@ figma.ui.onmessage = async function (msg: any) {
       }
     }
 
-    figma.ui.postMessage({ type: 'image-export-done' });
+    postUI({ type: 'image-export-done' });
   } catch (error) {
     var errMsg = error instanceof Error ? error.message : String(error);
-    figma.ui.postMessage({ type: 'error', message: errMsg });
+    postUI({ type: 'error', message: errMsg });
   }
 };

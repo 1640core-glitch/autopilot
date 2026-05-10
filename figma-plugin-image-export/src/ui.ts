@@ -1,11 +1,22 @@
 import JSZip from 'jszip';
+import { PluginMessage, UIMessage } from './messages';
 
-var exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
-var cancelBtn = document.getElementById('cancel-btn') as HTMLButtonElement;
-var statusEl = document.getElementById('status') as HTMLElement;
-var selectionInfoEl = document.getElementById('selection-info') as HTMLElement;
-var progressBar = document.getElementById('progress-bar') as HTMLElement;
-var progressBarFill = document.getElementById('progress-bar-fill') as HTMLElement;
+function requireEl<T extends HTMLElement>(id: string): T {
+  var el = document.getElementById(id);
+  if (!el) throw new Error('Required element not found: #' + id);
+  return el as T;
+}
+
+var exportBtn = requireEl<HTMLButtonElement>('export-btn');
+var cancelBtn = requireEl<HTMLButtonElement>('cancel-btn');
+var statusEl = requireEl<HTMLElement>('status');
+var selectionInfoEl = requireEl<HTMLElement>('selection-info');
+var progressBar = requireEl<HTMLElement>('progress-bar');
+var progressBarFill = requireEl<HTMLElement>('progress-bar-fill');
+
+function postPlugin(msg: PluginMessage): void {
+  parent.postMessage({ pluginMessage: msg }, '*');
+}
 
 type UiState = 'idle' | 'exporting' | 'zipping';
 var uiState: UiState = 'idle';
@@ -25,7 +36,7 @@ cancelBtn.addEventListener('click', function () {
   if (uiState === 'idle') return;
   cancelBtn.disabled = true;
   statusEl.textContent = 'キャンセル中...';
-  parent.postMessage({ pluginMessage: { type: 'cancel-export' } }, '*');
+  postPlugin({ type: 'cancel-export' });
 });
 
 exportBtn.addEventListener('click', function () {
@@ -37,10 +48,7 @@ exportBtn.addEventListener('click', function () {
   imageQueue = [];
   imageTotal = 0;
   imageReceived = 0;
-  parent.postMessage(
-    { pluginMessage: { type: 'export-images' } },
-    '*'
-  );
+  postPlugin({ type: 'export-images' });
 });
 
 function downloadBlob(blob: Blob, fileName: string): void {
@@ -137,17 +145,15 @@ function updateProgress(): void {
 }
 
 window.addEventListener('message', function (event: MessageEvent) {
-  var msg = event.data.pluginMessage;
+  var msg = event.data.pluginMessage as UIMessage | undefined;
   if (!msg) return;
 
   switch (msg.type) {
     case 'selection': {
-      var count = msg.count as number;
-      var names = msg.names as string[];
-      if (count === 1) {
-        selectionInfoEl.textContent = names[0];
+      if (msg.count === 1) {
+        selectionInfoEl.textContent = msg.names[0];
       } else {
-        selectionInfoEl.textContent = count + '個のフレームを選択中';
+        selectionInfoEl.textContent = msg.count + '個のフレームを選択中';
       }
       selectionInfoEl.style.color = '#ffffff';
       // exporting/zipping 中は disabled を変更しない
@@ -183,7 +189,7 @@ window.addEventListener('message', function (event: MessageEvent) {
     case 'image-export-start':
       imageQueue = [];
       imageReceived = 0;
-      imageTotal = msg.total as number;
+      imageTotal = msg.total;
       if (imageTotal === 0) {
         statusEl.textContent = '画像が見つかりませんでした';
         statusEl.style.color = '#ff8080';
@@ -216,5 +222,9 @@ window.addEventListener('message', function (event: MessageEvent) {
         imageQueue = [];
       });
       break;
+    default: {
+      const _exhaustive: never = msg;
+      return _exhaustive;
+    }
   }
 });
