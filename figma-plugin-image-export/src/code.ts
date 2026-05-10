@@ -9,11 +9,24 @@ function postUI(msg: UIMessage): void {
 
 figma.showUI(__html__, { width: 320, height: 300, title: 'Image Exporter' });
 
-function getSelectedFrames(): FrameNode[] {
-  const frames: FrameNode[] = [];
+type TargetNode = SceneNode & ChildrenMixin;
+
+function isTargetNode(n: SceneNode): n is TargetNode {
+  return (
+    n.type === 'FRAME' ||
+    n.type === 'COMPONENT' ||
+    n.type === 'INSTANCE' ||
+    n.type === 'COMPONENT_SET' ||
+    n.type === 'SECTION' ||
+    n.type === 'GROUP'
+  );
+}
+
+function getSelectedFrames(): TargetNode[] {
+  const frames: TargetNode[] = [];
   for (const n of figma.currentPage.selection) {
-    if (n.type === 'FRAME' || n.type === 'COMPONENT') {
-      frames.push(n as FrameNode);
+    if (isTargetNode(n)) {
+      frames.push(n);
     }
   }
   return frames;
