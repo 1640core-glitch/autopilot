@@ -234,7 +234,7 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
   return masterInfo;
 }
 
-figma.showUI(__html__, { width: 360, height: 480, title: 'Export to Google Slides' });
+figma.showUI(__html__, { width: 360, height: 480, title: 'Export to PowerPoint' });
 
 // Yield to event loop to prevent sandbox timeout on heavy processing
 function yieldToMain(): Promise<void> {

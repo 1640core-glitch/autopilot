@@ -1,18 +1,9 @@
 {
-  "name": "Export to Google Slides",
+  "name": "Export to PowerPoint",
   "id": "figma-gslides-export",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",
   "editorType": ["figma"],
-  "networkAccess": {
-    "allowedDomains": [
-      "https://accounts.google.com",
-      "https://oauth2.googleapis.com",
-      "https://slides.googleapis.com",
-      "https://www.googleapis.com",
-      "https://drive.googleapis.com"
-    ]
-  },
   "documentAccess": "dynamic-page"
 }
