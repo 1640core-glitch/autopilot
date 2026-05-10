@@ -175,133 +175,14 @@ function buildShadowOpt(shadow: ShadowInfo, scale: number): any {
 }
 
 const MASTER_TITLE = 'COMMON_MASTER';
-const POSITION_TOLERANCE = 5;
+
+interface OverrideBackground { color: RGBColor | null; image: Uint8Array | null; }
 
 interface MasterInfo {
   background: RGBColor | null;
   backgroundImage: Uint8Array | null;
   masterElements: SlideElement[];
-  slideOverrideBackground: Array<{ color: RGBColor | null; image: Uint8Array | null } | null>;
-}
-
-function elementsMatch(a: SlideElement, b: SlideElement): boolean {
-  if (a.type !== b.type) return false;
-  if (Math.abs(a.x - b.x) > POSITION_TOLERANCE) return false;
-  if (Math.abs(a.y - b.y) > POSITION_TOLERANCE) return false;
-  if (Math.abs(a.w - b.w) > POSITION_TOLERANCE) return false;
-  if (Math.abs(a.h - b.h) > POSITION_TOLERANCE) return false;
-  if (a.type === 'text' && b.type === 'text') {
-    return a.characters === b.characters;
-  }
-  if ((a.type === 'rect' || a.type === 'ellipse') && (b.type === 'rect' || b.type === 'ellipse')) {
-    const fillMatch = (a.fill === null && b.fill === null) ||
-      (a.fill !== null && b.fill !== null && rgbToHex(a.fill) === rgbToHex(b.fill));
-    const strokeMatch = (a.stroke === null && b.stroke === null) ||
-      (a.stroke !== null && b.stroke !== null && rgbToHex(a.stroke) === rgbToHex(b.stroke));
-    return fillMatch && strokeMatch;
-  }
-  if (a.type === 'image' && b.type === 'image') {
-    return a.data.length === b.data.length;
-  }
-  if (a.type === 'line' && b.type === 'line') {
-    const strokeMatch = (a.stroke === null && b.stroke === null) ||
-      (a.stroke !== null && b.stroke !== null && rgbToHex(a.stroke) === rgbToHex(b.stroke));
-    return strokeMatch && Math.abs(a.strokeWidth - b.strokeWidth) <= 0.5;
-  }
-  return false;
-}
-
-function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
-  if (slides.length < 2) return null;
-
-  const masterInfo: MasterInfo = {
-    background: null,
-    backgroundImage: null,
-    masterElements: [],
-    slideOverrideBackground: new Array(slides.length).fill(null),
-  };
-
-  let bgResolved = false;
-
-  if (slides.every(s => s.background !== null && s.backgroundImage === null)) {
-    const firstHex = rgbToHex(slides[0].background!);
-    if (slides.every(s => rgbToHex(s.background!) === firstHex)) {
-      masterInfo.background = slides[0].background;
-      bgResolved = true;
-    }
-  }
-
-  if (!bgResolved && slides.every(s => s.backgroundImage !== null)) {
-    const firstImg = slides[0].backgroundImage!;
-    const n = firstImg.length;
-    const sampleCount = Math.min(10, n);
-    const sampleIndices = sampleCount <= 1
-      ? (n > 0 ? [0] : [])
-      : Array.from({ length: sampleCount }, (_, i) => Math.floor(i * (n - 1) / (sampleCount - 1)));
-    const allMatch = slides.every(s => {
-      const img = s.backgroundImage!;
-      return img.length === n && sampleIndices.every(idx => img[idx] === firstImg[idx]);
-    });
-    if (allMatch) {
-      masterInfo.backgroundImage = slides[0].backgroundImage;
-      bgResolved = true;
-    }
-  }
-
-  if (!bgResolved) {
-    const bgKey = (s: SlideData): string => {
-      if (s.backgroundImage) return `img:${s.backgroundImage.length}`;
-      if (s.background) return `color:${rgbToHex(s.background)}`;
-      return 'none';
-    };
-    const freq = new Map<string, number>();
-    for (const s of slides) {
-      const k = bgKey(s);
-      freq.set(k, (freq.get(k) ?? 0) + 1);
-    }
-    let majorityKey = '';
-    let majorityCount = 0;
-    for (const [k, c] of freq) {
-      if (c > majorityCount) { majorityKey = k; majorityCount = c; }
-    }
-    if (majorityCount > slides.length / 2) {
-      const majoritySlide = slides.find(s => bgKey(s) === majorityKey)!;
-      if (majoritySlide.backgroundImage) {
-        masterInfo.backgroundImage = majoritySlide.backgroundImage;
-      } else if (majoritySlide.background) {
-        masterInfo.background = majoritySlide.background;
-      }
-      for (let i = 0; i < slides.length; i++) {
-        if (bgKey(slides[i]) !== majorityKey) {
-          masterInfo.slideOverrideBackground[i] = {
-            color: slides[i].background,
-            image: slides[i].backgroundImage,
-          };
-        }
-      }
-    } else {
-      for (let i = 0; i < slides.length; i++) {
-        if (slides[i].background !== null || slides[i].backgroundImage !== null) {
-          masterInfo.slideOverrideBackground[i] = {
-            color: slides[i].background,
-            image: slides[i].backgroundImage,
-          };
-        }
-      }
-    }
-  }
-
-  for (const el of slides[0].elements) {
-    if (el.type === 'ellipse') continue;
-    if (el.type === 'text' && el.segments.length > 1) continue;
-    const presentInAll = slides.slice(1).every(s => s.elements.some(e => elementsMatch(el, e)));
-    if (presentInAll) masterInfo.masterElements.push(el);
-  }
-
-  if (masterInfo.background === null && masterInfo.backgroundImage === null && masterInfo.masterElements.length === 0) {
-    return null;
-  }
-  return masterInfo;
+  slideOverrideBackground: Array<OverrideBackground | null>;
 }
 
 function elementToMasterObject(el: SlideElement, scale: number): object | null {
@@ -373,53 +254,62 @@ function elementToMasterObject(el: SlideElement, scale: number): object | null {
   return null;
 }
 
-async function generatePptx(slides: SlideData[]): Promise<void> {
+// Streaming pptxgen state — populated on export-start, mutated per export-slide,
+// finalized on export-done. No pendingSlides accumulation.
+let streamPptx: pptxgen | null = null;
+let streamSlideW = 10;
+let streamFileName = 'slides.pptx';
+let streamProcessed = 0;
+let streamTotal = 0;
+
+function initStreamPptx(firstWidth: number, firstHeight: number, firstName: string,
+                        totalSlides: number, masterInfo: MasterInfo | null): void {
   const pptx = new pptxgen();
-
-  // Use standard 10-inch wide slide (Google Slides / PowerPoint default)
   const SLIDE_W = 10;
+  const slideH = SLIDE_W * (firstHeight / firstWidth);
+  pptx.defineLayout({ name: 'CUSTOM', width: SLIDE_W, height: slideH });
+  pptx.layout = 'CUSTOM';
 
-  if (slides.length > 0) {
-    const first = slides[0];
-    const slideH = SLIDE_W * (first.height / first.width);
-    pptx.defineLayout({ name: 'CUSTOM', width: SLIDE_W, height: slideH });
-    pptx.layout = 'CUSTOM';
-  }
-
-  const masterInfo = detectCommonMaster(slides);
-  const useMaster = masterInfo !== null;
-
-  if (useMaster && slides.length > 0) {
-    const scale = SLIDE_W / slides[0].width;
+  if (masterInfo) {
+    const scale = SLIDE_W / firstWidth;
     const masterObjects: any[] = [];
-    for (const el of masterInfo!.masterElements) {
+    for (const el of masterInfo.masterElements) {
       const obj = elementToMasterObject(el, scale);
       if (obj) masterObjects.push(obj);
     }
     const masterProps: any = { title: MASTER_TITLE };
-    if (masterInfo!.backgroundImage) {
-      masterProps.background = { data: `data:image/png;base64,${uint8ArrayToBase64(masterInfo!.backgroundImage)}` };
-    } else if (masterInfo!.background) {
-      masterProps.background = { color: rgbToHex(masterInfo!.background) };
+    if (masterInfo.backgroundImage) {
+      masterProps.background = { data: `data:image/png;base64,${uint8ArrayToBase64(masterInfo.backgroundImage)}` };
+    } else if (masterInfo.background) {
+      masterProps.background = { color: rgbToHex(masterInfo.background) };
     }
     if (masterObjects.length > 0) masterProps.objects = masterObjects;
     pptx.defineSlideMaster(masterProps);
   }
 
-  for (let slideIndex = 0; slideIndex < slides.length; slideIndex++) {
-    const slideData = slides[slideIndex];
+  streamPptx = pptx;
+  streamSlideW = SLIDE_W;
+  streamTotal = totalSlides;
+  streamProcessed = 0;
+  streamFileName = totalSlides === 1 ? firstName + '.pptx' : 'slides.pptx';
+}
+
+function renderSlideToPptx(slideData: SlideData, useMaster: boolean,
+                           overrideBackground: OverrideBackground | null): void {
+  const pptx = streamPptx!;
+  const SLIDE_W = streamSlideW;
+  {
     const scale = SLIDE_W / slideData.width; // inches per figma px
     const ptScale = scale * 72; // convert figma px to PPTX points (1 inch = 72pt)
     const slide = useMaster ? pptx.addSlide({ masterName: MASTER_TITLE }) : pptx.addSlide();
 
     // Background
     if (useMaster) {
-      const override = masterInfo!.slideOverrideBackground[slideIndex];
-      if (override !== null) {
-        if (override.image) {
-          (slide as any).background = { data: `data:image/png;base64,${uint8ArrayToBase64(override.image)}` };
-        } else if (override.color) {
-          (slide as any).background = { color: rgbToHex(override.color) };
+      if (overrideBackground !== null) {
+        if (overrideBackground.image) {
+          (slide as any).background = { data: `data:image/png;base64,${uint8ArrayToBase64(overrideBackground.image)}` };
+        } else if (overrideBackground.color) {
+          (slide as any).background = { color: rgbToHex(overrideBackground.color) };
         }
       }
     } else {
@@ -432,9 +322,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
       }
     }
 
-    const masterEls = useMaster ? masterInfo!.masterElements : [];
     for (const el of slideData.elements) {
-      if (useMaster && masterEls.some(m => elementsMatch(m, el))) continue;
       const x = el.x * scale;
       const y = el.y * scale;
       const w = Math.max(el.w * scale, 0.01);
@@ -617,13 +505,7 @@ async function generatePptx(slides: SlideData[]): Promise<void> {
       }
     }
   }
-
-  const fileName = slides.length === 1 ? slides[0].name + '.pptx' : 'slides.pptx';
-  await pptx.writeFile({ fileName });
 }
-
-// Streaming slide collection for incremental export
-let pendingSlides: SlideData[] = [];
 
 window.addEventListener('message', async (event: MessageEvent) => {
   const msg = event.data.pluginMessage;
@@ -646,42 +528,56 @@ window.addEventListener('message', async (event: MessageEvent) => {
     case 'progress':
       statusEl.textContent = msg.message;
       break;
-    case 'export-start':
-      pendingSlides = [];
+    case 'export-start': {
+      try {
+        initStreamPptx(
+          msg.firstWidth as number,
+          msg.firstHeight as number,
+          msg.firstName as string,
+          msg.totalSlides as number,
+          (msg.masterInfo as MasterInfo | null) ?? null,
+        );
+        statusEl.textContent = `処理中: 0/${msg.totalSlides}`;
+      } catch (e) {
+        statusEl.textContent = e instanceof Error ? e.message : String(e);
+        statusEl.style.color = '#ff8080';
+        streamPptx = null;
+        exportBtn.disabled = false;
+        progressBar.style.display = 'none';
+      }
       break;
+    }
     case 'export-slide': {
-      const slide = msg.slide as SlideData;
-      pendingSlides.push(slide);
-      statusEl.textContent = `受信済み: ${pendingSlides.length}/${msg.totalSlides}`;
+      if (!streamPptx) break;
+      try {
+        renderSlideToPptx(
+          msg.slide as SlideData,
+          msg.useMaster as boolean,
+          (msg.overrideBackground as OverrideBackground | null) ?? null,
+        );
+        streamProcessed++;
+        statusEl.textContent = `処理中: ${streamProcessed}/${streamTotal}`;
+      } catch (e) {
+        statusEl.textContent = e instanceof Error ? e.message : String(e);
+        statusEl.style.color = '#ff8080';
+        streamPptx = null;
+        exportBtn.disabled = false;
+        progressBar.style.display = 'none';
+      }
       break;
     }
     case 'export-done': {
-      statusEl.textContent = 'PPTX生成中...';
+      if (!streamPptx) break;
+      statusEl.textContent = 'PPTX書き出し中...';
       try {
-        await generatePptx(pendingSlides);
-        statusEl.textContent = `${pendingSlides.length}スライドをエクスポート完了`;
+        await streamPptx.writeFile({ fileName: streamFileName });
+        statusEl.textContent = `${streamProcessed}スライドをエクスポート完了`;
         statusEl.style.color = '#80ff80';
       } catch (e) {
         statusEl.textContent = e instanceof Error ? e.message : String(e);
         statusEl.style.color = '#ff8080';
       }
-      pendingSlides = [];
-      exportBtn.disabled = false;
-      progressBar.style.display = 'none';
-      break;
-    }
-    // Legacy: support old single-message export for backward compat
-    case 'export-data': {
-      const slides = msg.slides as SlideData[];
-      statusEl.textContent = 'PPTX生成中...';
-      try {
-        await generatePptx(slides);
-        statusEl.textContent = `${slides.length}スライドをエクスポート完了`;
-        statusEl.style.color = '#80ff80';
-      } catch (e) {
-        statusEl.textContent = e instanceof Error ? e.message : String(e);
-        statusEl.style.color = '#ff8080';
-      }
+      streamPptx = null;
       exportBtn.disabled = false;
       progressBar.style.display = 'none';
       break;

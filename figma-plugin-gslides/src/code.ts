@@ -84,6 +84,141 @@ interface SlideData {
   elements: SlideElement[];
 }
 
+const POSITION_TOLERANCE = 5;
+
+interface MasterInfo {
+  background: RGBColor | null;
+  backgroundImage: Uint8Array | null;
+  masterElements: SlideElement[];
+  slideOverrideBackground: Array<{ color: RGBColor | null; image: Uint8Array | null } | null>;
+}
+
+function rgbToHex(c: RGBColor): string {
+  const clamp = (v: number) => Math.min(Math.max(v, 0), 1);
+  const toHex = (v: number) => Math.round(clamp(v) * 255).toString(16).padStart(2, '0');
+  return toHex(c.r) + toHex(c.g) + toHex(c.b);
+}
+
+function elementsMatch(a: SlideElement, b: SlideElement): boolean {
+  if (a.type !== b.type) return false;
+  if (Math.abs(a.x - b.x) > POSITION_TOLERANCE) return false;
+  if (Math.abs(a.y - b.y) > POSITION_TOLERANCE) return false;
+  if (Math.abs(a.w - b.w) > POSITION_TOLERANCE) return false;
+  if (Math.abs(a.h - b.h) > POSITION_TOLERANCE) return false;
+  if (a.type === 'text' && b.type === 'text') {
+    return a.characters === b.characters;
+  }
+  if ((a.type === 'rect' || a.type === 'ellipse') && (b.type === 'rect' || b.type === 'ellipse')) {
+    const fillMatch = (a.fill === null && b.fill === null) ||
+      (a.fill !== null && b.fill !== null && rgbToHex(a.fill) === rgbToHex(b.fill));
+    const strokeMatch = (a.stroke === null && b.stroke === null) ||
+      (a.stroke !== null && b.stroke !== null && rgbToHex(a.stroke) === rgbToHex(b.stroke));
+    return fillMatch && strokeMatch;
+  }
+  if (a.type === 'image' && b.type === 'image') {
+    return a.data.length === b.data.length;
+  }
+  if (a.type === 'line' && b.type === 'line') {
+    const strokeMatch = (a.stroke === null && b.stroke === null) ||
+      (a.stroke !== null && b.stroke !== null && rgbToHex(a.stroke) === rgbToHex(b.stroke));
+    return strokeMatch && Math.abs(a.strokeWidth - b.strokeWidth) <= 0.5;
+  }
+  return false;
+}
+
+function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
+  if (slides.length < 2) return null;
+
+  const masterInfo: MasterInfo = {
+    background: null,
+    backgroundImage: null,
+    masterElements: [],
+    slideOverrideBackground: new Array(slides.length).fill(null),
+  };
+
+  let bgResolved = false;
+
+  if (slides.every(s => s.background !== null && s.backgroundImage === null)) {
+    const firstHex = rgbToHex(slides[0].background!);
+    if (slides.every(s => rgbToHex(s.background!) === firstHex)) {
+      masterInfo.background = slides[0].background;
+      bgResolved = true;
+    }
+  }
+
+  if (!bgResolved && slides.every(s => s.backgroundImage !== null)) {
+    const firstImg = slides[0].backgroundImage!;
+    const n = firstImg.length;
+    const sampleCount = Math.min(10, n);
+    const sampleIndices = sampleCount <= 1
+      ? (n > 0 ? [0] : [])
+      : Array.from({ length: sampleCount }, (_, i) => Math.floor(i * (n - 1) / (sampleCount - 1)));
+    const allMatch = slides.every(s => {
+      const img = s.backgroundImage!;
+      return img.length === n && sampleIndices.every(idx => img[idx] === firstImg[idx]);
+    });
+    if (allMatch) {
+      masterInfo.backgroundImage = slides[0].backgroundImage;
+      bgResolved = true;
+    }
+  }
+
+  if (!bgResolved) {
+    const bgKey = (s: SlideData): string => {
+      if (s.backgroundImage) return `img:${s.backgroundImage.length}`;
+      if (s.background) return `color:${rgbToHex(s.background)}`;
+      return 'none';
+    };
+    const freq = new Map<string, number>();
+    for (const s of slides) {
+      const k = bgKey(s);
+      freq.set(k, (freq.get(k) ?? 0) + 1);
+    }
+    let majorityKey = '';
+    let majorityCount = 0;
+    for (const [k, c] of freq) {
+      if (c > majorityCount) { majorityKey = k; majorityCount = c; }
+    }
+    if (majorityCount > slides.length / 2) {
+      const majoritySlide = slides.find(s => bgKey(s) === majorityKey)!;
+      if (majoritySlide.backgroundImage) {
+        masterInfo.backgroundImage = majoritySlide.backgroundImage;
+      } else if (majoritySlide.background) {
+        masterInfo.background = majoritySlide.background;
+      }
+      for (let i = 0; i < slides.length; i++) {
+        if (bgKey(slides[i]) !== majorityKey) {
+          masterInfo.slideOverrideBackground[i] = {
+            color: slides[i].background,
+            image: slides[i].backgroundImage,
+          };
+        }
+      }
+    } else {
+      for (let i = 0; i < slides.length; i++) {
+        if (slides[i].background !== null || slides[i].backgroundImage !== null) {
+          masterInfo.slideOverrideBackground[i] = {
+            color: slides[i].background,
+            image: slides[i].backgroundImage,
+          };
+        }
+      }
+    }
+  }
+
+  for (const el of slides[0].elements) {
+    if (el.type === 'ellipse') continue;
+    if (el.type === 'text' && el.segments.length > 1) continue;
+    const presentInAll = slides.slice(1).every(s => s.elements.some(e => elementsMatch(el, e)));
+    if (presentInAll) masterInfo.masterElements.push(el);
+  }
+
+  if (masterInfo.background === null && masterInfo.backgroundImage === null && masterInfo.masterElements.length === 0) {
+    return null;
+  }
+  return masterInfo;
+}
+
 figma.showUI(__html__, { width: 360, height: 480, title: 'Export to Google Slides' });
 
 // Yield to event loop to prevent sandbox timeout on heavy processing
@@ -1035,14 +1170,55 @@ figma.ui.onmessage = async (msg: any) => {
   try {
     yieldCounter = 0;
     const totalFrames = frames.length;
-    // Stream slides one by one to avoid accumulating all PNG data in memory
-    figma.ui.postMessage({ type: 'export-start', totalSlides: totalFrames });
+    // Pass 1: build all slides (single Figma traversal) so master detection
+    // can be performed up-front before any addSlide call on the UI side.
+    const slides: SlideData[] = [];
     for (let idx = 0; idx < totalFrames; idx++) {
       const frame = frames[idx];
       figma.ui.postMessage({ type: 'progress', message: `処理中 (${idx + 1}/${totalFrames}): ${frame.name}` });
-      const slide = await buildSlideData(frame);
-      figma.ui.postMessage({ type: 'export-slide', slide, index: idx, totalSlides: totalFrames });
-      // Yield after each slide to let GC reclaim memory
+      slides.push(await buildSlideData(frame));
+      await yieldToMain();
+    }
+
+    const masterInfo = detectCommonMaster(slides);
+    const useMaster = masterInfo !== null;
+
+    // Pass 2: stream per-slide payloads. UI generates pptxgen instance on
+    // export-start (with masterInfo bytes) and addSlide per export-slide.
+    figma.ui.postMessage({
+      type: 'export-start',
+      totalSlides: totalFrames,
+      firstWidth: slides[0].width,
+      firstHeight: slides[0].height,
+      firstName: slides[0].name,
+      masterInfo,
+    });
+
+    for (let i = 0; i < totalFrames; i++) {
+      const s = slides[i];
+      let elements: SlideElement[] = s.elements;
+      let overrideBackground: { color: RGBColor | null; image: Uint8Array | null } | null = null;
+      if (useMaster) {
+        const masterEls = masterInfo!.masterElements;
+        elements = s.elements.filter(el => !masterEls.some(m => elementsMatch(m, el)));
+        overrideBackground = masterInfo!.slideOverrideBackground[i];
+      }
+      figma.ui.postMessage({
+        type: 'export-slide',
+        index: i,
+        useMaster,
+        overrideBackground,
+        slide: {
+          name: s.name,
+          width: s.width,
+          height: s.height,
+          background: useMaster ? null : s.background,
+          backgroundImage: useMaster ? null : s.backgroundImage,
+          elements,
+        },
+      });
+      // Drop reference to allow GC of large PNG buffers
+      slides[i] = null as any;
       await yieldToMain();
     }
     figma.ui.postMessage({ type: 'export-done', totalSlides: totalFrames });
