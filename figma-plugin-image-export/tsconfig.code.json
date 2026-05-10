@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2017"],
+    "typeRoots": ["./node_modules/@figma"],
+    "types": ["plugin-typings"],
+    "outDir": "dist/.tsc/code"
+  },
+  "include": ["src/code.ts", "src/messages.ts", "src/sanitize.ts"],
+  "exclude": ["src/ui.ts"]
+}
