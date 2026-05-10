@@ -13,5 +13,6 @@
       "https://www.googleapis.com",
       "https://drive.googleapis.com"
     ]
-  }
+  },
+  "documentAccess": "dynamic-page"
 }

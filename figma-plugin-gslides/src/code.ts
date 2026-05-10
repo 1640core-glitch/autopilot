@@ -537,13 +537,13 @@ function strokeDashesToLineDash(strokeDashes: number[] | undefined): string | un
   return 'lgDash';
 }
 
-function getConnectorEndpointPos(endpoint: any, frameBbox: Rect): { x: number; y: number } | null {
+async function getConnectorEndpointPos(endpoint: any, frameBbox: Rect): Promise<{ x: number; y: number } | null> {
   if (!endpoint) return null;
   if ('position' in endpoint && endpoint.position) {
     return { x: endpoint.position.x - frameBbox.x, y: endpoint.position.y - frameBbox.y };
   }
   if ('endpointNodeId' in endpoint) {
-    const target = figma.getNodeById(endpoint.endpointNodeId) as SceneNode | null;
+    const target = await figma.getNodeByIdAsync(endpoint.endpointNodeId) as SceneNode | null;
     if (!target || !target.absoluteBoundingBox) return null;
     const tb = target.absoluteBoundingBox;
     const mag = endpoint.magnet ?? 'AUTO';
@@ -976,8 +976,8 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     const startCap: string = connNode.connectorStartStrokeCap ?? 'NONE';
     const endCap: string = connNode.connectorEndStrokeCap ?? 'NONE';
 
-    const startPos = getConnectorEndpointPos(connNode.connectorStart, frameBbox);
-    const endPos = getConnectorEndpointPos(connNode.connectorEnd, frameBbox);
+    const startPos = await getConnectorEndpointPos(connNode.connectorStart, frameBbox);
+    const endPos = await getConnectorEndpointPos(connNode.connectorEnd, frameBbox);
     let flipH = false;
     let flipV = false;
     if (startPos && endPos) {
