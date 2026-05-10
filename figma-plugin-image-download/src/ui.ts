@@ -8,6 +8,7 @@ var progressBarFill = document.getElementById('progress-bar-fill') as HTMLElemen
 var qualityRow = document.getElementById('quality-row') as HTMLElement;
 var qualityInput = document.getElementById('quality-input') as HTMLInputElement;
 var qualityDisplay = document.getElementById('quality-display') as HTMLElement;
+var dedupCheckbox = document.getElementById('dedup-checkbox') as HTMLInputElement;
 
 function getSelectedFormat(): 'original' | 'png' | 'jpg' {
   var radios = document.querySelectorAll('input[name="format"]') as NodeListOf<HTMLInputElement>;
@@ -37,8 +38,9 @@ exportBtn.addEventListener('click', function () {
   imageTotal = 0;
   currentFormat = getSelectedFormat();
   currentQuality = parseFloat(qualityInput.value);
+  currentDedup = dedupCheckbox.checked;
   parent.postMessage(
-    { pluginMessage: { type: 'export-images', format: currentFormat, quality: currentQuality } },
+    { pluginMessage: { type: 'export-images', dedup: dedupCheckbox.checked } },
     '*'
   );
 });
@@ -65,6 +67,7 @@ var imageQueue: ImageEntry[] = [];
 var imageTotal = 0;
 var currentFormat: 'original' | 'png' | 'jpg' = 'original';
 var currentQuality = 0.8;
+var currentDedup = true;
 
 function detectExtension(data: Uint8Array): string {
   if (
@@ -143,16 +146,14 @@ async function processImageExport(): Promise<void> {
   statusEl.textContent = 'ZIP作成中...';
   var zip = new JSZip();
 
-  var hashSeen: Record<string, boolean> = {};
-  var fileNames: Record<string, number> = {};
   var addedCount = 0;
+  var folderIndex: Record<string, number> = {};
+  var folderImageCount: Record<string, number> = {};
+  var folderOrder: string[] = [];
 
   for (var i = 0; i < imageQueue.length; i++) {
     var entry = imageQueue[i];
     var rawData = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
-
-    if (hashSeen[entry.hash]) continue;
-    hashSeen[entry.hash] = true;
 
     var converted = await convertImage(rawData, currentFormat, currentQuality);
 
@@ -166,18 +167,18 @@ async function processImageExport(): Promise<void> {
     }
 
     var folder = entry.frameName.replace(/[\\/:*?"<>|]/g, '_');
-    var safeName = entry.nodeName.replace(/[\\/:*?"<>|]/g, '_');
-    var filePath = folder + '/' + safeName + ext;
-
-    if (fileNames[filePath]) {
-      fileNames[filePath]++;
-      filePath = folder + '/' + safeName + '_' + fileNames[filePath] + ext;
-    } else {
-      fileNames[filePath] = 1;
+    if (!(folder in folderIndex)) {
+      folderOrder.push(folder);
+      folderIndex[folder] = folderOrder.length;
+      folderImageCount[folder] = 0;
     }
+    folderImageCount[folder]++;
+    addedCount++;
+
+    var imgNum = String(folderImageCount[folder]).padStart(2, '0');
+    var filePath = folder + '/' + folder + '-image_' + imgNum + ext;
 
     zip.file(filePath, converted);
-    addedCount++;
   }
 
   var content = await zip.generateAsync({ type: 'blob' });

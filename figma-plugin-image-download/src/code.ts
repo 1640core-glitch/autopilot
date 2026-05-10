@@ -1,11 +1,11 @@
-figma.showUI(__html__, { width: 360, height: 380, title: 'Image Download' });
+figma.showUI(__html__, { width: 360, height: 420, title: 'Image Download' });
 
-function getSelectedFrames(): FrameNode[] {
-  var frames: FrameNode[] = [];
+function getSelectedFrames(): SceneNode[] {
+  var frames: SceneNode[] = [];
   for (var i = 0; i < figma.currentPage.selection.length; i++) {
     var n = figma.currentPage.selection[i];
-    if (n.type === 'FRAME' || n.type === 'COMPONENT') {
-      frames.push(n as FrameNode);
+    if (n.type === 'FRAME' || n.type === 'COMPONENT' || n.type === 'INSTANCE' || n.type === 'COMPONENT_SET') {
+      frames.push(n);
     }
   }
   return frames;
@@ -69,20 +69,27 @@ figma.ui.onmessage = async function (msg: any) {
     return;
   }
 
+  var dedup = msg.dedup !== false;
+
   try {
     var allImages: ImageInfo[] = [];
     for (var fi = 0; fi < frames.length; fi++) {
       collectImageFills(frames[fi], frames[fi].name, allImages);
     }
 
-    var seenInFrame: Record<string, boolean> = {};
-    var uniqueImages: ImageInfo[] = [];
-    for (var ui = 0; ui < allImages.length; ui++) {
-      var key = allImages[ui].frameName + '::' + allImages[ui].hash;
-      if (!seenInFrame[key]) {
-        seenInFrame[key] = true;
-        uniqueImages.push(allImages[ui]);
+    var uniqueImages: ImageInfo[];
+    if (dedup) {
+      var seenInFrame: Record<string, boolean> = {};
+      uniqueImages = [];
+      for (var ui = 0; ui < allImages.length; ui++) {
+        var key = allImages[ui].frameName + '::' + allImages[ui].hash;
+        if (!seenInFrame[key]) {
+          seenInFrame[key] = true;
+          uniqueImages.push(allImages[ui]);
+        }
       }
+    } else {
+      uniqueImages = allImages;
     }
 
     figma.ui.postMessage({
