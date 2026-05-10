@@ -92,29 +92,37 @@ figma.ui.onmessage = async function (msg: any) {
       uniqueImages = allImages;
     }
 
+    // 採用方針: (a) total を実送信件数に揃える。
+    // getImageByHash が null を返すエントリを事前に除外し、
+    // フィルタ後の件数を total として通知することで total と実 image-data 送信数を一致させる。
+    var sendable: { info: ImageInfo; image: Image }[] = [];
+    for (var pi = 0; pi < uniqueImages.length; pi++) {
+      var img = figma.getImageByHash(uniqueImages[pi].hash);
+      if (img) {
+        sendable.push({ info: uniqueImages[pi], image: img });
+      }
+    }
+
     figma.ui.postMessage({
       type: 'image-export-start',
-      total: uniqueImages.length,
+      total: sendable.length,
     });
 
-    for (var ii = 0; ii < uniqueImages.length; ii++) {
-      var info = uniqueImages[ii];
+    for (var ii = 0; ii < sendable.length; ii++) {
+      var info = sendable[ii].info;
       figma.ui.postMessage({
         type: 'progress',
-        message: '画像取得中... (' + (ii + 1) + '/' + uniqueImages.length + ') ' + info.nodeName,
+        message: '画像取得中... (' + (ii + 1) + '/' + sendable.length + ') ' + info.nodeName,
       });
 
-      var image = figma.getImageByHash(info.hash);
-      if (image) {
-        var bytes = await image.getBytesAsync();
-        figma.ui.postMessage({
-          type: 'image-data',
-          data: bytes,
-          hash: info.hash,
-          nodeName: info.nodeName,
-          frameName: info.frameName,
-        });
-      }
+      var bytes = await sendable[ii].image.getBytesAsync();
+      figma.ui.postMessage({
+        type: 'image-data',
+        data: bytes,
+        hash: info.hash,
+        nodeName: info.nodeName,
+        frameName: info.frameName,
+      });
     }
 
     figma.ui.postMessage({ type: 'image-export-done' });
