@@ -1,14 +1,29 @@
 import JSZip from 'jszip';
+import type { PhaseName, PluginToUiMessage, UiToPluginMessage } from './messages';
 
-var exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
-var cancelBtn = document.getElementById('cancel-btn') as HTMLButtonElement;
-var statusEl = document.getElementById('status') as HTMLElement;
-var selectionInfoEl = document.getElementById('selection-info') as HTMLElement;
-var progressBar = document.getElementById('progress-bar') as HTMLElement;
-var progressBarFill = document.getElementById('progress-bar-fill') as HTMLElement;
-var phaseLabelEl = document.getElementById('phase-label') as HTMLElement;
+function getEl<T extends HTMLElement>(id: string): T {
+  const el = document.getElementById(id);
+  if (!el) throw new Error('Element not found: #' + id);
+  return el as T;
+}
 
-var statusTimeoutId: number | null = null;
+const exportBtn = getEl<HTMLButtonElement>('export-btn');
+const cancelBtn = getEl<HTMLButtonElement>('cancel-btn');
+const statusEl = getEl<HTMLElement>('status');
+const selectionInfoEl = getEl<HTMLElement>('selection-info');
+const progressBar = getEl<HTMLElement>('progress-bar');
+const progressBarFill = getEl<HTMLElement>('progress-bar-fill');
+const phaseLabelEl = getEl<HTMLElement>('phase-label');
+const qualityRow = getEl<HTMLElement>('quality-row');
+const qualityInput = getEl<HTMLInputElement>('quality-input');
+const qualityDisplay = getEl<HTMLElement>('quality-display');
+const dedupCheckbox = getEl<HTMLInputElement>('dedup-checkbox');
+
+function postToPlugin(msg: UiToPluginMessage): void {
+  parent.postMessage({ pluginMessage: msg }, '*');
+}
+
+let statusTimeoutId: number | null = null;
 function setStatus(text: string, color: string): void {
   if (statusTimeoutId !== null) {
     clearTimeout(statusTimeoutId);
@@ -26,15 +41,15 @@ function scheduleStatusClear(ms: number): void {
   }, ms);
 }
 
-function setPhase(phase: '' | 'collect' | 'convert' | 'zip', current: number, total: number): void {
+function setPhase(phase: PhaseName | null, current: number, total: number): void {
   if (!phase) {
     phaseLabelEl.textContent = '';
     progressBarFill.style.width = '0%';
     return;
   }
-  var label = phase === 'collect' ? '収集' : phase === 'convert' ? '変換' : 'zip 圧縮';
+  const label = phase === 'collect' ? '収集' : phase === 'convert' ? '変換' : 'zip 圧縮';
   phaseLabelEl.textContent = label + ' (' + current + '/' + total + ')';
-  var pct = total > 0 ? Math.round((current / total) * 100) : 0;
+  const pct = total > 0 ? Math.round((current / total) * 100) : 0;
   progressBarFill.style.width = pct + '%';
 }
 
@@ -47,16 +62,12 @@ function resetUiToReady(): void {
   phaseLabelEl.textContent = '';
 }
 
-var cancelRequested = false;
-var qualityRow = document.getElementById('quality-row') as HTMLElement;
-var qualityInput = document.getElementById('quality-input') as HTMLInputElement;
-var qualityDisplay = document.getElementById('quality-display') as HTMLElement;
-var dedupCheckbox = document.getElementById('dedup-checkbox') as HTMLInputElement;
+let cancelRequested = false;
 
 function getSelectedFormat(): 'original' | 'png' | 'jpg' {
-  var radios = document.querySelectorAll('input[name="format"]') as NodeListOf<HTMLInputElement>;
-  for (var i = 0; i < radios.length; i++) {
-    if (radios[i].checked) return radios[i].value as 'original' | 'png' | 'jpg';
+  const radios = document.querySelectorAll('input[name="format"]') as NodeListOf<HTMLInputElement>;
+  for (const radio of radios) {
+    if (radio.checked) return radio.value as 'original' | 'png' | 'jpg';
   }
   return 'original';
 }
@@ -85,23 +96,19 @@ exportBtn.addEventListener('click', function () {
   imageTotal = 0;
   currentFormat = getSelectedFormat();
   currentQuality = parseFloat(qualityInput.value);
-  currentDedup = dedupCheckbox.checked;
-  parent.postMessage(
-    { pluginMessage: { type: 'export-images', dedup: dedupCheckbox.checked } },
-    '*'
-  );
+  postToPlugin({ type: 'export-images', dedup: dedupCheckbox.checked });
 });
 
 cancelBtn.addEventListener('click', function () {
   cancelRequested = true;
   cancelBtn.disabled = true;
   setStatus('キャンセル中...', '#aaaaaa');
-  parent.postMessage({ pluginMessage: { type: 'cancel' } }, '*');
+  postToPlugin({ type: 'cancel' });
 });
 
 function downloadBlob(blob: Blob, fileName: string): void {
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
   a.href = url;
   a.download = fileName;
   document.body.appendChild(a);
@@ -111,33 +118,28 @@ function downloadBlob(blob: Blob, fileName: string): void {
 }
 
 // convertImage 並列度上限。Canvas decode/encode の同時実行数を 3〜5 の範囲で 4 に固定。
-var CONVERT_CONCURRENCY = 4;
+const CONVERT_CONCURRENCY = 4;
 
-var imageTotal = 0;
-var currentFormat: 'original' | 'png' | 'jpg' = 'original';
-var currentQuality = 0.8;
-var currentDedup = true;
+let imageTotal = 0;
+let currentFormat: 'original' | 'png' | 'jpg' = 'original';
+let currentQuality = 0.8;
 
 // ストリーム処理状態。image-data 受信ごとに dedup→assignFolderName→buildFileName→
 // convertImage→addToZip を即時実行し、image-export-done で finalize する。
-var zip: JSZip | null = null;
-var seenHashes: Set<string> = new Set();
-var folderIndex: Record<string, number> = {};
-var folderImageCount: Record<string, number> = {};
-var folderOrder: string[] = [];
-var totalDigits = 1;
-var convertedCount = 0;
-var convertError: any = null;
-var convertPromises: Promise<void>[] = [];
-var semaphoreSlots = CONVERT_CONCURRENCY;
-var semaphoreWaiters: Array<() => void> = [];
+let zip: JSZip | null = null;
+let seenHashes: Set<string> = new Set();
+let folderImageCount: Record<string, number> = {};
+let totalDigits = 1;
+let convertedCount = 0;
+let convertError: unknown = null;
+let convertPromises: Promise<void>[] = [];
+let semaphoreSlots = CONVERT_CONCURRENCY;
+let semaphoreWaiters: Array<() => void> = [];
 
 function resetExportState(): void {
   zip = new JSZip();
   seenHashes = new Set();
-  folderIndex = {};
   folderImageCount = {};
-  folderOrder = [];
   totalDigits = 1;
   convertedCount = 0;
   convertError = null;
@@ -183,7 +185,7 @@ function detectExtension(data: Uint8Array): string {
   ) {
     return '.webp';
   }
-  var svgIdx = 0;
+  let svgIdx = 0;
   if (data.length >= 3 && data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf) {
     svgIdx = 3;
   }
@@ -197,13 +199,13 @@ function detectExtension(data: Uint8Array): string {
     svgIdx++;
   }
   if (data.length - svgIdx >= 4) {
-    var isSvgTag =
+    const isSvgTag =
       data[svgIdx] === 0x3c &&
       data[svgIdx + 1] === 0x73 &&
       data[svgIdx + 2] === 0x76 &&
       data[svgIdx + 3] === 0x67;
     if (isSvgTag) return '.svg';
-    var isXmlDecl =
+    const isXmlDecl =
       data.length - svgIdx >= 5 &&
       data[svgIdx] === 0x3c &&
       data[svgIdx + 1] === 0x3f &&
@@ -211,8 +213,8 @@ function detectExtension(data: Uint8Array): string {
       data[svgIdx + 3] === 0x6d &&
       data[svgIdx + 4] === 0x6c;
     if (isXmlDecl) {
-      var limit = Math.min(data.length, svgIdx + 1024);
-      for (var j = svgIdx; j < limit - 3; j++) {
+      const limit = Math.min(data.length, svgIdx + 1024);
+      for (let j = svgIdx; j < limit - 3; j++) {
         if (
           data[j] === 0x3c &&
           data[j + 1] === 0x73 &&
@@ -228,9 +230,9 @@ function detectExtension(data: Uint8Array): string {
 }
 
 function sanitizeFolderName(name: string): string {
-  var cleaned = '';
-  for (var i = 0; i < name.length; i++) {
-    var code = name.charCodeAt(i);
+  let cleaned = '';
+  for (let i = 0; i < name.length; i++) {
+    const code = name.charCodeAt(i);
     // Unicode 制御文字除去 (C0: 0x00-0x1F, DEL: 0x7F, C1: 0x80-0x9F)
     if (code < 0x20 || code === 0x7f || (code >= 0x80 && code <= 0x9f)) continue;
     cleaned += name.charAt(i);
@@ -246,8 +248,8 @@ function sanitizeFolderName(name: string): string {
     cleaned = '_' + cleaned;
   }
   // 255 byte 制限 (UTF-8)
-  var encoder = new TextEncoder();
-  var bytes = encoder.encode(cleaned);
+  const encoder = new TextEncoder();
+  let bytes = encoder.encode(cleaned);
   if (bytes.length > 255) {
     while (bytes.length > 255 && cleaned.length > 0) {
       cleaned = cleaned.slice(0, -1);
@@ -268,21 +270,21 @@ async function convertImage(
     return data;
   }
   return new Promise(function (resolve, reject) {
-    var blob = new Blob([data]);
-    var url = URL.createObjectURL(blob);
-    var img = new Image();
+    const blob = new Blob([data]);
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
     img.onload = function () {
       URL.revokeObjectURL(url);
-      var canvas = document.createElement('canvas');
+      const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
-      var ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d');
       if (!ctx) {
         reject(new Error('Canvas context unavailable'));
         return;
       }
       ctx.drawImage(img, 0, 0);
-      var mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+      const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
       canvas.toBlob(
         function (result) {
           if (!result) {
@@ -318,10 +320,8 @@ function dedup(hash: string): boolean {
 }
 
 function assignFolderName(frameName: string): string {
-  var folder = sanitizeFolderName(frameName);
-  if (!(folder in folderIndex)) {
-    folderOrder.push(folder);
-    folderIndex[folder] = folderOrder.length;
+  const folder = sanitizeFolderName(frameName);
+  if (!(folder in folderImageCount)) {
     folderImageCount[folder] = 0;
   }
   folderImageCount[folder]++;
@@ -329,7 +329,7 @@ function assignFolderName(frameName: string): string {
 }
 
 function buildFileName(folder: string, raw: Uint8Array): string {
-  var ext: string;
+  let ext: string;
   if (currentFormat === 'original') {
     ext = detectExtension(raw);
   } else if (currentFormat === 'png') {
@@ -337,7 +337,7 @@ function buildFileName(folder: string, raw: Uint8Array): string {
   } else {
     ext = '.jpg';
   }
-  var num = String(folderImageCount[folder]).padStart(totalDigits, '0');
+  const num = String(folderImageCount[folder]).padStart(totalDigits, '0');
   return folder + '/' + folder + '-image_' + num + ext;
 }
 
@@ -356,7 +356,7 @@ async function acquireSlot(): Promise<void> {
 }
 
 function releaseSlot(): void {
-  var w = semaphoreWaiters.shift();
+  const w = semaphoreWaiters.shift();
   if (w) {
     w();
   } else {
@@ -365,11 +365,11 @@ function releaseSlot(): void {
 }
 
 function scheduleConvert(raw: Uint8Array, filePath: string): void {
-  var p = (async function () {
+  const p = (async function () {
     await acquireSlot();
     try {
       if (cancelRequested || convertError) return;
-      var out = await convertImage(raw, currentFormat, currentQuality);
+      const out = await convertImage(raw, currentFormat, currentQuality);
       if (cancelRequested || convertError) return;
       addToZip(filePath, out);
       convertedCount++;
@@ -383,13 +383,13 @@ function scheduleConvert(raw: Uint8Array, filePath: string): void {
   convertPromises.push(p);
 }
 
-function handleImageData(msg: any): void {
+function handleImageData(msg: Extract<PluginToUiMessage, { type: 'image-data' }>): void {
   if (cancelRequested || convertError) return;
   if (!dedup(msg.hash)) return;
-  var raw: Uint8Array =
+  const raw: Uint8Array =
     msg.data instanceof Uint8Array ? msg.data : new Uint8Array(msg.data);
-  var folder = assignFolderName(msg.frameName);
-  var filePath = buildFileName(folder, raw);
+  const folder = assignFolderName(msg.frameName);
+  const filePath = buildFileName(folder, raw);
   scheduleConvert(raw, filePath);
 }
 
@@ -417,7 +417,7 @@ async function finalize(): Promise<void> {
 
   setStatus('ZIPを圧縮中...', '#aaaaaa');
   setPhase('zip', 0, 100);
-  var content = await zip!.generateAsync({ type: 'blob' }, function (metadata) {
+  const content = await zip!.generateAsync({ type: 'blob' }, function (metadata) {
     setPhase('zip', Math.round(metadata.percent), 100);
   });
   downloadBlob(content, 'images.zip');
@@ -428,17 +428,16 @@ async function finalize(): Promise<void> {
 }
 
 window.addEventListener('message', function (event: MessageEvent) {
-  var msg = event.data.pluginMessage;
+  const data = event.data as { pluginMessage?: PluginToUiMessage } | null;
+  const msg = data && data.pluginMessage;
   if (!msg) return;
 
   switch (msg.type) {
     case 'selection': {
-      var count = msg.count as number;
-      var names = msg.names as string[];
-      if (count === 1) {
-        selectionInfoEl.textContent = names[0];
+      if (msg.count === 1) {
+        selectionInfoEl.textContent = msg.names[0];
       } else {
-        selectionInfoEl.textContent = count + '個のレイヤーを選択中';
+        selectionInfoEl.textContent = msg.count + '個のレイヤーを選択中';
       }
       selectionInfoEl.style.color = '#ffffff';
       exportBtn.disabled = false;
@@ -450,12 +449,9 @@ window.addEventListener('message', function (event: MessageEvent) {
       exportBtn.disabled = true;
       break;
     case 'phase': {
-      var ph = msg.phase as 'collect' | 'convert' | 'zip';
-      var cur = msg.current as number;
-      var tot = msg.total as number;
-      setPhase(ph, cur, tot);
-      if (ph === 'collect') {
-        var label = msg.nodeName ? '画像取得中: ' + msg.nodeName : '画像を収集中...';
+      setPhase(msg.phase, msg.current, msg.total);
+      if (msg.phase === 'collect') {
+        const label = msg.nodeName ? '画像取得中: ' + msg.nodeName : '画像を収集中...';
         setStatus(label, '#aaaaaa');
       }
       break;
@@ -473,7 +469,7 @@ window.addEventListener('message', function (event: MessageEvent) {
       break;
     case 'image-export-start':
       resetExportState();
-      imageTotal = msg.total as number;
+      imageTotal = msg.total;
       totalDigits = String(Math.max(imageTotal, 1)).length;
       if (imageTotal === 0) {
         setStatus('画像が見つかりませんでした', '#ff8080');

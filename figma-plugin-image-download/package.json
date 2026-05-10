@@ -2,7 +2,7 @@
   "name": "figma-plugin-image-download",
   "version": "0.1.0",
   "scripts": {
-    "build": "node esbuild.config.mjs"
+    "build": "tsc --noEmit -p tsconfig.code.json && tsc --noEmit -p tsconfig.ui.json && node esbuild.config.mjs"
   },
   "dependencies": {
     "jszip": "3.10.1"
