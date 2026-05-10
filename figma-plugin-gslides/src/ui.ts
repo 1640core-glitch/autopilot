@@ -57,6 +57,7 @@ interface ImageElement {
   type: 'image';
   x: number; y: number; w: number; h: number;
   data: Uint8Array;
+  hash: number;
   opacity: number;
   shadow?: ShadowInfo | null;
 }
@@ -83,6 +84,7 @@ interface SlideData {
   height: number;
   background: RGBColor | null;
   backgroundImage: Uint8Array | null;
+  backgroundImageHash: number | null;
   elements: SlideElement[];
 }
 
@@ -176,11 +178,12 @@ function buildShadowOpt(shadow: ShadowInfo, scale: number): any {
 
 const MASTER_TITLE = 'COMMON_MASTER';
 
-interface OverrideBackground { color: RGBColor | null; image: Uint8Array | null; }
+interface OverrideBackground { color: RGBColor | null; image: Uint8Array | null; imageHash: number | null; }
 
 interface MasterInfo {
   background: RGBColor | null;
   backgroundImage: Uint8Array | null;
+  backgroundImageHash: number | null;
   masterElements: SlideElement[];
   slideOverrideBackground: Array<OverrideBackground | null>;
 }

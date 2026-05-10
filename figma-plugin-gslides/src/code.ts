@@ -55,6 +55,7 @@ interface ImageElement {
   type: 'image';
   x: number; y: number; w: number; h: number;
   data: Uint8Array;
+  hash: number;
   opacity: number;
   shadow?: ShadowInfo | null;
 }
@@ -81,6 +82,7 @@ interface SlideData {
   height: number;
   background: RGBColor | null;
   backgroundImage: Uint8Array | null;
+  backgroundImageHash: number | null;
   elements: SlideElement[];
 }
 
@@ -89,8 +91,19 @@ const POSITION_TOLERANCE = 5;
 interface MasterInfo {
   background: RGBColor | null;
   backgroundImage: Uint8Array | null;
+  backgroundImageHash: number | null;
   masterElements: SlideElement[];
-  slideOverrideBackground: Array<{ color: RGBColor | null; image: Uint8Array | null } | null>;
+  slideOverrideBackground: Array<{ color: RGBColor | null; image: Uint8Array | null; imageHash: number | null } | null>;
+}
+
+// FNV-1a 32-bit hash for Uint8Array (image identity check).
+function hashBytes(data: Uint8Array): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < data.length; i++) {
+    h ^= data[i];
+    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+  }
+  return h >>> 0;
 }
 
 function rgbToHex(c: RGBColor): string {
@@ -116,7 +129,8 @@ function elementsMatch(a: SlideElement, b: SlideElement): boolean {
     return fillMatch && strokeMatch;
   }
   if (a.type === 'image' && b.type === 'image') {
-    return a.data.length === b.data.length;
+    if (a.data.length !== b.data.length) return false;
+    return a.hash === b.hash;
   }
   if (a.type === 'line' && b.type === 'line') {
     const strokeMatch = (a.stroke === null && b.stroke === null) ||
@@ -132,6 +146,7 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
   const masterInfo: MasterInfo = {
     background: null,
     backgroundImage: null,
+    backgroundImageHash: null,
     masterElements: [],
     slideOverrideBackground: new Array(slides.length).fill(null),
   };
@@ -148,24 +163,21 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
 
   if (!bgResolved && slides.every(s => s.backgroundImage !== null)) {
     const firstImg = slides[0].backgroundImage!;
-    const n = firstImg.length;
-    const sampleCount = Math.min(10, n);
-    const sampleIndices = sampleCount <= 1
-      ? (n > 0 ? [0] : [])
-      : Array.from({ length: sampleCount }, (_, i) => Math.floor(i * (n - 1) / (sampleCount - 1)));
+    const firstHash = slides[0].backgroundImageHash;
     const allMatch = slides.every(s => {
       const img = s.backgroundImage!;
-      return img.length === n && sampleIndices.every(idx => img[idx] === firstImg[idx]);
+      return img.length === firstImg.length && s.backgroundImageHash === firstHash;
     });
     if (allMatch) {
       masterInfo.backgroundImage = slides[0].backgroundImage;
+      masterInfo.backgroundImageHash = slides[0].backgroundImageHash;
       bgResolved = true;
     }
   }
 
   if (!bgResolved) {
     const bgKey = (s: SlideData): string => {
-      if (s.backgroundImage) return `img:${s.backgroundImage.length}`;
+      if (s.backgroundImage) return `img:${s.backgroundImage.length}:${s.backgroundImageHash}`;
       if (s.background) return `color:${rgbToHex(s.background)}`;
       return 'none';
     };
@@ -183,6 +195,7 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
       const majoritySlide = slides.find(s => bgKey(s) === majorityKey)!;
       if (majoritySlide.backgroundImage) {
         masterInfo.backgroundImage = majoritySlide.backgroundImage;
+        masterInfo.backgroundImageHash = majoritySlide.backgroundImageHash;
       } else if (majoritySlide.background) {
         masterInfo.background = majoritySlide.background;
       }
@@ -191,6 +204,7 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
           masterInfo.slideOverrideBackground[i] = {
             color: slides[i].background,
             image: slides[i].backgroundImage,
+            imageHash: slides[i].backgroundImageHash,
           };
         }
       }
@@ -200,6 +214,7 @@ function detectCommonMaster(slides: SlideData[]): MasterInfo | null {
           masterInfo.slideOverrideBackground[i] = {
             color: slides[i].background,
             image: slides[i].backgroundImage,
+            imageHash: slides[i].backgroundImageHash,
           };
         }
       }
@@ -667,7 +682,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     if (nodeUsesIconFont(t)) {
       try {
         const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-        elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
+        elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, hash: hashBytes(bytes), opacity, shadow: getDropShadow(node) });
       } catch (e) { /* skip */ }
       return;
     }
@@ -794,7 +809,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       if (hasImageFill) {
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
+          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, hash: hashBytes(bytes), opacity, shadow: getDropShadow(node) });
         } catch (e) { /* skip */ }
         return;
       }
@@ -890,7 +905,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     // Non-solid fills (gradient, image) -> export as PNG
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, hash: hashBytes(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -1012,7 +1027,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     // Complex vector -> export as PNG
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, hash: hashBytes(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -1021,7 +1036,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   if (node.type === 'STAR' || node.type === 'POLYGON' || node.type === 'BOOLEAN_OPERATION') {
     try {
       const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
+      elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, hash: hashBytes(bytes), opacity, shadow: getDropShadow(node) });
     } catch (e) { /* skip */ }
     return;
   }
@@ -1058,7 +1073,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         if (savedEffects) (container as any).effects = [];
         try {
           const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: containerShadow });
+          elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, hash: hashBytes(bytes), opacity, shadow: containerShadow });
         } catch (e) { /* skip */ } finally {
           if (savedEffects) (container as any).effects = savedEffects;
           for (let i = 0; i < container.children.length; i++) {
@@ -1098,13 +1113,14 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
   // Fallback: export as PNG
   try {
     const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
-    elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, opacity, shadow: getDropShadow(node) });
+    elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, hash: hashBytes(bytes), opacity, shadow: getDropShadow(node) });
   } catch (e) { /* skip */ }
 }
 
 async function buildSlideData(frame: FrameNode): Promise<SlideData> {
   let background: RGBColor | null = null;
   let backgroundImage: Uint8Array | null = null;
+  let backgroundImageHash: number | null = null;
   const fills = frame.fills;
 
   if (Array.isArray(fills)) {
@@ -1130,6 +1146,7 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
       try {
         const bytes = await frame.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
         backgroundImage = bytes;
+        backgroundImageHash = hashBytes(bytes);
       } catch (e) { /* skip */ } finally {
         if (savedEffects) (frame as any).effects = savedEffects;
         for (let i = 0; i < frame.children.length; i++) {
@@ -1145,7 +1162,7 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
     await traverseNode(child, frame, elements);
   }
 
-  return { name: frame.name, width: frame.width, height: frame.height, background, backgroundImage, elements };
+  return { name: frame.name, width: frame.width, height: frame.height, background, backgroundImage, backgroundImageHash, elements };
 }
 
 figma.ui.onmessage = async (msg: any) => {
