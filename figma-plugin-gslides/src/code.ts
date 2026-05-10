@@ -335,8 +335,25 @@ function getCornerRadius(node: SceneNode): number {
   return 0;
 }
 
+function hasEffects(node: SceneNode): node is SceneNode & { readonly effects: readonly Effect[] } {
+  return 'effects' in node;
+}
+
+function hasStrokeDashes(node: SceneNode): node is SceneNode & { readonly strokeDashes: readonly number[] } {
+  return 'strokeDashes' in node;
+}
+
+function hasVectorNetwork(node: SceneNode): node is SceneNode & { readonly vectorNetwork: VectorNetwork } {
+  return 'vectorNetwork' in node;
+}
+
+function hasStrokeCap(node: SceneNode): node is SceneNode & { readonly strokeCap: StrokeCap | PluginAPI['mixed'] } {
+  return 'strokeCap' in node;
+}
+
 function getDropShadow(node: SceneNode): ShadowInfo | null {
-  const effects = (node as any).effects;
+  if (!hasEffects(node)) return null;
+  const effects = node.effects;
   if (!Array.isArray(effects)) return null;
   for (const e of effects) {
     if (e.type === 'DROP_SHADOW' && e.visible !== false) {
@@ -639,6 +656,67 @@ function nodeUsesIconFont(t: TextNode): boolean {
   return false;
 }
 
+interface TextCommonProps {
+  fontSize: number;
+  fontName: FontName;
+  bold: boolean;
+  italic: boolean;
+  align: TextAlign;
+  lhValue: number | null;
+  lsValue: number;
+  textAutoResize: 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
+  textAlignVertical: 'TOP' | 'CENTER' | 'BOTTOM';
+}
+
+function extractTextCommon(t: TextNode): TextCommonProps {
+  const fontSize = t.fontSize === figma.mixed ? 12 : (t.fontSize as number);
+  const fontName = t.fontName === figma.mixed
+    ? { family: 'Arial', style: 'Regular' }
+    : (t.fontName as FontName);
+  const bold = isBoldStyle(fontName.style);
+  const italic = isItalicStyle(fontName.style);
+  const rawAlign = t.textAlignHorizontal;
+  const align: TextAlign = rawAlign === 'LEFT' ? 'left'
+    : rawAlign === 'CENTER' ? 'center'
+    : rawAlign === 'RIGHT' ? 'right'
+    : rawAlign === 'JUSTIFIED' ? 'justify'
+    : 'left';
+
+  let lhValue: number | null = null;
+  if (t.lineHeight !== figma.mixed && t.lineHeight && typeof t.lineHeight === 'object') {
+    const lh = t.lineHeight as LineHeight;
+    if (lh.unit === 'PIXELS') lhValue = (lh as { unit: 'PIXELS'; value: number }).value;
+    else if (lh.unit === 'PERCENT') lhValue = fontSize * ((lh as { unit: 'PERCENT'; value: number }).value / 100);
+  }
+
+  let lsValue = 0;
+  if (t.letterSpacing !== figma.mixed && t.letterSpacing && typeof t.letterSpacing === 'object') {
+    const ls = t.letterSpacing as LetterSpacing;
+    if (ls.unit === 'PIXELS') lsValue = ls.value;
+    else if (ls.unit === 'PERCENT') lsValue = fontSize * (ls.value / 100);
+  }
+
+  const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
+  const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
+
+  return { fontSize, fontName, bold, italic, align, lhValue, lsValue, textAutoResize, textAlignVertical };
+}
+
+function adjustTextBoxWidth(
+  x: number, w: number, align: TextAlign,
+  autoResize: 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE',
+  widthEstimateSegments: TextSegment[],
+): { x: number; w: number } {
+  if (autoResize !== 'WIDTH_AND_HEIGHT') return { x, w };
+  const estimatedW = estimateTextWidthFromSegments(widthEstimateSegments);
+  const finalW = Math.max(w, estimatedW);
+  if (finalW <= w) return { x, w };
+  let finalX = x;
+  if (align === 'center') finalX = x - (finalW - w) / 2;
+  else if (align === 'right') finalX = x - (finalW - w);
+  return { x: finalX, w: finalW };
+}
+
 async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideElement[], clipRect?: { x: number, y: number, w: number, h: number }): Promise<void> {
   if (!node.visible) return;
   await maybeYield();
@@ -701,32 +779,8 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     }
     if (gradientStops && gradientStops.length >= 1) {
       // Build per-character segments with interpolated colors
-      const fontSize = t.fontSize === figma.mixed ? 12 : (t.fontSize as number);
-      const fontName = t.fontName === figma.mixed
-        ? { family: 'Arial', style: 'Regular' }
-        : (t.fontName as FontName);
-      const bold = isBoldStyle(fontName.style);
-      const italic = isItalicStyle(fontName.style);
-      const rawAlign = t.textAlignHorizontal;
-      const align: TextAlign = rawAlign === 'LEFT' ? 'left'
-        : rawAlign === 'CENTER' ? 'center'
-        : rawAlign === 'RIGHT' ? 'right'
-        : rawAlign === 'JUSTIFIED' ? 'justify'
-        : 'left';
-
-      let lhValue: number | null = null;
-      if (t.lineHeight !== figma.mixed && t.lineHeight && typeof t.lineHeight === 'object') {
-        const lh = t.lineHeight as LineHeight;
-        if (lh.unit === 'PIXELS') lhValue = (lh as { unit: 'PIXELS'; value: number }).value;
-        else if (lh.unit === 'PERCENT') lhValue = fontSize * ((lh as { unit: 'PERCENT'; value: number }).value / 100);
-      }
-
-      let lsValue = 0;
-      if (t.letterSpacing !== figma.mixed && t.letterSpacing && typeof t.letterSpacing === 'object') {
-        const ls = t.letterSpacing as LetterSpacing;
-        if (ls.unit === 'PIXELS') lsValue = ls.value;
-        else if (ls.unit === 'PERCENT') lsValue = fontSize * (ls.value / 100);
-      }
+      const common = extractTextCommon(t);
+      const { fontSize, fontName, bold, italic, align, lhValue, lsValue, textAutoResize, textAlignVertical } = common;
 
       const chars = t.characters;
       const totalChars = chars.replace(/\n/g, '').length;
@@ -770,20 +824,11 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         charIndex++;
       }
 
-      const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
-      const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
       // Only expand width for WIDTH_AND_HEIGHT mode (text box grows with content).
       // For NONE/HEIGHT/TRUNCATE the width is fixed by the parent — use bbox width as-is.
-      let finalW = w;
-      let finalX = x;
-      if (textAutoResize === 'WIDTH_AND_HEIGHT') {
-        const estimatedW = estimateTextWidthFromSegments(gradSegments);
-        finalW = Math.max(w, estimatedW);
-        if (finalW > w) {
-          if (align === 'center') finalX = x - (finalW - w) / 2;
-          else if (align === 'right') finalX = x - (finalW - w);
-        }
-      }
+      const adj = adjustTextBoxWidth(x, w, align, textAutoResize, gradSegments);
+      const finalX = adj.x;
+      const finalW = adj.w;
 
       elements.push({
         type: 'text', x: finalX, y, w: finalW, h,
@@ -810,10 +855,8 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       }
     }
 
-    const fontSize = t.fontSize === figma.mixed ? 12 : (t.fontSize as number);
-    const fontName = t.fontName === figma.mixed
-      ? { family: 'Arial', style: 'Regular' }
-      : (t.fontName as FontName);
+    const { fontSize, fontName, bold, italic, align, lhValue, lsValue, textAutoResize, textAlignVertical } = extractTextCommon(t);
+
     let color: RGBColor = { r: 0, g: 0, b: 0, a: 1 };
     const fills = t.fills;
     if (Array.isArray(fills) && fills.length > 0 && fills[0].type === 'SOLID') {
@@ -828,47 +871,17 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
         }
       } catch (e) { /* skip */ }
     }
-    const bold = isBoldStyle(fontName.style);
-    const italic = isItalicStyle(fontName.style);
-    const rawAlign = t.textAlignHorizontal;
-    const align: TextAlign = rawAlign === 'LEFT' ? 'left'
-      : rawAlign === 'CENTER' ? 'center'
-      : rawAlign === 'RIGHT' ? 'right'
-      : rawAlign === 'JUSTIFIED' ? 'justify'
-      : 'left';
-
-    let lhValue: number | null = null;
-    if (t.lineHeight !== figma.mixed && t.lineHeight && typeof t.lineHeight === 'object') {
-      const lh = t.lineHeight as LineHeight;
-      if (lh.unit === 'PIXELS') lhValue = (lh as { unit: 'PIXELS'; value: number }).value;
-      else if (lh.unit === 'PERCENT') lhValue = fontSize * ((lh as { unit: 'PERCENT'; value: number }).value / 100);
-    }
-
-    let lsValue = 0;
-    if (t.letterSpacing !== figma.mixed && t.letterSpacing && typeof t.letterSpacing === 'object') {
-      const ls = t.letterSpacing as LetterSpacing;
-      if (ls.unit === 'PIXELS') lsValue = ls.value;
-      else if (ls.unit === 'PERCENT') lsValue = fontSize * (ls.value / 100);
-    }
 
     const segments = extractTextSegments(t);
-    const textAutoResize = t.textAutoResize as 'NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE';
-    const textAlignVertical = t.textAlignVertical as 'TOP' | 'CENTER' | 'BOTTOM';
 
     // Only expand width for WIDTH_AND_HEIGHT mode (text box grows with content).
     // For NONE/HEIGHT/TRUNCATE the width is fixed by the parent — use bbox width as-is.
-    let finalW = w;
-    let finalX = x;
-    if (textAutoResize === 'WIDTH_AND_HEIGHT') {
-      const estimatedW = segments.length > 0
-        ? estimateTextWidthFromSegments(segments)
-        : estimateTextWidthFromSegments([{ text: t.characters, fontSize, fontFamily: fontName.family, bold, italic, color, lineHeight: lhValue, letterSpacing: lsValue }]);
-      finalW = Math.max(w, estimatedW);
-      if (finalW > w) {
-        if (align === 'center') finalX = x - (finalW - w) / 2;
-        else if (align === 'right') finalX = x - (finalW - w);
-      }
-    }
+    const widthEstimateSegments = segments.length > 0
+      ? segments
+      : [{ text: t.characters, fontSize, fontFamily: fontName.family, bold, italic, color, lineHeight: lhValue, letterSpacing: lsValue }];
+    const adj = adjustTextBoxWidth(x, w, align, textAutoResize, widthEstimateSegments);
+    const finalX = adj.x;
+    const finalW = adj.w;
 
     elements.push({
       type: 'text', x: finalX, y, w: finalW, h,
@@ -912,13 +925,12 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
 
     let beginArrowType = 'none';
     let endArrowType = 'none';
-    const strokeCap = (lineNode as any).strokeCap;
-    if (strokeCap !== figma.mixed) {
-      const t = figmaCapToArrowType(strokeCap as string);
+    if (hasStrokeCap(lineNode) && lineNode.strokeCap !== figma.mixed) {
+      const t = figmaCapToArrowType(lineNode.strokeCap as string);
       beginArrowType = t;
       endArrowType = t;
-    } else {
-      const vn = (lineNode as any).vectorNetwork;
+    } else if (hasVectorNetwork(lineNode)) {
+      const vn = lineNode.vectorNetwork;
       if (vn && vn.vertices && vn.vertices.length >= 2) {
         const v0Cap = vn.vertices[0]?.strokeCap;
         const v1Cap = vn.vertices[vn.vertices.length - 1]?.strokeCap;
@@ -930,7 +942,9 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     const transform = (lineNode as SceneNode).absoluteTransform;
     const flipH = transform[0][0] < -0.001;
     const flipV = transform[1][1] < -0.001;
-    const lineDash = strokeDashesToLineDash((lineNode as any).strokeDashes);
+    const lineDash = hasStrokeDashes(lineNode)
+      ? strokeDashesToLineDash(lineNode.strokeDashes as number[])
+      : undefined;
 
     elements.push({
       type: 'line',
@@ -955,7 +969,9 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     if (vn && vn.vertices && vn.vertices.length === 2 && vn.segments && vn.segments.length === 1) {
       // Simple line vector -> render as native line
       const strokeInfo = getFirstSolidStroke(vecNode);
-      const lineDash = strokeDashesToLineDash((vecNode as any).strokeDashes);
+      const lineDash = hasStrokeDashes(vecNode)
+        ? strokeDashesToLineDash(vecNode.strokeDashes as number[])
+        : undefined;
 
       let beginArrow = 'none';
       let endArrow = 'none';
