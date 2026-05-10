@@ -428,6 +428,9 @@ async function finalize(): Promise<void> {
 }
 
 window.addEventListener('message', function (event: MessageEvent) {
+  // origin/source 防御チェック: Figma プラグイン UI は親 window (Figma host) からの postMessage のみ受理する。
+  // サンドボックス iframe (srcdoc) では event.origin が 'null' になるため、source の同一性で判定する。
+  if (event.source !== window.parent) return;
   const data = event.data as { pluginMessage?: PluginToUiMessage } | null;
   const msg = data && data.pluginMessage;
   if (!msg) return;
