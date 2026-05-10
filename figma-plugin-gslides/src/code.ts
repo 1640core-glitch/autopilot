@@ -313,8 +313,24 @@ function getFirstSolidStroke(node: MinimalStrokesMixin): { color: RGBColor; widt
 }
 
 function getCornerRadius(node: SceneNode): number {
-  if ('cornerRadius' in node && typeof (node as any).cornerRadius === 'number') {
-    return (node as any).cornerRadius as number;
+  const n = node as any;
+  if ('cornerRadius' in node && typeof n.cornerRadius === 'number') {
+    return n.cornerRadius as number;
+  }
+  if (
+    typeof n.topLeftRadius === 'number' &&
+    typeof n.topRightRadius === 'number' &&
+    typeof n.bottomLeftRadius === 'number' &&
+    typeof n.bottomRightRadius === 'number'
+  ) {
+    const tl = n.topLeftRadius as number;
+    const tr = n.topRightRadius as number;
+    const bl = n.bottomLeftRadius as number;
+    const br = n.bottomRightRadius as number;
+    if (tl === tr && tr === bl && bl === br) {
+      return tl;
+    }
+    return 0;
   }
   return 0;
 }
@@ -354,7 +370,7 @@ function extractTextSegments(t: TextNode): TextSegment[] {
   if (len === 0) return segments;
 
   // Fast path: uniform style across whole text (no mixed properties)
-  if (t.fontSize !== figma.mixed && t.fontName !== figma.mixed && t.fills !== figma.mixed) {
+  if (t.fontSize !== figma.mixed && t.fontName !== figma.mixed && t.fills !== figma.mixed && t.lineHeight !== figma.mixed && t.letterSpacing !== figma.mixed) {
     const fs = t.fontSize as number;
     const fn = t.fontName as FontName;
     let color: RGBColor = { r: 0, g: 0, b: 0, a: 1 };
@@ -934,7 +950,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
 
     const transform = (lineNode as SceneNode).absoluteTransform;
     const flipH = transform[0][0] < -0.001;
-    const flipV = transform[1][0] < -0.001;
+    const flipV = transform[1][1] < -0.001;
     const lineDash = strokeDashesToLineDash((lineNode as any).strokeDashes);
 
     elements.push({
@@ -970,7 +986,7 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
     } else {
       const transform = (node as SceneNode).absoluteTransform;
       flipH = transform[0][0] < -0.001;
-      flipV = transform[1][0] < -0.001;
+      flipV = transform[1][1] < -0.001;
     }
 
     const lineDash = strokeDashesToLineDash(connNode.strokeDashes);
