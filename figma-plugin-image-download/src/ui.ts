@@ -135,6 +135,7 @@ let convertError: unknown = null;
 let convertPromises: Promise<void>[] = [];
 let semaphoreSlots = CONVERT_CONCURRENCY;
 let semaphoreWaiters: Array<() => void> = [];
+let firstFrameName: string | null = null;
 
 function resetExportState(): void {
   zip = new JSZip();
@@ -146,6 +147,25 @@ function resetExportState(): void {
   convertPromises = [];
   semaphoreSlots = CONVERT_CONCURRENCY;
   semaphoreWaiters = [];
+  firstFrameName = null;
+}
+
+function pad2(n: number): string {
+  return n < 10 ? '0' + n : String(n);
+}
+
+function buildZipFileName(): string {
+  const base = firstFrameName ? sanitizeFolderName(firstFrameName) : 'images';
+  const d = new Date();
+  const ts =
+    d.getFullYear() +
+    pad2(d.getMonth() + 1) +
+    pad2(d.getDate()) +
+    '_' +
+    pad2(d.getHours()) +
+    pad2(d.getMinutes()) +
+    pad2(d.getSeconds());
+  return base + '_' + ts + '.zip';
 }
 
 function detectExtension(data: Uint8Array): string {
@@ -388,6 +408,7 @@ function handleImageData(msg: Extract<PluginToUiMessage, { type: 'image-data' }>
   if (!dedup(msg.hash)) return;
   const raw: Uint8Array =
     msg.data instanceof Uint8Array ? msg.data : new Uint8Array(msg.data);
+  if (firstFrameName === null) firstFrameName = msg.frameName;
   const folder = assignFolderName(msg.frameName);
   const filePath = buildFileName(folder, raw);
   scheduleConvert(raw, filePath);
@@ -420,7 +441,7 @@ async function finalize(): Promise<void> {
   const content = await zip!.generateAsync({ type: 'blob' }, function (metadata) {
     setPhase('zip', Math.round(metadata.percent), 100);
   });
-  downloadBlob(content, 'images.zip');
+  downloadBlob(content, buildZipFileName());
 
   setStatus(convertedCount + '個の画像をZIPで書き出し完了', '#80ff80');
   resetUiToReady();
