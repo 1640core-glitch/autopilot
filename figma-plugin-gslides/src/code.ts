@@ -1020,22 +1020,17 @@ async function traverseNode(node: SceneNode, frame: FrameNode, elements: SlideEl
       } else if (hasAnyVisibleFill(container)) {
         // Non-solid background (gradient, image): export background only as JPG, then recurse children
         // This preserves text editability even when the container has a gradient fill
+        // Use a clone to avoid mutating the original document state.
         const containerShadow = getDropShadow(node);
-        const childVisibility: boolean[] = [];
-        for (const child of container.children) {
-          childVisibility.push(child.visible);
-          child.visible = false;
-        }
-        const savedEffects = ('effects' in container) ? (container as any).effects : undefined;
-        if (savedEffects) (container as any).effects = [];
+        const clone = (container as any).clone() as FrameNode;
         try {
-          const bytes = await (node as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
+          for (const c of clone.children.slice()) c.remove();
+          if ('effects' in clone) (clone as any).effects = [];
+          figma.currentPage.appendChild(clone);
+          const bytes = await (clone as any).exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
           elements.push({ type: 'image', x: origX, y: origY, w: origW, h: origH, data: bytes, hash: hashBytes(bytes), opacity, shadow: containerShadow });
         } catch (e) { /* skip */ } finally {
-          if (savedEffects) (container as any).effects = savedEffects;
-          for (let i = 0; i < container.children.length; i++) {
-            container.children[i].visible = childVisibility[i];
-          }
+          clone.remove();
         }
       }
     }
@@ -1093,22 +1088,17 @@ async function buildSlideData(frame: FrameNode): Promise<SlideData> {
       }
     } else if (visibleFills.length > 0) {
       // Frame has non-solid background (gradient, image) -> export background only, then recurse children
-      const childVisibility: boolean[] = [];
-      for (const child of frame.children) {
-        childVisibility.push(child.visible);
-        child.visible = false;
-      }
-      const savedEffects = (frame as any).effects;
-      if (savedEffects) (frame as any).effects = [];
+      // Use a clone to avoid mutating the original document state.
+      const clone = frame.clone();
       try {
-        const bytes = await frame.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
+        for (const c of clone.children.slice()) c.remove();
+        if ('effects' in clone) (clone as any).effects = [];
+        figma.currentPage.appendChild(clone);
+        const bytes = await clone.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } });
         backgroundImage = bytes;
         backgroundImageHash = hashBytes(bytes);
       } catch (e) { /* skip */ } finally {
-        if (savedEffects) (frame as any).effects = savedEffects;
-        for (let i = 0; i < frame.children.length; i++) {
-          frame.children[i].visible = childVisibility[i];
-        }
+        clone.remove();
       }
     }
   }
