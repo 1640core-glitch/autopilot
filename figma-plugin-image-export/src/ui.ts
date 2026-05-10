@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 
 var exportBtn = document.getElementById('export-btn') as HTMLButtonElement;
+var cancelBtn = document.getElementById('cancel-btn') as HTMLButtonElement;
 var statusEl = document.getElementById('status') as HTMLElement;
 var selectionInfoEl = document.getElementById('selection-info') as HTMLElement;
 var progressBar = document.getElementById('progress-bar') as HTMLElement;
@@ -9,9 +10,26 @@ var progressBarFill = document.getElementById('progress-bar-fill') as HTMLElemen
 type UiState = 'idle' | 'exporting' | 'zipping';
 var uiState: UiState = 'idle';
 
+function setUiState(next: UiState): void {
+  uiState = next;
+  if (next === 'idle') {
+    exportBtn.disabled = false;
+    cancelBtn.disabled = true;
+  } else {
+    exportBtn.disabled = true;
+    cancelBtn.disabled = false;
+  }
+}
+
+cancelBtn.addEventListener('click', function () {
+  if (uiState === 'idle') return;
+  cancelBtn.disabled = true;
+  statusEl.textContent = 'キャンセル中...';
+  parent.postMessage({ pluginMessage: { type: 'cancel-export' } }, '*');
+});
+
 exportBtn.addEventListener('click', function () {
-  uiState = 'exporting';
-  exportBtn.disabled = true;
+  setUiState('exporting');
   statusEl.textContent = '画像を収集中...';
   statusEl.style.color = '#aaaaaa';
   progressBar.style.display = 'block';
@@ -51,13 +69,12 @@ async function processImageExport(): Promise<void> {
   if (imageQueue.length === 0) {
     statusEl.textContent = '画像が見つかりませんでした';
     statusEl.style.color = '#ff8080';
-    uiState = 'idle';
-    exportBtn.disabled = false;
+    setUiState('idle');
     progressBar.style.display = 'none';
     return;
   }
 
-  uiState = 'zipping';
+  setUiState('zipping');
   statusEl.textContent = 'ZIP作成中...';
   var zip = new JSZip();
 
@@ -102,8 +119,7 @@ async function processImageExport(): Promise<void> {
 
   statusEl.textContent = addedCount + '個の画像をZIPで書き出し完了';
   statusEl.style.color = '#80ff80';
-  uiState = 'idle';
-  exportBtn.disabled = false;
+  setUiState('idle');
   progressBar.style.display = 'none';
   imageQueue = [];
 
@@ -147,6 +163,13 @@ window.addEventListener('message', function (event: MessageEvent) {
         exportBtn.disabled = true;
       }
       break;
+    case 'export-cancelled':
+      statusEl.textContent = msg.message || 'キャンセルしました';
+      statusEl.style.color = '#ffaa55';
+      setUiState('idle');
+      progressBar.style.display = 'none';
+      imageQueue = [];
+      break;
     case 'progress':
       statusEl.textContent = msg.message;
       updateProgress();
@@ -154,8 +177,7 @@ window.addEventListener('message', function (event: MessageEvent) {
     case 'error':
       statusEl.textContent = msg.message;
       statusEl.style.color = '#ff8080';
-      uiState = 'idle';
-      exportBtn.disabled = false;
+      setUiState('idle');
       progressBar.style.display = 'none';
       break;
     case 'image-export-start':
@@ -165,8 +187,7 @@ window.addEventListener('message', function (event: MessageEvent) {
       if (imageTotal === 0) {
         statusEl.textContent = '画像が見つかりませんでした';
         statusEl.style.color = '#ff8080';
-        uiState = 'idle';
-        exportBtn.disabled = false;
+        setUiState('idle');
         progressBar.style.display = 'none';
       }
       break;
@@ -190,8 +211,7 @@ window.addEventListener('message', function (event: MessageEvent) {
       processImageExport().catch(function (err) {
         statusEl.textContent = err instanceof Error ? err.message : String(err);
         statusEl.style.color = '#ff8080';
-        uiState = 'idle';
-        exportBtn.disabled = false;
+        setUiState('idle');
         progressBar.style.display = 'none';
         imageQueue = [];
       });
