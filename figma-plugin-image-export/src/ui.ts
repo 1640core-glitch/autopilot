@@ -46,7 +46,7 @@ exportBtn.addEventListener('click', function () {
   statusEl.style.color = '#aaaaaa';
   progressBar.style.display = 'block';
   progressBarFill.style.width = '0%';
-  imageQueue = [];
+  resetZipState();
   imageTotal = 0;
   imageReceived = 0;
   postPlugin({ type: 'export-images' });
@@ -63,65 +63,69 @@ function downloadBlob(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-interface ImageEntry {
-  data: Uint8Array;
-  hash: string;
-  nodeName: string;
-  frameName: string;
-}
-
-var imageQueue: ImageEntry[] = [];
+var zip: JSZip | null = null;
+var seenKeys: Record<string, boolean> = {};
+var usedPaths: Record<string, boolean> = {};
+var addedCount = 0;
 var imageTotal = 0;
 var imageReceived = 0;
 
-async function processImageExport(): Promise<void> {
-  if (imageQueue.length === 0) {
+function resetZipState(): void {
+  zip = null;
+  seenKeys = {};
+  usedPaths = {};
+  addedCount = 0;
+}
+
+function addImageToZip(
+  rawData: Uint8Array | ArrayBuffer,
+  hash: string,
+  nodeName: string,
+  frameName: string,
+): void {
+  if (!zip) return;
+  var data = rawData instanceof Uint8Array ? rawData : new Uint8Array(rawData);
+
+  // dedup key: frameName::hash (code.ts と整合)
+  var dedupKey = frameName + '::' + hash;
+  if (seenKeys[dedupKey]) return;
+  seenKeys[dedupKey] = true;
+
+  // PNG判定 (89 50 4E 47), JPEG判定 (FF D8 FF)
+  var ext = '.png';
+  if (data.length >= 3 && data[0] === 0xFF && data[1] === 0xD8 && data[2] === 0xFF) {
+    ext = '.jpg';
+  }
+
+  var folder = sanitizeFileName(frameName);
+  var safeName = sanitizeFileName(nodeName);
+  var basePath = folder + '/' + safeName;
+  var filePath = basePath + ext;
+
+  // 同名ファイルの衝突回避: 未使用名までインクリメント
+  var counter = 1;
+  while (usedPaths[filePath]) {
+    counter++;
+    filePath = basePath + '_' + counter + ext;
+  }
+  usedPaths[filePath] = true;
+
+  zip.file(filePath, data);
+  addedCount++;
+}
+
+async function finalizeZip(): Promise<void> {
+  if (!zip || addedCount === 0) {
     statusEl.textContent = '画像が見つかりませんでした';
     statusEl.style.color = '#ff8080';
     setUiState('idle');
     progressBar.style.display = 'none';
+    resetZipState();
     return;
   }
 
   setUiState('zipping');
   statusEl.textContent = 'ZIP作成中...';
-  var zip = new JSZip();
-
-  var seenKeys: Record<string, boolean> = {};
-  var usedPaths: Record<string, boolean> = {};
-  var addedCount = 0;
-
-  for (var i = 0; i < imageQueue.length; i++) {
-    var entry = imageQueue[i];
-    var data = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
-
-    // dedup key: frameName::hash (code.ts と整合)
-    var dedupKey = entry.frameName + '::' + entry.hash;
-    if (seenKeys[dedupKey]) continue;
-    seenKeys[dedupKey] = true;
-
-    // PNG判定 (89 50 4E 47), JPEG判定 (FF D8 FF)
-    var ext = '.png';
-    if (data.length >= 3 && data[0] === 0xFF && data[1] === 0xD8 && data[2] === 0xFF) {
-      ext = '.jpg';
-    }
-
-    var folder = sanitizeFileName(entry.frameName);
-    var safeName = sanitizeFileName(entry.nodeName);
-    var basePath = folder + '/' + safeName;
-    var filePath = basePath + ext;
-
-    // 同名ファイルの衝突回避: 未使用名までインクリメント
-    var counter = 1;
-    while (usedPaths[filePath]) {
-      counter++;
-      filePath = basePath + '_' + counter + ext;
-    }
-    usedPaths[filePath] = true;
-
-    zip.file(filePath, data);
-    addedCount++;
-  }
 
   var content = await zip.generateAsync({ type: 'blob' });
   downloadBlob(content, 'images.zip');
@@ -130,7 +134,7 @@ async function processImageExport(): Promise<void> {
   statusEl.style.color = '#80ff80';
   setUiState('idle');
   progressBar.style.display = 'none';
-  imageQueue = [];
+  resetZipState();
 
   setTimeout(function () {
     statusEl.textContent = '';
@@ -175,7 +179,7 @@ window.addEventListener('message', function (event: MessageEvent) {
       statusEl.style.color = '#ffaa55';
       setUiState('idle');
       progressBar.style.display = 'none';
-      imageQueue = [];
+      resetZipState();
       break;
     case 'progress':
       statusEl.textContent = msg.message;
@@ -188,7 +192,8 @@ window.addEventListener('message', function (event: MessageEvent) {
       progressBar.style.display = 'none';
       break;
     case 'image-export-start':
-      imageQueue = [];
+      resetZipState();
+      zip = new JSZip();
       imageReceived = 0;
       imageTotal = msg.total;
       if (imageTotal === 0) {
@@ -199,12 +204,7 @@ window.addEventListener('message', function (event: MessageEvent) {
       }
       break;
     case 'image-data':
-      imageQueue.push({
-        data: msg.data instanceof Uint8Array ? msg.data : new Uint8Array(msg.data),
-        hash: msg.hash,
-        nodeName: msg.nodeName,
-        frameName: msg.frameName,
-      });
+      addImageToZip(msg.data, msg.hash, msg.nodeName, msg.frameName);
       imageReceived++;
       updateProgress();
       break;
@@ -215,12 +215,12 @@ window.addEventListener('message', function (event: MessageEvent) {
       break;
     case 'image-export-done':
       progressBarFill.style.width = '100%';
-      processImageExport().catch(function (err) {
+      finalizeZip().catch(function (err) {
         statusEl.textContent = err instanceof Error ? err.message : String(err);
         statusEl.style.color = '#ff8080';
         setUiState('idle');
         progressBar.style.display = 'none';
-        imageQueue = [];
+        resetZipState();
       });
       break;
     default: {

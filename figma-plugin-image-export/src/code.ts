@@ -115,45 +115,64 @@ figma.ui.onmessage = async function (msg: PluginMessage) {
       }
     }
 
+    var total = uniqueImages.length;
     postUI({
       type: 'image-export-start',
-      total: uniqueImages.length,
+      total: total,
     });
 
-    // 各画像のバイトデータを取得して送信
-    for (var ii = 0; ii < uniqueImages.length; ii++) {
-      if (cancelRequested) {
-        postUI({ type: 'export-cancelled', message: 'キャンセルしました' });
-        return;
-      }
-      var info = uniqueImages[ii];
-      postUI({
-        type: 'progress',
-        message: '画像取得中... (' + (ii + 1) + '/' + uniqueImages.length + ') ' + info.nodeName,
-      });
+    // 並列取得（簡易セマフォ + Promise.all）
+    const FETCH_CONCURRENCY = 6;
+    var nextIndex = 0;
+    var completed = 0;
 
-      var image = figma.getImageByHash(info.hash);
-      if (image) {
-        if (cancelRequested) {
-          postUI({ type: 'export-cancelled', message: 'キャンセルしました' });
-          return;
+    async function fetchWorker(): Promise<void> {
+      while (true) {
+        if (cancelRequested) return;
+        var myIdx = nextIndex++;
+        if (myIdx >= total) return;
+        var info = uniqueImages[myIdx];
+        var image = figma.getImageByHash(info.hash);
+        if (image) {
+          if (cancelRequested) return;
+          var bytes = await image.getBytesAsync();
+          if (cancelRequested) return;
+          completed++;
+          postUI({
+            type: 'progress',
+            message: '画像取得中... (' + completed + '/' + total + ') ' + info.nodeName,
+          });
+          postUI({
+            type: 'image-data',
+            data: bytes,
+            hash: info.hash,
+            nodeName: sanitizeFileName(info.nodeName),
+            frameName: sanitizeFileName(info.frameName),
+          });
+        } else {
+          completed++;
+          postUI({
+            type: 'progress',
+            message: '画像取得中... (' + completed + '/' + total + ') ' + info.nodeName,
+          });
+          postUI({
+            type: 'image-skip',
+            hash: info.hash,
+            nodeName: sanitizeFileName(info.nodeName),
+            frameName: sanitizeFileName(info.frameName),
+          });
         }
-        var bytes = await image.getBytesAsync();
-        postUI({
-          type: 'image-data',
-          data: bytes,
-          hash: info.hash,
-          nodeName: sanitizeFileName(info.nodeName),
-          frameName: sanitizeFileName(info.frameName),
-        });
-      } else {
-        postUI({
-          type: 'image-skip',
-          hash: info.hash,
-          nodeName: sanitizeFileName(info.nodeName),
-          frameName: sanitizeFileName(info.frameName),
-        });
       }
+    }
+
+    var workerCount = Math.min(FETCH_CONCURRENCY, total);
+    var workers: Promise<void>[] = [];
+    for (var w = 0; w < workerCount; w++) workers.push(fetchWorker());
+    await Promise.all(workers);
+
+    if (cancelRequested) {
+      postUI({ type: 'export-cancelled', message: 'キャンセルしました' });
+      return;
     }
 
     postUI({ type: 'image-export-done' });
