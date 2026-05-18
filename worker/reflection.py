@@ -1059,6 +1059,7 @@ class ReflectionRunner:
             FROM issues i
             WHERE i.status = 'pending'
               AND i.agent_type = 'reflection'
+              AND (i.locked_until IS NULL OR i.locked_until < strftime('%s','now'))
             ORDER BY i.id
             LIMIT 1
         """.replace('\n', ' ').strip()

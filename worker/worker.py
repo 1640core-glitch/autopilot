@@ -192,6 +192,7 @@ class AutonomousWorker:
             SELECT i.id, i.title, i.body, i.working_dir, i.agent_type
             FROM issues i
             WHERE i.status = 'pending'
+              AND (i.locked_until IS NULL OR i.locked_until < strftime('%s','now'))
               {agent_type_condition}
             ORDER BY i.id
             LIMIT 1
@@ -208,7 +209,11 @@ class AutonomousWorker:
     async def try_acquire(self):
         issue_id = self.current_issue['id']
 
-        sql = f"UPDATE issues SET status = 'assigned' WHERE id = {issue_id} AND status = 'pending'"
+        sql = (
+            f"UPDATE issues SET status = 'assigned' "
+            f"WHERE id = {issue_id} AND status = 'pending' "
+            f"AND (locked_until IS NULL OR locked_until < strftime('%s','now'))"
+        )
         result = _execute_db_query(sql)
 
         if not result.get('success'):
@@ -679,7 +684,7 @@ mcp__db__post_comment: Issue にコメントを投稿
         if siblings_result.get('data'):
             return
 
-        wake_sql = f"UPDATE issues SET status = 'pending' WHERE id = {parent_id} AND status = 'suspended'"
+        wake_sql = f"UPDATE issues SET status = 'pending', locked_until = 0 WHERE id = {parent_id} AND status = 'suspended'"
         wake_result = _execute_db_query(wake_sql)
 
         if wake_result.get('success') and wake_result.get('affected', 0) == 1:

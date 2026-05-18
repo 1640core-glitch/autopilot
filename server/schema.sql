@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS issues (
   parent_id INTEGER,
   autonomous INTEGER DEFAULT 0,
   activity TEXT,
+  locked_until INTEGER,
   created_at TEXT DEFAULT (datetime('now', 'localtime')),
   updated_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
@@ -17,6 +18,13 @@ CREATE TABLE IF NOT EXISTS issues (
 --   SELECT COUNT(*) FROM pragma_table_info('issues') WHERE name='activity';
 -- Only run ALTER TABLE if the result is 0 (column does not exist yet).
 ALTER TABLE issues ADD COLUMN activity TEXT;
+
+-- 既存 DB 向け locked_until マイグレーション SQL (手動実行用):
+-- admin 起点で pending に遷移した直後の N 秒間 (デフォルト 60 秒) はワーカー取得不可。
+-- UNIX epoch 秒。pending 化時に strftime('%s','now') + 60 をセットする。
+--   SELECT COUNT(*) FROM pragma_table_info('issues') WHERE name='locked_until';
+-- 0 なら以下を実行:
+--   ALTER TABLE issues ADD COLUMN locked_until INTEGER;
 
 CREATE INDEX IF NOT EXISTS idx_status ON issues(status);
 CREATE INDEX IF NOT EXISTS idx_parent_id ON issues(parent_id);

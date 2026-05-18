@@ -18,6 +18,8 @@ API_USER = os.getenv("ISSUES_API_USER", "")
 API_PASS = os.getenv("ISSUES_API_PASS", "")
 
 VALID_STATUSES = {"pending", "assigned", "review", "backlog", "closed", "suspended"}
+
+LOCK_DURATION_SECONDS = 60
 VALID_AGENT_TYPES = {"dev", "analyst", "research", "architect", "review", "pm", "reflection"}
 DANGEROUS_CHARS = ["`", "$"]
 DANGEROUS_PATTERNS = ["$(", "${", "``"]
@@ -501,7 +503,11 @@ def reject_issue(issue_id: int, comment: str) -> str:
         f"INSERT INTO issue_comments (issue_id, body) VALUES ({int(issue_id)}, '{_escape(comment)}')"
     )
 
-    result = _execute_sql(f"UPDATE issues SET status = 'pending' WHERE id = {int(issue_id)}")
+    result = _execute_sql(
+        f"UPDATE issues SET status = 'pending', "
+        f"locked_until = strftime('%s','now') + {LOCK_DURATION_SECONDS} "
+        f"WHERE id = {int(issue_id)}"
+    )
     if not result.get("success"):
         return json.dumps(result, ensure_ascii=False)
 
@@ -583,7 +589,9 @@ def activate_issue(issue_id: int) -> str:
         return json.dumps({"error": f"Issue #{issue_id} is not in backlog (current: {status})"}, ensure_ascii=False)
 
     result = _execute_sql(
-        f"UPDATE issues SET status = 'pending' WHERE id = {int(issue_id)} AND status = 'backlog'"
+        f"UPDATE issues SET status = 'pending', "
+        f"locked_until = strftime('%s','now') + {LOCK_DURATION_SECONDS} "
+        f"WHERE id = {int(issue_id)} AND status = 'backlog'"
     )
     if not result.get("success"):
         return json.dumps(result, ensure_ascii=False)
@@ -600,9 +608,16 @@ def force_update_status(issue_id: int, status: str) -> str:
     if status not in VALID_STATUSES:
         return json.dumps({"error": f"Invalid status: {status}. Valid: {', '.join(sorted(VALID_STATUSES))}"}, ensure_ascii=False)
 
-    result = _execute_sql(
-        f"UPDATE issues SET status = '{_escape(status)}' WHERE id = {int(issue_id)}"
-    )
+    if status == "pending":
+        result = _execute_sql(
+            f"UPDATE issues SET status = 'pending', "
+            f"locked_until = strftime('%s','now') + {LOCK_DURATION_SECONDS} "
+            f"WHERE id = {int(issue_id)}"
+        )
+    else:
+        result = _execute_sql(
+            f"UPDATE issues SET status = '{_escape(status)}' WHERE id = {int(issue_id)}"
+        )
     if not result.get("success"):
         return json.dumps(result, ensure_ascii=False)
 
