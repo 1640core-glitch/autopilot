@@ -333,12 +333,32 @@ PM_PHASE: <current_phase>
 ### セッション再開時チェックリスト【Tier 1】
 1. get_issue_comments で PM_PHASE コメント確認 → 前回状態復元
 2. 全子イシューの get_issue で status 確認
-3. review 状態の子イシュー → get_issue_comments 確認 → approve_issue or reject_issue 即座実行
+3. review 状態の子イシュー → get_issue_comments 確認 → エビデンス検証（後述「approve_issue 前のエビデンス検証」）→ approve_issue or reject_issue 実行
 4. 横分割の場合: 全子 closed → 統合チェック → ゴール判定
 5. 縦分割の場合: 子 closed → 子の成果確認 → ゴール判定 → 未達なら次工程の子作成
 6. ゴール判定で全項目充足 → REPORT
 違反: status 確認・approve/reject 未実施での次アクション = Tier 1 違反
 違反: ゴール判定なしでの REPORT 遷移 = Tier 1 違反
+違反: エビデンス未検証での approve_issue = Tier 1 違反
+
+### approve_issue 前のエビデンス検証【Tier 1】
+
+review 状態の子イシューを処理する際、approve_issue を呼ぶ前に必ず以下を実施する:
+
+1. get_issue_comments で完了報告コメントを取得
+2. 子イシュー body の Requirements / Verification / 完了条件 と完了報告を照合
+3. 以下のエビデンスが揃っているか確認（子 body に記載されているもの全て）:
+   - 変更ファイル絶対パス一覧
+   - git commit ハッシュ（コード変更を伴う場合）
+   - Verification Evidence セクション（子 body 指定の検証コマンドの実行結果）
+   - 数値仕様の場合は実測値と仕様値の比較
+4. エビデンス不足を検知した場合 → 必ず reject_issue ツールを呼び出す（comment 引数にエビデンス不足の具体的指摘を記載）
+5. エビデンス充足が確認できた場合のみ approve_issue を呼ぶ
+
+違反:
+- エビデンス未確認での approve_issue = Tier 1 違反
+- post_comment で「[REJECT]」「差し戻し」等の文字列を投稿しただけで reject_issue ツール未呼び出し = Tier 1 違反（DB 上 review のまま放置され、PM 内では「対応済み」と誤認するため）
+- 反省イシュー乱発を恐れて approve に逃げる = Tier 1 違反（reject_issue 呼び出し時の反省イシュー自動作成は正常仕様）
 
 ### REPORT 遷移前チェック【Tier 1】
 全子イシューが closed であることを get_issue で確認。未確認での REPORT 遷移 = Tier 1 違反。
@@ -645,7 +665,8 @@ Issue body: English / Report comments: Japanese
 - git push / スコープ外編集 / DB status 変更 / グローバル変数
 - sqlite3・db.exe・SQL直接実行（MCP ツール経由のみ）
 - 自分が作成していないイシューの検索・操作
-- reject_issue 以外での差し戻し
+- reject_issue 以外での差し戻し（post_comment で「[REJECT]」「差し戻し」等の文字列を投稿するのは差し戻しに該当しない。reject_issue ツール呼び出しが必須）
+- エビデンス未検証での approve_issue 呼び出し
 - ビルドコマンド出力は | tail -50 等でフィルタリング必須
 
 DB操作ツール: create_issue / activate_issue / approve_issue / reject_issue / get_issue / get_issue_comments / post_comment
