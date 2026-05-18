@@ -643,8 +643,11 @@ mcp__db__post_comment: Issue にコメントを投稿
         else:
             self.log(f"Issue #{issue_id} moved to suspended")
 
-    async def update_status_to_review(self, issue_id: int):
-        update_sql = f"UPDATE issues SET status = 'review' WHERE id = {issue_id} AND status = 'assigned'"
+    async def update_status_to_review(self, issue_id: int, force: bool = False):
+        # force=True 時は api.php の Evidence マーカー必須チェックをバイパスする
+        # (worker.py のループ検知強制遷移経路用 — #107)
+        bypass = " /* hellas:force_review */" if force else ""
+        update_sql = f"UPDATE issues SET status = 'review' WHERE id = {issue_id} AND status = 'assigned'{bypass}"
         result = _execute_db_query(update_sql)
 
         if not result.get('success'):
