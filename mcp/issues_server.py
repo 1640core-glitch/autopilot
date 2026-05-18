@@ -4,6 +4,7 @@ import os
 import platform
 import re
 import urllib.parse
+from datetime import datetime
 
 from fastmcp import FastMCP
 
@@ -136,6 +137,31 @@ def _get_status(issue_id: int) -> tuple[str | None, str | None]:
     if not result.get("success") or not result.get("data"):
         return None, f"Issue #{issue_id} not found"
     return result["data"][0].get("status"), None
+
+
+def _find_existing_reflection(original_issue_id: int) -> int | None:
+    pattern = f"%#{int(original_issue_id)}%"
+    result = _execute_sql(
+        f"SELECT id FROM issues WHERE agent_type = 'reflection' "
+        f"AND title LIKE '{pattern}' AND status IN ('pending','review') "
+        f"ORDER BY id DESC LIMIT 1"
+    )
+    if result.get("success") and result.get("data"):
+        return int(result["data"][0].get("id"))
+    return None
+
+
+def _append_reflection_comment(reflection_id: int, original_issue_id: int, trigger: str, detail: str) -> None:
+    ts = datetime.now().isoformat(timespec="seconds")
+    body = (
+        f"[追記:{trigger}] 元イシュー: #{original_issue_id}\n"
+        f"発生時刻: {ts}\n"
+        f"内容: {detail}"
+    )
+    _execute_sql(
+        f"INSERT INTO issue_comments (issue_id, body) "
+        f"VALUES ({int(reflection_id)}, '{_escape(body)}')"
+    )
 
 
 def _has_reject_keyword(comment_body: str) -> bool:
@@ -390,17 +416,21 @@ def close_issue(issue_id: int) -> str:
         agent_type = issue_info["data"][0].get("agent_type", "")
         if REFLECTION_ON_CLOSED and agent_type == "pm":
             working_dir = issue_info["data"][0].get("working_dir", "")
-            reflection_body = (
-                f"元イシュー: #{issue_id}\n"
-                f"トリガー: closed\n"
-                f"作業ディレクトリ: {working_dir}"
-            )
-            reflection_sql = (
-                f"INSERT INTO issues (title, body, working_dir, status, agent_type) "
-                f"VALUES ('[自己反省] #{issue_id} の完了分析', '{_escape(reflection_body)}', "
-                f"'{_escape(working_dir)}', 'pending', 'reflection')"
-            )
-            _execute_sql(reflection_sql)
+            existing_ref = _find_existing_reflection(int(issue_id))
+            if existing_ref is not None:
+                _append_reflection_comment(existing_ref, int(issue_id), "closed", f"作業ディレクトリ: {working_dir}")
+            else:
+                reflection_body = (
+                    f"元イシュー: #{issue_id}\n"
+                    f"トリガー: closed\n"
+                    f"作業ディレクトリ: {working_dir}"
+                )
+                reflection_sql = (
+                    f"INSERT INTO issues (title, body, working_dir, status, agent_type) "
+                    f"VALUES ('[自己反省] #{issue_id} の完了分析', '{_escape(reflection_body)}', "
+                    f"'{_escape(working_dir)}', 'pending', 'reflection')"
+                )
+                _execute_sql(reflection_sql)
 
         if agent_type == "pm":
             try:
@@ -488,17 +518,21 @@ def reject_issue(issue_id: int, comment: str) -> str:
         agent_type = issue_info["data"][0].get("agent_type", "")
         if agent_type != "reflection":
             working_dir = issue_info["data"][0].get("working_dir", "")
-            reflection_body = (
-                f"元イシュー: #{issue_id}\n"
-                f"差し戻し理由: {_escape(comment)}\n"
-                f"作業ディレクトリ: {working_dir}"
-            )
-            reflection_sql = (
-                f"INSERT INTO issues (title, body, working_dir, status, agent_type) "
-                f"VALUES ('[自己反省] #{issue_id} の差し戻し分析', '{_escape(reflection_body)}', "
-                f"'{_escape(working_dir)}', 'pending', 'reflection')"
-            )
-            _execute_sql(reflection_sql)
+            existing_ref = _find_existing_reflection(int(issue_id))
+            if existing_ref is not None:
+                _append_reflection_comment(existing_ref, int(issue_id), "reject", f"差し戻し理由: {comment}")
+            else:
+                reflection_body = (
+                    f"元イシュー: #{issue_id}\n"
+                    f"差し戻し理由: {_escape(comment)}\n"
+                    f"作業ディレクトリ: {working_dir}"
+                )
+                reflection_sql = (
+                    f"INSERT INTO issues (title, body, working_dir, status, agent_type) "
+                    f"VALUES ('[自己反省] #{issue_id} の差し戻し分析', '{_escape(reflection_body)}', "
+                    f"'{_escape(working_dir)}', 'pending', 'reflection')"
+                )
+                _execute_sql(reflection_sql)
 
     return json.dumps(resp, ensure_ascii=False)
 
@@ -589,6 +623,16 @@ def create_reflection(issue_id: int, reason: str) -> str:
         )
 
     working_dir = issue_info["data"][0].get("working_dir", "")
+    existing_ref = _find_existing_reflection(int(issue_id))
+    if existing_ref is not None:
+        _append_reflection_comment(existing_ref, int(issue_id), "manual", f"改善理由: {reason}")
+        return json.dumps({
+            "success": True,
+            "reflection_issue_id": existing_ref,
+            "appended": True,
+            "message": f"既存 reflection #{existing_ref} に追記しました",
+        }, ensure_ascii=False)
+
     reflection_body = (
         f"元イシュー: #{issue_id}\n"
         f"トリガー種別: manual\n"
