@@ -546,6 +546,14 @@ def post_comment(issue_id: int, body: str) -> str:
     if assigned_err:
         return json.dumps({"error": assigned_err}, ensure_ascii=False)
 
+    status, status_err = _get_status(issue_id)
+    if status_err:
+        return json.dumps({"error": status_err}, ensure_ascii=False)
+    if status == "review" and _has_reject_keyword(body):
+        return json.dumps({
+            "error": "review 状態で差し戻しキーワードを含むコメントは投稿不可。reject_issue ツールを使用してください"
+        }, ensure_ascii=False)
+
     for dc in DANGEROUS_CHARS:
         if dc in body:
             return json.dumps({"error": f"Character '{dc}' is not allowed in body"}, ensure_ascii=False)

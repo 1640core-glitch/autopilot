@@ -39,6 +39,38 @@ CREATE TABLE IF NOT EXISTS issue_comments (
 
 CREATE INDEX IF NOT EXISTS idx_issue_id ON issue_comments(issue_id);
 
+-- 偽 reject 防御トリガ: review 状態の issue に差し戻しキーワード入りコメントが
+-- INSERT されたら自動で status=pending に遷移させる (#108)
+CREATE TRIGGER IF NOT EXISTS trg_auto_reject_on_comment
+AFTER INSERT ON issue_comments
+FOR EACH ROW
+WHEN EXISTS (
+  SELECT 1 FROM issues WHERE id = NEW.issue_id AND status = 'review'
+) AND (
+  NEW.body LIKE '%差し戻し%' OR NEW.body LIKE '%差し戻す%'
+  OR NEW.body LIKE '%リジェクト%' OR NEW.body LIKE '%reject%'
+  OR NEW.body LIKE '%rejected%'
+)
+BEGIN
+  UPDATE issues SET status = 'pending', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.issue_id;
+END;
+
+-- 既存 DB への一回限りのマイグレーション SQL (手動実行用):
+-- DROP TRIGGER IF EXISTS trg_auto_reject_on_comment;
+-- CREATE TRIGGER trg_auto_reject_on_comment
+-- AFTER INSERT ON issue_comments
+-- FOR EACH ROW
+-- WHEN EXISTS (
+--   SELECT 1 FROM issues WHERE id = NEW.issue_id AND status = 'review'
+-- ) AND (
+--   NEW.body LIKE '%差し戻し%' OR NEW.body LIKE '%差し戻す%'
+--   OR NEW.body LIKE '%リジェクト%' OR NEW.body LIKE '%reject%'
+--   OR NEW.body LIKE '%rejected%'
+-- )
+-- BEGIN
+--   UPDATE issues SET status = 'pending', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.issue_id;
+-- END;
+
 -- Issue Links Table
 CREATE TABLE IF NOT EXISTS issue_links (
   id INTEGER PRIMARY KEY,
