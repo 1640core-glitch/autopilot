@@ -1,4 +1,5 @@
 import importlib.util
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict
 
@@ -18,6 +19,32 @@ _mcp_error = _common_module._mcp_error
 from claude_agent_sdk import tool
 
 REFLECTION_ON_CLOSED = True
+
+
+def _find_existing_reflection_pm(original_issue_id: int):
+    pattern = f"%#{int(original_issue_id)}%"
+    result = _execute_db_query(
+        f"SELECT id FROM issues WHERE agent_type = 'reflection' "
+        f"AND title LIKE '{pattern}' AND status IN ('pending','review') "
+        f"ORDER BY id DESC LIMIT 1"
+    )
+    if result.get("success") and result.get("data"):
+        return int(result["data"][0].get("id"))
+    return None
+
+
+def _append_reflection_comment_pm(reflection_id: int, original_issue_id: int, trigger: str, detail: str) -> None:
+    ts = datetime.now().isoformat(timespec="seconds")
+    body = (
+        f"[追記:{trigger}] 元イシュー: #{original_issue_id}\n"
+        f"発生時刻: {ts}\n"
+        f"内容: {detail}"
+    )
+    escaped_body = body.replace("'", "''")
+    _execute_db_query(
+        f"INSERT INTO issue_comments (issue_id, body) "
+        f"VALUES ({int(reflection_id)}, '{escaped_body}')"
+    )
 
 
 @tool("create_issue", "分割イシューを作成（PMワーカー専用。status は常に backlog。pending にするには activate_issue を使用）", {
@@ -121,19 +148,26 @@ async def approve_issue(args: Dict[str, Any]) -> Dict[str, Any]:
             agent_type = issue_info["data"][0].get("agent_type", "")
             if REFLECTION_ON_CLOSED and agent_type == "pm":
                 working_dir = issue_info["data"][0].get("working_dir", "")
-                reflection_body = (
-                    f"元イシュー: #{issue_id}\n"
-                    f"トリガー種別: closed\n"
-                    f"作業ディレクトリ: {working_dir}"
-                )
-                escaped_body = reflection_body.replace("'", "''")
-                escaped_wd = working_dir.replace("'", "''")
-                reflection_sql = (
-                    f"INSERT INTO issues (title, body, working_dir, status, agent_type) "
-                    f"VALUES ('[自己反省] #{issue_id} の完了分析', '{escaped_body}', "
-                    f"'{escaped_wd}', 'pending', 'reflection')"
-                )
-                _execute_db_query(reflection_sql)
+                existing_ref = _find_existing_reflection_pm(int(issue_id))
+                if existing_ref is not None:
+                    _append_reflection_comment_pm(
+                        existing_ref, int(issue_id), "closed",
+                        f"作業ディレクトリ: {working_dir}"
+                    )
+                else:
+                    reflection_body = (
+                        f"元イシュー: #{issue_id}\n"
+                        f"トリガー種別: closed\n"
+                        f"作業ディレクトリ: {working_dir}"
+                    )
+                    escaped_body = reflection_body.replace("'", "''")
+                    escaped_wd = working_dir.replace("'", "''")
+                    reflection_sql = (
+                        f"INSERT INTO issues (title, body, working_dir, status, agent_type) "
+                        f"VALUES ('[自己反省] #{issue_id} の完了分析', '{escaped_body}', "
+                        f"'{escaped_wd}', 'pending', 'reflection')"
+                    )
+                    _execute_db_query(reflection_sql)
 
         return _mcp_response({
             "success": True,
@@ -185,20 +219,27 @@ async def reject_issue(args: Dict[str, Any]) -> Dict[str, Any]:
             agent_type = issue_info["data"][0].get("agent_type", "")
             if agent_type != "reflection":
                 working_dir = issue_info["data"][0].get("working_dir", "")
-                escaped_comment = comment.replace("'", "''")
-                reflection_body = (
-                    f"元イシュー: #{issue_id}\n"
-                    f"差し戻し理由: {escaped_comment}\n"
-                    f"作業ディレクトリ: {working_dir}"
-                )
-                escaped_body = reflection_body.replace("'", "''")
-                escaped_wd = working_dir.replace("'", "''")
-                reflection_sql = (
-                    f"INSERT INTO issues (title, body, working_dir, status, agent_type) "
-                    f"VALUES ('[自己反省] #{issue_id} の差し戻し分析', '{escaped_body}', "
-                    f"'{escaped_wd}', 'pending', 'reflection')"
-                )
-                _execute_db_query(reflection_sql)
+                existing_ref = _find_existing_reflection_pm(int(issue_id))
+                if existing_ref is not None:
+                    _append_reflection_comment_pm(
+                        existing_ref, int(issue_id), "reject",
+                        f"差し戻し理由: {comment}"
+                    )
+                else:
+                    escaped_comment = comment.replace("'", "''")
+                    reflection_body = (
+                        f"元イシュー: #{issue_id}\n"
+                        f"差し戻し理由: {escaped_comment}\n"
+                        f"作業ディレクトリ: {working_dir}"
+                    )
+                    escaped_body = reflection_body.replace("'", "''")
+                    escaped_wd = working_dir.replace("'", "''")
+                    reflection_sql = (
+                        f"INSERT INTO issues (title, body, working_dir, status, agent_type) "
+                        f"VALUES ('[自己反省] #{issue_id} の差し戻し分析', '{escaped_body}', "
+                        f"'{escaped_wd}', 'pending', 'reflection')"
+                    )
+                    _execute_db_query(reflection_sql)
 
         return _mcp_response(resp)
     return _mcp_response(result)
