@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 from db import init_db, upsert_job
 
 BASE_URL = "https://crowdworks.jp"
-LIST_URL = "https://crowdworks.jp/public/jobs/category/web_products"
+LIST_URL = "https://crowdworks.jp/public/jobs/group/web_products"
 
 
 def extract_job_id(url: str) -> str | None:
