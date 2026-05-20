@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}ダッシュボード | CrowdWorks{% endblock %}
+{% block content %}
+<section class="summary">
+  <h2>判定サマリ</h2>
+  <div class="summary-grid">
+    <div class="summary-item summary-accept">
+      <div class="summary-label">accept</div>
+      <div class="summary-value">{{ summary.accept }}</div>
+    </div>
+    <div class="summary-item summary-review">
+      <div class="summary-label">review</div>
+      <div class="summary-value">{{ summary.review }}</div>
+    </div>
+    <div class="summary-item summary-reject">
+      <div class="summary-label">reject</div>
+      <div class="summary-value">{{ summary.reject }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="accepts">
+  <h2>直近 accept 案件（score 上位10件）</h2>
+  {% if accepts %}
+    <div class="card-list">
+      {% for job in accepts %}
+        {% include "partials/_card.html" %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">accept 案件はまだありません。</p>
+  {% endif %}
+</section>
+{% endblock %}

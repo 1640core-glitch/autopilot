@@ -1,0 +1,22 @@
+<article class="card card-{{ job.decision }}">
+  <header class="card-header">
+    <h3 class="card-title">
+      {% if job.url %}
+        <a href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title }}</a>
+      {% else %}
+        {{ job.title }}
+      {% endif %}
+    </h3>
+    <span class="card-decision">{{ job.decision }}</span>
+  </header>
+  <dl class="card-body">
+    <div class="card-row">
+      <dt>score</dt>
+      <dd>{{ '%.2f'|format(job.score) if job.score is not none else '-' }}</dd>
+    </div>
+    <div class="card-row">
+      <dt>budget</dt>
+      <dd>{{ job.budget or '-' }}</dd>
+    </div>
+  </dl>
+</article>
