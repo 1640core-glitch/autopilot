@@ -4,12 +4,68 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import sys
+import urllib.request
 from pathlib import Path
 
 from db import get_connection, init_db
 
 MODEL = "claude-haiku-4-5"
+OLLAMA_URL = "http://localhost:11434/api/chat"
+OLLAMA_MODEL = "qwen2.5:7b"
+
+
+def _ollama_reachable(timeout: float = 1.0) -> bool:
+    try:
+        with socket.create_connection(("localhost", 11434), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def _call_anthropic(system: str, user: str) -> str:
+    from anthropic import Anthropic
+
+    client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=2048,
+        system=system,
+        messages=[{"role": "user", "content": user}],
+    )
+    return "".join(
+        block.text for block in resp.content if getattr(block, "type", None) == "text"
+    )
+
+
+def _call_ollama(system: str, user: str) -> str:
+    payload = {
+        "model": OLLAMA_MODEL,
+        "stream": False,
+        "options": {"temperature": 0.2},
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+    }
+    req = urllib.request.Request(
+        OLLAMA_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return data["message"]["content"]
+
+
+def call_llm(system: str, user: str) -> str:
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return _call_anthropic(system, user)
+    if _ollama_reachable():
+        return _call_ollama(system, user)
+    raise RuntimeError("No LLM backend available (ANTHROPIC_API_KEY unset and Ollama unreachable)")
 
 NON_WEB_KEYWORDS = [
     "動画編集", "動画制作", "YouTube編集", "SNS運用", "SNS投稿", "アンケート",
@@ -96,25 +152,17 @@ def _rule_based_extract(description: str) -> dict:
 
 
 def _ai_extract(description: str) -> dict:
-    try:
-        from anthropic import Anthropic
-    except ImportError:
-        return _rule_based_extract(description)
-
-    client = Anthropic()
-    prompt = (
+    system = (
+        "あなたはWeb制作の要件抽出アシスタントです。"
+        "JSONのみ出力。コードブロック不要。"
+    )
+    user = (
         "以下のクラウドワークス案件説明から、Web制作要件を抽出してJSONで返してください。\n"
         "キー: purpose(string), pages(string), features(list[str]), "
-        "constraints(list[str]), unknowns(list[str])\n"
-        "JSONのみ出力。コードブロック不要。\n\n案件:\n" + (description or "")
+        "constraints(list[str]), unknowns(list[str])\n\n案件:\n" + (description or "")
     )
     try:
-        resp = client.messages.create(
-            model=MODEL,
-            max_tokens=1024,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        text = "".join(b.text for b in resp.content if hasattr(b, "text"))
+        text = call_llm(system, user)
         m = re.search(r"\{.*\}", text, re.DOTALL)
         if not m:
             return _rule_based_extract(description)
@@ -133,11 +181,9 @@ def extract_requirements(description: str) -> dict:
     """Extract requirements from a job description.
 
     Returns dict with keys: purpose, pages, features, constraints, unknowns.
-    Uses Anthropic API if ANTHROPIC_API_KEY is set; otherwise rule-based.
+    Uses call_llm (Anthropic → Ollama → exception); on failure falls back to rule-based.
     """
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return _ai_extract(description or "")
-    return _rule_based_extract(description or "")
+    return _ai_extract(description or "")
 
 
 def _fetch_job(job_id) -> dict:
@@ -248,27 +294,19 @@ def _design_md_rule_based(job: dict, req: dict) -> str:
 
 
 def _design_md_ai(job: dict, req: dict) -> str | None:
+    system = (
+        "あなたはWeb制作のデザインディレクターです。Markdownのみ出力してください。"
+    )
+    user = (
+        "以下の Web 制作案件と抽出済み要件から design.md を生成してください。\n"
+        "必須セクション: ブランドコンセプト / カラーパレット / タイポグラフィ / "
+        "コンポーネント一覧 / 余白・レイアウト方針。\n\n"
+        f"案件タイトル: {job.get('title','')}\n"
+        f"説明: {job.get('description','')}\n\n"
+        f"要件: {json.dumps(req, ensure_ascii=False)}\n"
+    )
     try:
-        from anthropic import Anthropic
-    except ImportError:
-        return None
-    try:
-        client = Anthropic()
-        prompt = (
-            "以下の Web 制作案件と抽出済み要件から design.md を生成してください。\n"
-            "必須セクション: ブランドコンセプト / カラーパレット / タイポグラフィ / "
-            "コンポーネント一覧 / 余白・レイアウト方針。\n"
-            "Markdown のみ出力。\n\n"
-            f"案件タイトル: {job.get('title','')}\n"
-            f"説明: {job.get('description','')}\n\n"
-            f"要件: {json.dumps(req, ensure_ascii=False)}\n"
-        )
-        resp = client.messages.create(
-            model=MODEL,
-            max_tokens=2048,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        text = "".join(b.text for b in resp.content if hasattr(b, "text"))
+        text = call_llm(system, user)
         required = ["ブランドコンセプト", "カラーパレット", "タイポグラフィ",
                     "コンポーネント", "余白"]
         if not all(k in text for k in required):
@@ -293,9 +331,7 @@ def generate_design_md(job_id, output_path: str) -> str:
         return content
 
     req = extract_requirements(description)
-    content = None
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        content = _design_md_ai(job, req)
+    content = _design_md_ai(job, req)
     if not content:
         content = _design_md_rule_based(job, req)
 
