@@ -45,6 +45,23 @@ When implementing page transitions that carry UI state (active tab, accordion st
 1. **Use server-side rendering for initial state** - Read query parameters (e.g., `?tab=properties`) in PHP/server code and set the correct HTML initial state (CSS classes like `is-active`, inline `display:none/block`) at render time.
 2. **Do NOT rely on JavaScript DOMContentLoaded for initial state switching** - Setting initial UI state via JS after page load causes a visible flash (FOUC: Flash of Unstyled Content) where the default state appears briefly before switching.
 3. **JS is only for runtime interaction** - JavaScript should handle user-initiated tab clicks/state changes AFTER page load, not initial state setup on page load.
+
+### ファイル生成タスクの成果物エビデンス必須 [Tier 1]
+
+イシュー body に「output」「生成」「create」「作成」等のファイル生成指示がある場合、完了報告コメントには以下の実出力を必ず貼付すること:
+
+1. **出力ディレクトリの ls -la 実出力** - 生成先ディレクトリに対する `ls -la <出力ディレクトリ>` の実コマンド出力を貼付すること（ファイルサイズ・タイムスタンプを含む実物）
+2. **各生成ファイルの wc -l 実出力** - 生成した全ファイルに対する `wc -l <ファイルパス>` の実コマンド出力を貼付すること
+3. **主要ファイルの先頭数行** - index.html / main.js / 主要エントリファイル等について `head -10 <ファイルパス>` の実コマンド出力を貼付すること
+
+**Tier 1 違反扱い:**
+- 上記エビデンス（ls -la / wc -l / head 出力）が未貼付の完了報告は Tier 1 違反として扱う
+- 「ファイルを生成しました」等の文言のみで実出力が伴わない報告は虚偽完了とみなす
+- ファイルを実際に生成しないまま完了報告した場合は即時 ESCALATE 案件（report comment ではなくエスカレーションとして処理する）
+
+**事前確認義務:**
+- 完了報告を投稿する直前に、自分で ls -la / wc -l / head コマンドを実行し、想定したファイルが実在することを確認すること
+- 想定ファイルが存在しない場合は完了報告禁止 → 即時 ESCALATE
 """
 
 # フロントエンド固有の Prohibited Code Patterns（dev.py の共通版を置換）
