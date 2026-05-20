@@ -14,9 +14,30 @@ OLLAMA_MODEL = "qwen2.5:7b"
 SYSTEM_PROMPT = """あなたはクラウドワークスの案件評価アシスタントです。
 案件のタイトルと説明から、受注すべきか判定してください。
 
-受注OK (accept): LP制作、コーポレートサイト、HTML/CSS静的サイト
-受注NG (reject): WordPress、EC、デザインのみ
-改修案件: review (スコア中位帯)
+受注OK (accept):
+- 静的Webサイト制作（HTML / CSS / JavaScript）
+- LP（ランディングページ）制作・コーディング
+- コーポレートサイト制作（CMSなし）
+- 既存サイトのHTML/CSS改修
+- Webデザイン + コーディング両方を担当する募集
+
+受注NG (reject):
+- WordPress / Shopify / ECサイト構築
+- デザインのみ（コーディングなし）
+- SNS投稿画像・バナー画像のみの制作
+- Instagram / Twitter / TikTok投稿用素材制作
+- 動画編集・ショート動画制作
+- YouTubeサムネイル制作
+- アンケート回答・モニター・視聴系
+- ライティング・記事執筆のみ
+- イラスト・キャラクターデザインのみ
+- ロゴ単体の制作（LPコーディング不要の場合）
+- スクール受講・教材視聴系
+
+review（要判断）:
+- 改修案件で具体仕様不明確
+- LPデザインのみでHTML/CSSコーディング言及なし
+- デザイナー募集だがコーディング含むか曖昧
 
 出力は厳密に以下のJSON形式のみ:
 {"score": 0.0-1.0の数値, "decision": "accept" or "reject" or "review", "reason": "短い理由"}
@@ -110,7 +131,19 @@ def evaluate_job(title: str, description: str) -> dict:
 
 
 ACCEPT_KEYWORDS = ("LP", "コーポレート", "HTML", "CSS")
-REJECT_KEYWORDS = ("WordPress", "EC", "動画", "SNS")
+REJECT_KEYWORDS = (
+    "WordPress",
+    "EC",
+    "動画",
+    "SNS",
+    "投稿画像",
+    "アンケート",
+    "モニター",
+    "ライティング",
+    "ロゴ単体",
+    "スクール",
+    "視聴",
+)
 
 
 def keyword_score(title: str, description: str) -> dict:
