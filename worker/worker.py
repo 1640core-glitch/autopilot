@@ -648,9 +648,66 @@ mcp__db__post_comment: Issue にコメントを投稿
         else:
             self.log(f"Issue #{issue_id} moved to suspended")
 
+    def _validate_completion_comment(self, issue_id: int):
+        missing = []
+        sql = (
+            f"SELECT body FROM issue_comments WHERE issue_id = {issue_id} "
+            f"ORDER BY id DESC LIMIT 1"
+        )
+        result = _execute_db_query(sql)
+        if not result.get('success') or not result.get('data'):
+            return False, ['完了報告コメント不在']
+        body = result['data'][0].get('body', '') or ''
+
+        if len(body) < 50:
+            missing.append('本文50文字未満')
+
+        keywords = ['作業完了', '調査完了', 'PMタスク完了', 'ESCALATE', 'エラー']
+        if not any(k in body for k in keywords):
+            missing.append('完了/エラーキーワード不在')
+
+        import re as _re
+        evidence_checks = [
+            ('ls ' in body),
+            ('wc -l' in body),
+            (bool(_re.search(r'\d+\s*行', body))),
+            ('diff' in body),
+            ('/Users/' in body),
+            ('コミット:' in body),
+            ('分割イシュー:' in body),
+        ]
+        if not any(evidence_checks):
+            missing.append('エビデンス指標不在')
+
+        return (len(missing) == 0), missing
+
+    def _get_agent_type(self, issue_id: int):
+        sql = f"SELECT agent_type FROM issues WHERE id = {issue_id}"
+        result = _execute_db_query(sql)
+        if result.get('success') and result.get('data'):
+            return result['data'][0].get('agent_type')
+        return None
+
     async def update_status_to_review(self, issue_id: int, force: bool = False):
         # force=True 時は api.php の Evidence マーカー必須チェックをバイパスする
         # (worker.py のループ検知強制遷移経路用 — #107)
+        if not force:
+            agent_type = self._get_agent_type(issue_id)
+            if agent_type != 'pm':
+                ok, missing = self._validate_completion_comment(issue_id)
+                if ok:
+                    self.log(f"Issue #{issue_id} completion validation passed")
+                else:
+                    self.log(f"WARN: Issue #{issue_id} completion validation failed: {missing}")
+                    warn_body = (
+                        f"[VALIDATION] 完了報告エビデンス不足: {', '.join(missing)}\n\n"
+                        f"Hellas システムによる自動検証。worker は本コメント投稿後 review に遷移します。"
+                    )
+                    escaped = warn_body.replace("'", "''")
+                    _execute_db_query(
+                        f"INSERT INTO issue_comments (issue_id, body) VALUES ({issue_id}, '{escaped}')"
+                    )
+
         bypass = " /* hellas:force_review */" if force else ""
         update_sql = f"UPDATE issues SET status = 'review' WHERE id = {issue_id} AND status = 'assigned'{bypass}"
         result = _execute_db_query(update_sql)
