@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} | CrowdWorks{% endblock %}
+{% block content %}
+<section class="job-detail">
+  <p><a href="/">← ダッシュボードへ戻る</a></p>
+  <h2 class="job-title">
+    {% if job.url %}
+      <a href="{{ job.url }}" target="_blank" rel="noopener">{{ job.title }}</a>
+    {% else %}
+      {{ job.title }}
+    {% endif %}
+  </h2>
+  <dl class="job-meta">
+    <div class="meta-row"><dt>job_id</dt><dd>{{ job.job_id }}</dd></div>
+    <div class="meta-row"><dt>budget</dt><dd>{{ job.budget or '-' }}</dd></div>
+    <div class="meta-row"><dt>posted_at</dt><dd>{{ job.posted_at or '-' }}</dd></div>
+    <div class="meta-row"><dt>score</dt><dd>{{ '%.2f'|format(job.score) if job.score is not none else '-' }}</dd></div>
+    <div class="meta-row"><dt>decision</dt><dd>{{ job.decision or '-' }}</dd></div>
+  </dl>
+  <section class="job-description">
+    <h3>説明</h3>
+    <pre class="description-body">{{ job.description or '' }}</pre>
+  </section>
+
+  <section class="actions">
+    <h3>アクション</h3>
+    <div class="action-buttons">
+      <button hx-post="/actions/design/{{ job.job_id }}"
+              hx-target="#design-preview"
+              hx-swap="outerHTML">design.md 生成</button>
+      <button hx-post="/actions/lp/{{ job.job_id }}"
+              hx-target="#lp-preview"
+              hx-swap="outerHTML">LP 生成</button>
+    </div>
+  </section>
+
+  <section class="preview">
+    <h3>design.md プレビュー</h3>
+    <div id="design-preview" class="design-preview">
+      {% if design_exists %}
+        <div class="preview-status">生成済み</div>
+        <article class="markdown-body">{{ design_html|safe }}</article>
+      {% else %}
+        <div class="preview-status">未生成</div>
+      {% endif %}
+    </div>
+
+    <h3>LP プレビュー</h3>
+    <div id="lp-preview" class="lp-preview">
+      {% if lp_exists %}
+        <div class="preview-status">生成済み</div>
+        <iframe class="lp-iframe" src="/actions/lp-file/{{ job.job_id }}/index.html"></iframe>
+      {% else %}
+        <div class="preview-status">未生成</div>
+      {% endif %}
+    </div>
+  </section>
+</section>
+{% endblock %}

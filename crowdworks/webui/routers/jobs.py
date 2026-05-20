@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 router = APIRouter()
@@ -41,4 +41,48 @@ def dashboard(request: Request):
     return templates.TemplateResponse(
         "dashboard.html",
         {"request": request, "summary": summary, "accepts": accepts},
+    )
+
+
+@router.get("/jobs/{job_id}", response_class=HTMLResponse)
+def job_detail(job_id: str, request: Request):
+    templates = request.app.state.templates
+    conn = get_conn()
+    try:
+        row = conn.execute(
+            "SELECT job_id, title, url, budget, posted_at, score, decision, description "
+            "FROM cw_jobs WHERE job_id = ?",
+            (job_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if not row:
+        raise HTTPException(status_code=404, detail="job not found")
+
+    job = dict(row)
+
+    base_dir = Path(__file__).resolve().parent.parent.parent
+    design_path = base_dir / f"design_{job_id}.md"
+    lp_index = base_dir / "output" / f"lp_{job_id}" / "index.html"
+
+    design_html = ""
+    if design_path.exists():
+        import markdown as _md
+        design_html = _md.markdown(
+            design_path.read_text(encoding="utf-8"),
+            extensions=["fenced_code", "tables"],
+        )
+
+    lp_exists = lp_index.exists()
+
+    return templates.TemplateResponse(
+        "job_detail.html",
+        {
+            "request": request,
+            "job": job,
+            "design_html": design_html,
+            "design_exists": design_path.exists(),
+            "lp_exists": lp_exists,
+        },
     )
