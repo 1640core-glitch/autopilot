@@ -34,6 +34,31 @@
     </div>
   </section>
 
+  <section class="proposals">
+    <h3>提案文</h3>
+    <div class="action-buttons">
+      <button hx-get="/proposals/{{ job.job_id }}"
+              hx-target="#proposals-area"
+              hx-swap="outerHTML">提案文生成</button>
+      <button hx-post="/proposals/{{ job.job_id }}/status"
+              hx-vals='{"status": "applied"}'
+              hx-target="#proposal-status"
+              hx-swap="outerHTML">応募済みにする</button>
+      <button hx-post="/proposals/{{ job.job_id }}/status"
+              hx-vals='{"status": "contracted"}'
+              hx-target="#proposal-status"
+              hx-swap="outerHTML">契約済みにする</button>
+      <button hx-post="/proposals/{{ job.job_id }}/status"
+              hx-vals='{"status": "revision"}'
+              hx-target="#proposal-status"
+              hx-swap="outerHTML">修正対応中にする</button>
+    </div>
+    <div id="proposal-status" class="proposal-status"></div>
+    <div id="proposals-area" class="proposals-area">
+      <div class="preview-status">未生成</div>
+    </div>
+  </section>
+
   <section class="preview">
     <h3>design.md プレビュー</h3>
     <div id="design-preview" class="design-preview">

@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from webui.routers import actions, jobs
+from webui.routers import actions, jobs, proposals
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -16,3 +16,4 @@ app.state.templates = templates
 
 app.include_router(jobs.router)
 app.include_router(actions.router)
+app.include_router(proposals.router)
